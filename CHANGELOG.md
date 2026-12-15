@@ -1,5 +1,22 @@
 # Changelog
 
+## [0.3.0](https://github.com/WillyWilliam00/devlog/compare/v0.2.0...v0.3.0) (2026-12-15)
+
+
+### Features
+
+* "Not a technology": devlog tech ignore|unignore, devlog add drops ignored names ([d2d1fdf](https://github.com/WillyWilliam00/devlog/commit/d2d1fdfd843fb4f9c944dd6c20d6f5072c96a384))
+* install the skills for every agent (shared ~/.agents/skills copy, Claude Code link, skills status|uninstall) ([a3d1fe2](https://github.com/WillyWilliam00/devlog/commit/a3d1fe22b83a50e5241c3bf8b753a8350be5447a))
+* local-only mode without Tailscale (127.0.0.1, http://localhost, loopback is the owner) ([9608e8d](https://github.com/WillyWilliam00/devlog/commit/9608e8dba26c6438c0c6fa1545ab8939b550a849))
+
+
+### Bug Fixes
+
+* copy buttons work on plain http (execCommand fallback, visible hint when copying fails) ([dea7f27](https://github.com/WillyWilliam00/devlog/commit/dea7f2742c6cddd0c06baa1cafb3a78552d310e7))
+* devlog-record tags only technologies the owner worked with; involved systems go to keywords ([c567454](https://github.com/WillyWilliam00/devlog/commit/c5674547feebc1471cb071852b0d40596a2eeb4c))
+* devlog-record writes entries to temporary files (no heredoc) and deletes them afterwards ([3391738](https://github.com/WillyWilliam00/devlog/commit/33917384b59499d09d765fdd532cc62be241f2ec))
+* tests remove their temporary folders, and CI fails if any devlog-* folder is left in /tmp ([6329afe](https://github.com/WillyWilliam00/devlog/commit/6329afe95deaa32f86c0b15aa9874ecca8b3703d))
+
 ## [0.2.0](https://github.com/WillyWilliam00/devlog/compare/v0.1.0...v0.2.0) (2026-12-15)
 
 

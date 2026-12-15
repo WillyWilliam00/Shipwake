@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.4.0](https://github.com/WillyWilliam00/devlog/compare/v0.3.0...v0.4.0) (2026-12-15)
+
+
+### Features
+
+* "Where from?" on every technology: its tasks and learnings with their PRs and commits ([2469289](https://github.com/WillyWilliam00/devlog/commit/2469289f0618db9ebbe1922d8a40cbb839b8bf47))
+
+
+### Bug Fixes
+
+* the technologies page no longer scrolls sideways on a phone ([c342f7d](https://github.com/WillyWilliam00/devlog/commit/c342f7ddb578309fb1ae97c55857ca0daacc1857))
+
 ## [0.3.0](https://github.com/WillyWilliam00/devlog/compare/v0.2.0...v0.3.0) (2026-12-15)
 
 

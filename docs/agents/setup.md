@@ -20,7 +20,10 @@ release (step 3). Use `--dev` only if the human says they are developing devlog.
 
 `doctor --json` returns `{ok, version, checks[], next}`; `version` has the running version and channel. Each check has `id`, `ok`, `detail`, `fix`, `needs`
 (`"human"` or `"agent"`) and `required`. `next` is the single next step. Work through it until only
-`config`, `link` and `skills` remain (those are handled below).
+`config`, `link` and `skills` remain (those are handled below). Once a database exists, two warnings
+(`required: false`) may appear: `repos` (new repositories awaiting the owner's approval: ask them, never
+decide yourself) and `tickets` (tasks recorded before 0.2.0 with several tickets in one: `devlog task split
+ID`, then refine each task).
 
 ## 2. Human-only fixes
 

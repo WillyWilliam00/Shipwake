@@ -88,7 +88,32 @@ Two PRs (#54 and #57) and one direct commit mention `NW-441`: one entry with thr
 PR months later with the same ticket: add it with the same `ticket`; devlog updates the existing task
 and extends its date range.
 
-## 6. Direct commits without ticket
+## 6. One PR, several tickets
+
+PR #530 "NW-490 NW-493 cart badge and mini cart count after login" in `northwind-shop/storefront` fixes two
+tickets in one diff. Write **two entries**, one per ticket, each with the same source; each says what was
+done for its own ticket:
+
+```json
+[
+  {
+    "task": {"repo": "northwind-shop/storefront", "ticket": "NW-490", "title": "Keep the promotion badge after login",
+             "summary": "Merged line items lost their promotion callouts, so the badge disappeared after login. The merge now copies them."},
+    "sources": [{"repo": "northwind-shop/storefront", "kind": "pr", "ref": "530", "merged_at": "2026-12-15T09:00:00Z"}]
+  },
+  {
+    "task": {"repo": "northwind-shop/storefront", "ticket": "NW-493", "title": "Refresh the mini cart count after login",
+             "summary": "The header mini cart showed the guest quantity until the next page load. It now refreshes once the basket merge finishes."},
+    "sources": [{"repo": "northwind-shop/storefront", "kind": "pr", "ref": "530", "merged_at": "2026-12-15T09:00:00Z"}]
+  }
+]
+```
+
+Bad: one entry with `"ticket": "NW-490 NW-493"`. Neither ticket can be found by its own key, and one summary
+mixes two pieces of work. (`devlog task split` exists to repair such entries made before devlog 0.2.0.)
+A learning that applies to both goes in one of them only.
+
+## 7. Direct commits without ticket
 
 A commit "zsh: lazy-load mise and completions" on `main` of a dotfiles repo: one entry with
 `ticket` omitted and the commit as its only source. Group consecutive direct commits that are clearly

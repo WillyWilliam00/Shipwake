@@ -18,6 +18,47 @@ key derived from the earliest source, so re-running an extraction updates instea
 Learnings are separate rows linked to the task: the reusable insight is what you search for a year
 later on another project, and most tasks have none.
 
+## One source, many tasks
+
+A pull request can close several tickets. Tasks and sources are many-to-many (`task_sources`): such a PR
+is recorded as one entry per ticket, each with the same source, so every ticket stays its own task and
+search finds each one by its key. A source's queue state (pending, done, skipped) stays on the source.
+`devlog add` only ever adds links; it never moves a source from one task to another.
+
+Up to 0.1.0 a source had a single task, so a PR with three tickets was often recorded as one task whose
+ticket was "A-1 A-2 A-3". The 0.2.0 migration moves the existing links to `task_sources` but does not
+split those tasks: splitting cannot be done without guessing (which part of the summary, the solution and
+the learnings belongs to which ticket; whether "A-1 follow-up" is a list of keys at all), and a migration
+that rewrites what the owner wrote cannot be reviewed. `devlog doctor` lists such tasks instead, and
+`devlog task split ID` splits one explicitly: one task per key, linked to the same sources, each starting
+with a copy of the text, keywords, technologies and learnings, to be refined with `devlog task edit` and
+`devlog learning edit|delete`. A key that already has its own task keeps its own text and only gains the
+links. Only ticket fields made of keys (`ABC-123`) separated by spaces, commas or semicolons are split.
+
+## Corrections go through the CLI too
+
+`devlog add` matches a task's learnings by title, so re-running an extraction updates them; a wrong title
+cannot be fixed that way, it would add a second learning. `devlog learning edit` and `devlog task edit`
+change titles, text, keywords and technologies in place, and `devlog learning delete` removes a learning;
+the web UI offers the same for learnings to the owner. Full-text search follows through the triggers.
+A technology left without tasks and learnings is listed by `devlog tech review` as unused and deleted only
+on request (`devlog tech delete`, which refuses while it is still linked): an empty technology may be about
+to be used again, and its aliases are worth keeping until the owner decides.
+
+## New repositories need approval
+
+Search finds every repository the user touched, including ones they would not want in their log (a
+client's repository, a one-off contribution). collect therefore still queues a never-seen repository's
+sources, so nothing is lost, but marks the repository `pending-approval` in `repos`, and `devlog queue`
+does not hand those sources to the agent (they are counted as `awaiting_approval`). The owner keeps or
+excludes it (`devlog repos approve|exclude`, or the notice shown to the owner on every page and in
+Settings › Repositories); the agent never decides, it tells the human. Excluding adds the repository to
+the config's `exclude_repos` and marks its queued sources skipped with a note. The config stays the
+source of truth for manual choices: `include_repos` are approved, `exclude_owners`/`exclude_repos` are
+excluded, and removing an exclusion approves the repository again. The 0.2.0 migration approves every
+repository with recorded tasks or with sources an agent already recorded or skipped; one with only queued
+sources was never looked at, so it is asked about once.
+
 ## SQLite with FTS5, no server database
 
 One file, nothing to operate, backups are a file copy. `node:sqlite` ships with Node (FTS5 needs

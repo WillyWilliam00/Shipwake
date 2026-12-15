@@ -2,6 +2,133 @@
 
 Why devlog is built the way it is. Change these deliberately.
 
+## The rewrite (phase 0 onwards)
+
+devlog is being rewritten from scratch on a modern stack, one pull request per phase, merged in order:
+
+0. the new structure, every library installed and configured, the agent skills and rules, CI; no features;
+1. backend: Drizzle schema on node:sqlite, services, Hono API with Zod, the CLI commands, the product skills;
+2. frontend: the web UI rewritten in React with the same features as today;
+3. distribution in the Uptime Kuma style (below);
+4. removal of the old code, README and docs rewritten.
+
+Until phase 4 the old implementation (`src/`, `web/`, `tests/`) stays untouched and tested by CI as the reference for
+features, and the sections after this one describe it. Where they talk about zero dependencies, no build step or
+vanilla JS, they describe the old code: the rewrite replaces those choices on purpose, as recorded here.
+
+### No backward compatibility
+
+Nobody uses devlog yet. The rewrite keeps no compatibility with 0.x databases, configs or installs: no migration from
+the old schema (the Drizzle migrations start from an empty database), no config conversion, no upgrade path from a
+0.x clone. This keeps the new code free of legacy branches; the old migrations and the 0.2.0 upgrade notes above are
+history once phase 4 lands.
+
+### Layout: npm workspaces
+
+```
+frontend/  @devlog/frontend  React app (Vite): routes/, features/<area>/, components/ui (shadcn), components/, lib/
+backend/   @devlog/backend   Node server + CLI: cli/commands/, server/ (Hono, routes/), db/, services/, github/, system/
+shared/    @devlog/shared    Zod schemas and types used by both
+skills/                      product skills (devlog-record, devlog-recall)
+```
+
+Three workspaces, not one package, so that the boundaries are checkable: the frontend may import `@devlog/shared` and
+only `import type` from `@devlog/backend` (for `AppType`), the backend never imports the frontend, and shared depends
+on nothing of ours. ESLint enforces these. Workspaces import each other's TypeScript sources directly (`exports`
+points at `src/index.ts`): no build step between them. The backend layers routes -> services -> db, and the CLI calls
+the same services. The per-workspace rules are in `frontend/AGENTS.md` and `backend/AGENTS.md`.
+
+### Stack
+
+Versions installed in phase 0 (caret ranges in package.json unless noted; Dependabot keeps them current):
+
+- **Frontend**: React 19.3 and React DOM; Vite 8.4 with `@vitejs/plugin-react` 6.3; React Compiler 1.0
+  (`babel-plugin-react-compiler`) through `@rolldown/plugin-babel` 0.3 and `@babel/core` 7.29, which plugin-react 6
+  requires for the Babel compiler (its Rust compiler option is still experimental); Tailwind CSS 4.3 with
+  `@tailwindcss/vite`; shadcn/ui (CLI 4.24, style `radix-nova`, Radix primitives, lucide-react 1.92), with Button,
+  Dialog, Table, Sonner and Command added; TanStack Query 5.108, Router 1.171 with `@tanstack/router-plugin`
+  (file routes, automatic code splitting), Table 9.3, Form 1.33, Query and Router devtools (development only, lazy);
+  `hono` 5.0 for the typed `hc` client.
+- **Backend**: Hono 5.0, `@hono/node-server` 2.1, `@hono/zod-validator` 0.9, Zod 4.6, Drizzle ORM and drizzle-kit
+  `1.0.0-rc.6` (exact, below), tsdown 0.23 (phase 3).
+- **Shared**: Zod 4.6.
+- **Tests**: Vitest 5.1 in both workspaces; Testing Library (React 16.3, user-event 14.6, jest-dom 8.0); happy-dom 21
+  as the DOM; msw 3.0; Playwright 1.66 as a dependency and config only (browsers and e2e tests in phase 2).
+- **Quality**: ESLint 10 (flat config) with typescript-eslint 8.76 (type-aware rules), `eslint-plugin-react-hooks` 7.1
+  (recommended, including the React Compiler rules), `@tanstack/eslint-plugin-query` and `@tanstack/eslint-plugin-router`;
+  Prettier 3.10 with `prettier-plugin-tailwindcss`; knip 6.56; jscpd 5.4; commitlint 21 (config-conventional);
+  lefthook 2.3.
+- **TypeScript 6.0**, not 7: typescript-eslint supports `>=4.8.4 <6.1.0`. Move to 7 when typescript-eslint does.
+
+Deliberately absent: Redux, Zustand, axios, lodash, moment, Next.js, TanStack Start, Storybook. Server state lives in
+TanStack Query, the URL in the router, local state in React.
+
+Smaller choices made while installing:
+
+- **happy-dom, not jsdom**: jsdom 31 requires Node `^22.22.2`, above the 22.16 floor CI tests; happy-dom supports it.
+- **Dependencies shadcn adds**: `radix-ui`, `class-variance-authority`, `cn` (shadcn's own replacement for
+  clsx + tailwind-merge), `tw-animate-css`, `@fontsource-variable/geist` (the preset's font, bundled, no CDN),
+  `next-themes` (used by shadcn's Sonner wrapper for the light/dark theme; a small React library that works outside
+  Next.js) and `cmdk` (Command). They come with the components and are kept as shadcn writes them.
+- **Markdown**: `react-markdown` 10.1 renders task and learning bodies through one component
+  (`frontend/src/components/markdown.tsx`), without raw HTML. Code is highlighted by Shiki 4.6 through
+  `@shikijs/rehype`'s core plugin with a single highlighter that uses Shiki's JavaScript regex engine (no 600 KB
+  Oniguruma WASM, which also failed under happy-dom) and starts with no language: each language is imported, as its
+  own chunk, the first time a code block uses it (`lazy: true`), unknown ones fall back to plain text.
+- **Command palette**: shadcn's Command (cmdk) for Ctrl+K / ⌘K, added now so phase 2 only composes it.
+- **TanStack Intent** 0.5 is a root dev dependency: the block it writes into AGENTS.md runs the repository's own
+  `intent` and tells agents not to download one.
+- **Node types in the frontend tsconfig**: `import type { AppType }` makes tsc read backend files that import `node:*`;
+  ESLint still forbids `node:*` imports and Node globals in `frontend/src`.
+
+### Drizzle 1.0 release candidate on node:sqlite, pinned
+
+The database stays SQLite in one file through `node:sqlite` (built into Node, FTS5 since 22.16): no native modules, no
+better-sqlite3, nothing to compile on install. Drizzle's `node:sqlite` driver (`drizzle-orm/node-sqlite`) exists only
+in 1.0; the stable 0.45 line lacks it. So drizzle-orm and drizzle-kit are pinned to the exact latest release candidate,
+`1.0.0-rc.6`, with no `^` or `~`: a prerelease range would float to whatever the next RC breaks. Dependabot proposes newer
+versions, prereleases included, because the current one is a prerelease; drizzle-orm and drizzle-kit form their own
+Dependabot group, so each new RC and the final 1.0 arrive as one pull request that moves both together, apart from the
+routine minor and patch group. Tables are declared in the Drizzle schema; FTS5 virtual tables and their triggers, which Drizzle
+cannot express, go in a custom drizzle-kit migration. Raw `sql` is allowed only for FTS5 and fragments inside Drizzle
+queries, always with a declared result type.
+
+### Distribution in the Uptime Kuma style (phase 3)
+
+Users keep installing from a git clone that follows the latest release tag, as today, but they no longer build
+anything. CI bundles the server with tsdown and builds the frontend with Vite, and attaches the result to the GitHub
+Release; `./devlog start` on a release tag downloads and unpacks that asset, then runs it with Node. Users need Node and
+nothing else: no `npm install` of dev tools, no compiler, no native modules. The asset contains the built server, the
+built frontend and the product skills only: never dev skills, tests or sources. On `main` (`--dev`) devlog runs from
+the sources.
+
+### Dev skills are separate from product skills
+
+The agents that build devlog get project-level development skills: shadcn's official skill and Vercel's
+`vercel-react-best-practices`, installed with `npx skills add … -p` into `.agents/skills/` (read by Codex and the other
+agents that use the shared folder) and linked from `.claude/skills/` (Claude Code), pinned in `skills-lock.json`; and
+the skills shipped inside installed packages (TanStack, drizzle-kit, tsdown) through TanStack Intent, allowed by
+`intent.skills` in package.json. Product skills (`skills/devlog-*`) are what `devlog skills install` puts in a user's
+home. The two never mix: the installer installs only the product skill names it lists, `.gitattributes` keeps the dev
+skills out of source archives, and the phase 3 asset contains only product skills.
+
+### Development servers and checks
+
+`npm run dev` runs the backend with `node --watch` (type stripping, API on 8792) and Vite on 8793 with a proxy for
+`/api`. Vite binds all interfaces and allows `.ts.net` and the machine's hostname, read at runtime with
+`os.hostname()`, so no personal hostname is committed. 8790 stays free for an installed devlog. Lint, knip and jscpd
+cover only the new workspaces until the old code is removed. Git hooks (lefthook) format and lint staged files,
+type-check and run commitlint; `package.json` allows lefthook's install script (npm 11 blocks dependency install
+scripts by default), and lefthook skips installing when `CI` is set. CI runs the old test job unchanged plus lint,
+typecheck, Vitest on Node 22.16, 22 and lts/*, knip, jscpd, commitlint on the pull request's commits and the frontend
+build.
+
+### Node
+
+The engines floor stays at Node 22.16 (`node:sqlite` with FTS5, type stripping). Some development tools ask for more
+(tsdown `^22.18`, jsdom `^22.22.2`, avoided); they run in CI on `lts/*`, and only tools the runtime does not need may
+raise the floor for developers.
+
 ## An agent extracts, the CLI writes
 
 Reading a PR and deciding what was done, which technologies and what is worth remembering needs judgment:

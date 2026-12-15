@@ -4,9 +4,10 @@
 
 ```sh
 git clone https://github.com/WillyWilliam00/devlog && cd devlog
-npm ci                 # dev tools only: TypeScript and Node types
-npm test               # node:test
-npm run typecheck      # tsc --noEmit
+npm ci                 # every workspace and the dev tools; also installs the git hooks (lefthook)
+npm run dev            # the rewrite: backend on :8792 (watch) and Vite on :8793, proxying /api
+npm test               # old tests (node:test) and Vitest in every workspace
+npm run check          # format, lint, typecheck, knip, jscpd and tests, as CI runs them
 ./devlog demo && ./devlog start --demo --port 8791   # try the UI with invented data
 ./devlog start --dev   # your own instance from this checkout: stays on main (channel = "dev")
 ```
@@ -19,6 +20,11 @@ Requirements: Node.js 22.16 or newer (`node:sqlite` with FTS5, type stripping).
 
 ## Layout
 
+devlog is being rewritten (phases and reasons in [docs/agents/decisions.md](docs/agents/decisions.md); rules for
+agents in [AGENTS.md](AGENTS.md), `frontend/AGENTS.md` and `backend/AGENTS.md`). The new code lives in npm workspaces:
+`frontend/` (React, Vite), `backend/` (Hono, Drizzle on node:sqlite, the CLI) and `shared/` (Zod schemas). Until it
+replaces them, the old implementation below stays as it is:
+
 - `src/` TypeScript run directly by Node (no build). `cli.ts` is the entry point, `server.ts` the HTTP API.
 - `src/migrations/` SQL migrations, applied in order and recorded in `PRAGMA user_version`.
 - `web/` the UI: vanilla JS modules, CSS, i18n strings in `web/i18n/`.
@@ -28,7 +34,7 @@ Requirements: Node.js 22.16 or newer (`node:sqlite` with FTS5, type stripping).
 
 ## Rules
 
-- Keep runtime dependencies at zero unless there is no reasonable alternative.
+- Old code: keep runtime dependencies at zero. New workspaces: only the libraries recorded in docs/agents/decisions.md, plus what a phase or the owner asks for.
 - TypeScript must stay erasable (Node type stripping): no `enum`, `namespace`, parameter properties; `.ts` extensions in imports.
 - Migrations are forward-only. Add `000N_description.sql`; never change one that has been released. devlog backs up the database before applying them.
 - Every database write goes through the same functions as the CLI; the web API reuses them.
@@ -56,7 +62,10 @@ Use [Conventional Commits](https://www.conventionalcommits.org/):
 
 - `feat: …` a new feature (minor version bump; before 1.0 also minor)
 - `fix: …` a bug fix (patch)
-- `docs: …`, `chore: …`, `test: …`, `refactor: …`, `ci: …` no release on their own
+- `docs: …`, `chore: …`, `build: …`, `test: …`, `refactor: …`, `ci: …` no release on their own
+
+One commit per change: pull requests are merged with "Rebase and merge", so each commit reaches `main` and the
+changelog as written. commitlint checks the messages (git hook and CI).
 - `feat!: …` or a `BREAKING CHANGE:` footer for breaking changes
 
 On every push to `main`, [release-please](https://github.com/googleapis/release-please) keeps a release

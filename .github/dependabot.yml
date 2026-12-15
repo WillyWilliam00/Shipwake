@@ -1,0 +1,26 @@
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      # Drizzle is pinned to an exact 1.0 release candidate (docs/agents/decisions.md). Because the current version is
+      # a prerelease, Dependabot also offers newer RCs and the final 1.0: one pull request moves orm and kit together.
+      drizzle:
+        patterns: ["drizzle-orm", "drizzle-kit"]
+      minor-and-patch:
+        update-types: ["minor", "patch"]
+        exclude-patterns: ["drizzle-orm", "drizzle-kit"]
+    ignore:
+      # Node types follow the engines floor (Node 22).
+      - dependency-name: "@types/node"
+        update-types: ["version-update:semver-major"]
+      # typescript-eslint supports TypeScript < 6.1; move to 7 when it does.
+      - dependency-name: "typescript"
+        update-types: ["version-update:semver-major"]
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly

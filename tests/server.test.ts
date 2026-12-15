@@ -1,19 +1,17 @@
 import assert from "node:assert/strict";
-import { mkdtempSync } from "node:fs";
 import { createServer, request, type Server } from "node:http";
 import type { AddressInfo } from "node:net";
-import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { after, before, test } from "node:test";
 import { saveConfig, defaultConfig } from "../src/config.ts";
 import { add } from "../src/entries.ts";
 import { App, handler, listen } from "../src/server.ts";
-import { entry } from "./helpers.ts";
+import { entry, tempDir } from "./helpers.ts";
 
 let server: Server;
 let base: string;
 let app: App;
-const dir = mkdtempSync(join(tmpdir(), "devlog-test-"));
+const dir = tempDir("devlog-test-");
 
 before(async () => {
   const cfgFile = join(dir, "config.toml");

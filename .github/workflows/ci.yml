@@ -26,7 +26,18 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run typecheck
+      - name: List temporary folders before the tests
+        run: ls -d "${TMPDIR:-/tmp}"/devlog-* 2>/dev/null | sort > "$RUNNER_TEMP/devlog-tmp-before.txt" || true
       - run: npm test
+      - name: Tests leave no temporary folders behind
+        run: |
+          ls -d "${TMPDIR:-/tmp}"/devlog-* 2>/dev/null | sort > "$RUNNER_TEMP/devlog-tmp-after.txt" || true
+          left=$(comm -13 "$RUNNER_TEMP/devlog-tmp-before.txt" "$RUNNER_TEMP/devlog-tmp-after.txt")
+          if [ -n "$left" ]; then
+            echo "::error::the tests left temporary folders behind (use tempDir() from tests/helpers.ts or t.after):"
+            echo "$left"
+            exit 1
+          fi
       - name: CLI smoke test
         run: |
           ./devlog --version

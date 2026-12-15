@@ -32,6 +32,7 @@ Requirements: Node.js 22.16 or newer (`node:sqlite` with FTS5, type stripping).
 - TypeScript must stay erasable (Node type stripping): no `enum`, `namespace`, parameter properties; `.ts` extensions in imports.
 - Migrations are forward-only. Add `000N_description.sql`; never change one that has been released. devlog backs up the database before applying them.
 - Every database write goes through the same functions as the CLI; the web API reuses them.
+- Tests create files only in `tempDir()` folders (`tests/helpers.ts`) or clean up with `t.after`; CI fails if a run leaves a `devlog-*` folder in the temp dir.
 - Tests use invented data only. Never commit a database, a real config, or anything from a client repository.
 
 ## Manual macOS check before a release

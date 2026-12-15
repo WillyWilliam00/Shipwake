@@ -1,7 +1,6 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { mkdtempSync, readFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "node:test";
 import { defaultConfig, loadConfig, saveConfig } from "../src/config.ts";
@@ -11,10 +10,10 @@ import { changelogSince, compareVersions } from "../src/updates.ts";
 import { buildDemo } from "../src/demo.ts";
 import { report, toMarkdown } from "../src/report.ts";
 import { add } from "../src/entries.ts";
-import { entry } from "./helpers.ts";
+import { entry, tempDir } from "./helpers.ts";
 
 test("config round-trips through TOML", () => {
-  const path = join(mkdtempSync(join(tmpdir(), "devlog-")), "config.toml");
+  const path = join(tempDir("devlog-"), "config.toml");
   const cfg = { ...defaultConfig(), github_user: "jdoe", exclude_repos: ['acme/"quoted"-*', "a\\b"], others: "none" as const };
   saveConfig(cfg, path);
   assert.deepEqual(loadConfig(path), cfg);
@@ -22,7 +21,7 @@ test("config round-trips through TOML", () => {
 });
 
 test("migrations run once and are recorded in user_version", () => {
-  const path = join(mkdtempSync(join(tmpdir(), "devlog-")), "x.db");
+  const path = join(tempDir("devlog-"), "x.db");
   const db = connect(path);
   assert.equal(schemaVersion(db), migrations().at(-1)!.version);
   assert.deepEqual(migrate(db, path).applied, []);
@@ -39,7 +38,7 @@ test("versions and release notes", () => {
 });
 
 test("the demo database builds and the report is deterministic", () => {
-  const path = join(mkdtempSync(join(tmpdir(), "devlog-")), "demo.db");
+  const path = join(tempDir("devlog-"), "demo.db");
   const { tasks } = buildDemo(path);
   assert.ok(tasks >= 10);
   const db = connect(path);
@@ -55,7 +54,7 @@ test("package.json is the single source of the version", () => {
 });
 
 test("--json output larger than a pipe buffer reaches a pipe in full", () => {
-  const path = join(mkdtempSync(join(tmpdir(), "devlog-")), "demo.db");
+  const path = join(tempDir("devlog-"), "demo.db");
   buildDemo(path);
   const db = connect(path);
   for (let i = 0; i < 60; i++) {

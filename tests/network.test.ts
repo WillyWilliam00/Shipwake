@@ -1,18 +1,16 @@
 // Local-only mode (no Tailscale, --local, network = "local") and Tailscale mode.
 import assert from "node:assert/strict";
-import { mkdtempSync, rmSync } from "node:fs";
 import { createServer, type AddressInfo } from "node:net";
-import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { after, test } from "node:test";
+import { test } from "node:test";
 import { defaultConfig, loadConfig, saveConfig } from "../src/config.ts";
 import { tailscaleCheck } from "../src/doctor.ts";
 import { describeNetwork, resolveNetwork, urlsFor } from "../src/network.ts";
 import { App, serve } from "../src/server.ts";
 import { TailscaleError } from "../src/tailscale.ts";
+import { tempDir } from "./helpers.ts";
 
-const dir = mkdtempSync(join(tmpdir(), "devlog-net-"));
-after(() => rmSync(dir, { recursive: true, force: true }));
+const dir = tempDir("devlog-net-");
 
 const down = () => { throw new TailscaleError("tailscale is not installed"); };
 const up = { ipv4: () => "100.64.0.9", selfInfo: () => ({ ip: "100.64.0.9", dns_name: "devbox.example.ts.net", host: "devbox", login: "owner@example.com" }) };

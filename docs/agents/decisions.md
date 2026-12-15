@@ -102,13 +102,25 @@ All GitHub access goes through the `gh` CLI the developer already uses. When the
 not the active one, devlog passes that account's token to `gh` through `GH_TOKEN` for its own calls,
 so the active account is never switched.
 
-## Tailscale only, identity instead of tokens
+## Tailscale or local only, identity instead of tokens
 
-The server binds to 127.0.0.1 and the Tailscale IPv4, never 0.0.0.0, and refuses to start without
-Tailscale. Callers are identified with `tailscale whois`: the owner's devices (login saved at setup)
-can do everything, other tailnet users can read (or nothing, per config), loopback is the owner. There
-are no passwords or tokens to leak. Because loopback is trusted, the server also refuses unknown `Host`
-headers (DNS rebinding) and cross-origin or non-JSON writes (CSRF).
+The server never binds 0.0.0.0. With Tailscale running it binds to 127.0.0.1 and the Tailscale IPv4, and
+callers are identified with `tailscale whois`: the owner's devices (login saved at setup) can do
+everything, other tailnet users can read (or nothing, per config), loopback is the owner. There are no
+passwords or tokens to leak. Because loopback is trusted, the server also refuses unknown `Host` headers
+(DNS rebinding) and cross-origin or non-JSON writes (CSRF).
+
+Without Tailscale devlog runs in local-only mode instead of refusing to start (up to 0.2.0 it refused):
+it binds 127.0.0.1 alone, prints `http://localhost:<port>`, the loopback caller is the owner and there are
+no readers (non-loopback callers are refused without asking `tailscale whois`, should one ever get in).
+Tailscale is what makes devlog useful from a phone, but it is a second install and a login, and a
+developer who only wants the log on their own machine should not need it. The mode is chosen at start:
+`--local` or config `network = "local"` force local only; `network = "auto"` (default) uses Tailscale when
+`tailscale ip -4` answers; `network = "tailscale"` refuses to start without it, for owners who would
+rather notice than silently lose access from their other devices. Doctor reports the mode, and the
+wizard shows Tailscale as optional with what it adds. A config set up without Tailscale records no owner
+login; the first start with Tailscale fills it in from this machine. HTTPS (`tailscale serve`) is not
+part of this: plain http over the tailnet stays, which is why copying uses a fallback (above).
 
 ## TypeScript on Node, no build, no framework
 

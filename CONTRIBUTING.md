@@ -41,6 +41,7 @@ in, Tailscale running; the app's bundled CLI is enough, `tailscale` does not nee
 1. `git clone https://github.com/WillyWilliam00/devlog && cd devlog` (or `git checkout` the release branch in an existing clone).
 2. `./devlog doctor` reports Node, gh, Tailscale and the agent as ok.
 3. `./devlog start` prints the Tailscale URLs; the setup page opens from another device on the tailnet.
+   With Tailscale stopped (or `--local`) it prints `http://localhost:8790/` and the page opens on the Mac only.
 4. Walk the wizard: account, "Find my repos", branches, install skills (also links `~/.local/bin/devlog`),
    history; the last step lists the Tailscale addresses.
 5. Ctrl+C in the `./devlog start` terminal prints "stopping devlog…", returns to the prompt with exit code 0,

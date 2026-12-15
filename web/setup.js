@@ -82,7 +82,8 @@ const STEP_VIEWS = {
       t(`setup.account.others.${v}`))));
     return panel("setup.step.account", "setup.account.lead",
       h("fieldset", { class: "accounts" }, h("legend", { class: "visually-hidden" }, t("setup.step.account")), choices),
-      h("fieldset", {}, h("legend", {}, t("setup.account.others")), others));
+      h("fieldset", {}, h("legend", {}, t("setup.account.others")),
+        data.network === "local" ? h("p", { class: "hint" }, t("setup.account.others.local")) : null, others));
   },
 
   async repos({ data, saveConfig, refresh }) {
@@ -197,7 +198,7 @@ const STEP_VIEWS = {
       copyable(t("setup.history.prompt")),
       counts, progress,
       h("h3", {}, t("setup.urls.title")),
-      h("p", { class: "hint" }, t("setup.urls.lead")),
+      h("p", { class: "hint" }, t(data.network === "local" ? "setup.urls.lead.local" : "setup.urls.lead")),
       h("div", { class: "checks" }, data.urls.map((u) => copyable(u))));
   },
 };

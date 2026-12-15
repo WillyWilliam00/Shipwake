@@ -1,8 +1,8 @@
 # Setting up devlog (for agents)
 
 Goal: the owner says "clone https://github.com/WillyWilliam00/devlog and set it up" and ends up with
-devlog running on their machine, reachable from their devices over Tailscale, with their history queued
-and being recorded.
+devlog running on their machine (reachable from their other devices too if they use Tailscale), with their
+history queued and being recorded.
 
 Rules that apply throughout: never perform logins or account switches (`gh auth login`,
 `gh auth switch`, `tailscale up`, `tailscale login`), never edit files in the clone, never write SQL.
@@ -27,14 +27,19 @@ ID`, then refine each task).
 
 ## 2. Human-only fixes
 
-For every failed check with `needs: "human"` (Node.js missing or too old, `gh` missing or not logged in,
-Tailscale missing or not up, no Claude Code/Codex), send the human the exact `fix` command, explain in
-one sentence why devlog needs it, and wait for them to confirm. Then run `./devlog doctor --json` again.
+For every failed required check with `needs: "human"` (Node.js missing or too old, `gh` missing or not
+logged in, no Claude Code/Codex), send the human the exact `fix` command, explain in one sentence why
+devlog needs it, and wait for them to confirm. Then run `./devlog doctor --json` again.
+
+Tailscale is optional (`tailscale` is a warning, `required: false`): without it devlog runs in local-only
+mode, on `http://localhost:8790` of this machine. `network` in doctor says which mode applies. Tell the
+human once what Tailscale would add (opening devlog from their other devices) and go on; do not wait for it.
+It is required only when the config says `network = "tailscale"`.
 
 Typical messages:
 
 - "devlog reads your PRs through the GitHub CLI. Please run `gh auth login` (pick the account whose work you want logged), then tell me."
-- "devlog is only reachable over Tailscale. Please run `sudo tailscale up` and log in, then tell me."
+- "Without Tailscale devlog works on this machine only. If you want it on your phone and laptop too, run `sudo tailscale up`, log in, and restart devlog."
 
 ## 3. Start and hand over the setup page (default)
 
@@ -48,7 +53,8 @@ do not discard them yourself. If no release exists yet it stays on `main` and wa
 unreleased version; that is fine, mention it to the human.
 
 It creates the config and database if missing, runs the server in the foreground and prints URLs such
-as `http://<machine>.<tailnet>.ts.net:8790/setup`. devlog is reachable only while this process runs
+as `http://<machine>.<tailnet>.ts.net:8790/setup` (or `http://localhost:8790/setup` in local-only mode,
+which only works in a browser on this machine). devlog is reachable only while this process runs
 (there is no automatic start; Ctrl+C stops it). If you start it, do so in a terminal that outlives your
 session (e.g. tmux) and tell the human where it runs; better, let the human run `./devlog start` in a
 terminal of their own. Send the human the URL. The wizard walks them through: requirements, GitHub
@@ -71,6 +77,7 @@ Then:
 ```
 
 `init` marks the setup as done and records the owner's Tailscale login (from this machine) for web access.
+`--network local` keeps devlog on this machine even when Tailscale runs (default `auto`).
 
 ## 5. Agent-fixable steps
 

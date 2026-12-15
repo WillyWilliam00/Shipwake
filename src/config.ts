@@ -2,6 +2,7 @@
 import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { dirname, join } from "node:path";
+import { NETWORK_SETTINGS, type NetworkSetting } from "./network.ts";
 import { parseToml, tomlValue } from "./toml.ts";
 
 export const DEFAULT_BRANCHES = ["main", "master", "staging", "develop", "production"];
@@ -19,12 +20,13 @@ export interface Config {
   setup_done: boolean;
   update_check: boolean;
   channel: "release" | "dev"; // release: follow vX.Y.Z tags; dev: stay on the branch (devlog itself never moves it)
+  network: NetworkSetting; // auto: Tailscale when it runs, else local only; local: 127.0.0.1 only; tailscale: required
 }
 
 export function defaultConfig(): Config {
   return {
     github_user: "", owner_login: "", others: "read", port: DEFAULT_PORT, branches: [...DEFAULT_BRANCHES],
-    exclude_owners: [], exclude_repos: [], include_repos: [], setup_done: false, update_check: true, channel: "release",
+    exclude_owners: [], exclude_repos: [], include_repos: [], setup_done: false, update_check: true, channel: "release", network: "auto",
   };
 }
 
@@ -43,6 +45,7 @@ export function loadConfig(path = configPath()): Config {
     if (key in data && typeof data[key] === typeof cfg[key]) (cfg as any)[key] = data[key];
   }
   if (cfg.channel !== "dev") cfg.channel = "release";
+  if (!NETWORK_SETTINGS.includes(cfg.network)) cfg.network = "auto";
   return cfg;
 }
 

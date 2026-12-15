@@ -159,7 +159,7 @@ entries are the same files.
 ```text
 devlog start [--local] | serve | init | doctor | link | skills install|status|uninstall | update [--check]
 devlog collect [--since 6m] | repos [review|approve|exclude] | queue [--skip ID…] | add FILE|- | schema
-devlog search QUERY | show ID | task edit|split | learning edit|delete | tech list|review|merge|delete
+devlog search QUERY | show ID | task edit|split | learning edit|delete | tech list|show|review|merge|delete
 devlog report [--since 1d]
 devlog demo | migrate
 ```

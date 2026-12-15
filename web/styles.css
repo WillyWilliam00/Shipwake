@@ -266,6 +266,7 @@
     display: flex; align-items: center; gap: 0.5rem; background: var(--surface-2); border-radius: 0.4rem; padding: 0.3rem 0.3rem 0.3rem 0.7rem;
     & code { flex: 1; min-inline-size: 0; overflow-x: auto; white-space: nowrap; }
   }
+  .copy-status { margin: 0.25rem 0 0; font-size: 0.85rem; color: var(--muted); &:empty { margin: 0; } &.failed { color: var(--warn); font-weight: 600; } }
   .wizard-nav { margin-block-start: 1rem; display: flex; justify-content: space-between; gap: 0.5rem; }
   .accounts { display: grid; gap: 0.5rem; }
   .accounts label { display: flex; align-items: center; gap: 0.6rem; padding: 0.6rem 0.75rem; border: 1px solid var(--border); border-radius: var(--radius); font-weight: 500; }

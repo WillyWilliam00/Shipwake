@@ -1,5 +1,5 @@
 // Setup wizard (first run, /setup) and Settings (/settings): the same seven steps.
-import { announce, api, h, t } from "./lib.js";
+import { announce, api, copyable, h, t } from "./lib.js";
 import { navigate } from "./app.js";
 import { repoApprovals } from "./owner.js";
 
@@ -36,22 +36,6 @@ export async function setupView({ query, url, session, signal }) {
     h("h1", {}, t(base === "/setup" ? "setup.title" : "settings.title")),
     session.demo ? h("p", { class: "hint" }, t("setup.demo")) : null,
     h("div", { class: "wizard" }, nav, h("div", { class: "panel-wrap" }, panel, footer)));
-}
-
-function copyable(text) {
-  const button = h("button", { type: "button", class: "small" }, t("setup.copy"));
-  const code = h("code", {}, text);
-  button.addEventListener("click", async () => {
-    try {
-      // the Clipboard API needs a secure context; plain http over Tailscale may not be one
-      await navigator.clipboard.writeText(text);
-      button.textContent = t("setup.copied");
-      setTimeout(() => (button.textContent = t("setup.copy")), 1500);
-    } catch {
-      getSelection().selectAllChildren(code); // let the user press Ctrl/Cmd+C
-    }
-  });
-  return h("div", { class: "copy" }, code, button);
 }
 
 function panel(titleKey, leadKey, ...children) {

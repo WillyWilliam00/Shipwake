@@ -86,6 +86,12 @@ function startInClone(args: string[], tag: string | null) {
   const clone = mkdtempSync(join(tmpdir(), "devlog-clone-"));
   execFileSync("git", ["clone", "-q", ROOT, clone]);
   git(clone, "checkout", "-q", "-B", "main");
+  // this repository has real release tags: drop the inherited ones and point origin at an empty repository
+  // (start fetches tags from origin), so the test alone decides which releases exist
+  for (const t of git(clone, "tag", "--list").split("\n").filter(Boolean)) git(clone, "tag", "-d", t);
+  const origin = mkdtempSync(join(tmpdir(), "devlog-origin-"));
+  git(origin, "init", "-q", "--bare");
+  git(clone, "remote", "set-url", "origin", origin);
   if (tag) git(clone, "tag", tag);
   writeFileSync(join(clone, "README.md"), "untagged change on main\n");
   git(clone, "commit", "-q", "-am", "work after the release");

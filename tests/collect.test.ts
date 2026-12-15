@@ -16,8 +16,12 @@ function fakeGh(calls: string[][] = []): Gh {
     const cmd = args.join(" ");
     if (cmd.startsWith("search prs")) return [{ repository: { nameWithOwner: "acme/shop" } }, { repository: { nameWithOwner: "acme/shop" } }, { repository: { nameWithOwner: "oss-org/lib" } }];
     if (cmd.startsWith("search commits")) return [{ repository: { fullName: "acme/shop" } }, { repository: { fullName: "jdoe/dotfiles" } }];
+    // real GitHub rejects `commits` on a 1000-PR list: its authors connection exceeds the GraphQL node limit
+    if (cmd.startsWith("pr list") && /\bcommits\b/.test(args[args.indexOf("--json") + 1] ?? "")) {
+      throw new Error("GraphQL: By the time this query traverses to the authors connection, it is requesting up to 1,000,000 possible nodes which exceeds the maximum limit of 500,000.");
+    }
     if (cmd.startsWith("pr list -R acme/shop")) {
-      return [{ number: 5, title: "Add cart", url: "u5", mergedAt: "2026-11-09T00:00:00Z", baseRefName: "main", additions: 3, deletions: 1, mergeCommit: { oid: "m5" }, commits: [{ oid: "c5a" }] }];
+      return [{ number: 5, title: "Add cart", url: "u5", mergedAt: "2026-11-09T00:00:00Z", baseRefName: "main", additions: 3, deletions: 1, mergeCommit: { oid: "m5" } }];
     }
     if (cmd.startsWith("pr list")) return [];
     if (cmd.includes("/branches") && !cmd.includes("repos/acme/shop/")) return [];
@@ -25,6 +29,7 @@ function fakeGh(calls: string[][] = []): Gh {
     if (cmd.includes("commits?sha=main")) return [commit("m5", "Add cart (#5)"), commit("c5a", "wip"), commit("d1", "Hotfix typo"), commit("r1", "Rebased from PR"), commit("mp", "Merge pull request #9 from x/y")];
     if (cmd.includes("commits?sha=develop")) return [commit("d1", "Hotfix typo"), commit("d2", "Bump version")];
     if (cmd.includes("/commits/r1/pulls")) return [{ merged_at: "2026-11-10T00:00:00Z", user: { login: "JDoe" } }];
+    if (cmd.startsWith("api repos/acme/shop/pulls/5/commits")) return [{ sha: "c5a" }];
     if (cmd.includes("/pulls")) return [];
     throw new Error(`unexpected gh call: ${cmd}`);
   };
@@ -56,6 +61,18 @@ test("collect queues PRs and direct commits once, without PR commits or PR merge
   const again = collect(fakeGh(), db, cfg, new Date("2026-01-01"));
   assert.equal(again.prs + again.commits, 0);
   assert.equal(queueCounts(db).pending, 3);
+});
+
+test("pr list never asks for commits (GraphQL node limit); PR commits come from REST once per repo", () => {
+  const db = memoryDb();
+  const calls: string[][] = [];
+  const result = collect(fakeGh(calls), db, cfg, new Date("2026-01-01"));
+  assert.deepEqual(result.errors, []);
+  for (const args of calls.filter((a) => a[0] === "pr" && a[1] === "list")) {
+    assert.ok(!args[args.indexOf("--json") + 1].split(",").includes("commits"), args.join(" "));
+  }
+  assert.equal(calls.filter((a) => a.join(" ").startsWith("api repos/acme/shop/pulls/5/commits")).length, 1);
+  assert.ok(!all(db, "SELECT ref FROM sources WHERE kind = 'commit'").some((r) => r.ref === "c5a"), "PR commits are not direct commits");
 });
 
 test("already recorded sources stay done when collected again", () => {

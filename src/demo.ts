@@ -39,6 +39,28 @@ export function buildDemo(path: string) {
       sources, technologies: t.technologies, learnings: t.learnings,
     });
   }
+  // one PR closing two tickets: NW-484 shares PR #512 with NW-482 (one task per ticket, same source)
+  const shared = get(db, "SELECT s.* FROM sources s WHERE s.repo = ? AND s.kind = 'pr' AND s.ref = '512'", [`${ORG}/storefront`]);
+  if (shared) {
+    add(db, {
+      task: {
+        repo: `${ORG}/storefront`, ticket: "NW-484", title: "Keep the promotion badge on cart lines after login",
+        summary: "The same pull request as NW-482 also fixed the promotion badge that disappeared from cart lines once the guest basket was merged after login.",
+        problem: "After login the cart showed the discounted price without the promotion badge, because the merged line items lost their price adjustments' callout messages.",
+        solution: "The basket merge now copies the price adjustments' callout messages with the line items, so the badge template finds them again.",
+        keywords: ["promotion callout", "badge missing", "basket merge"],
+      },
+      sources: [{ repo: shared.repo, kind: "pr", ref: "512", url: shared.url, title: shared.title, merged_at: shared.merged_at, branch: shared.branch, additions: shared.additions, deletions: shared.deletions }],
+      technologies: [{ name: "SFRA", kind: "framework", parent: "Salesforce Commerce Cloud" }],
+    });
+  }
+  // a repository found by the last collect that the owner has not approved yet
+  const fresh = `${ORG}/admin-tools`;
+  run(db, "INSERT INTO repos(name, state) VALUES (?, 'pending-approval')", [fresh]);
+  for (const [kind, ref, title] of [["pr", "12", "Bulk export of order notes"], ["pr", "14", "Fix CSV encoding for accented names"], ["pr", "15", "Add dry-run to the price import"], ["commit", "9f3c2a1e5b7d4c6a8e0f1a2b3c4d5e6f7a8b9c0d", "Bump the Node image"]] as const) {
+    run(db, "INSERT INTO sources(repo, kind, ref, url, title, merged_at, branch) VALUES (?, ?, ?, ?, ?, ?, 'main')",
+      [fresh, kind, ref, `https://github.com/${fresh}/${kind === "pr" ? "pull" : "commit"}/${ref}`, title, isoAt(now)]);
+  }
   // like a real install: a couple of queued sources and a few technologies left to review
   for (const [repo, num, title] of [["storefront", 514, "Add gift wrapping option to checkout"], ["payments-api", 233, "Bump undici to 6.21"]] as const) {
     run(db, "INSERT INTO sources(repo, kind, ref, url, title, merged_at, branch) VALUES (?, 'pr', ?, ?, ?, ?, 'develop')",

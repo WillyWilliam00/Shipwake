@@ -9,6 +9,8 @@ import { configPath, dbPath, demoDbPath, loadConfig, saveConfig } from "./config
 import { connect, migrate, schemaVersion, transaction } from "./db.ts";
 import { buildDemo } from "./demo.ts";
 import { doctor } from "./doctor.ts";
+import { deleteLearning, deleteTech, editLearning, editTask, EditError, splitCandidates, splitTask, type EditResult } from "./edit.ts";
+import { approveRepo, excludeRepo, listRepos, RepoError, syncRepos } from "./repos.ts";
 import { add, EntryError, schema } from "./entries.ts";
 import { LAUNCHER, VERSION } from "./paths.ts";
 import * as queries from "./queries.ts";
@@ -16,7 +18,7 @@ import { report, toMarkdown } from "./report.ts";
 import { latestTag, pinToLatestRelease, versionInfo, type Channel } from "./release.ts";
 import { HL_END, HL_START, search } from "./search.ts";
 import { ipv4, selfInfo, TailscaleError } from "./tailscale.ts";
-import { KINDS, listTechs, markReviewed, merge, TechError } from "./techs.ts";
+import { KINDS, listTechs, markReviewed, merge, TechError, type TechSummary } from "./techs.ts";
 import * as updates from "./updates.ts";
 
 const OK = 0, ERROR = 1, USAGE = 2, ATTENTION = 3;
@@ -27,6 +29,9 @@ const OPTIONS = {
   note: { type: "string" }, kind: { type: "string" }, check: { type: "boolean" }, months: { type: "string" }, all: { type: "boolean" },
   "github-user": { type: "string" }, exclude: { type: "string", multiple: true }, include: { type: "string", multiple: true },
   branches: { type: "string" }, others: { type: "string" }, dev: { type: "boolean" },
+  title: { type: "string" }, summary: { type: "string" }, problem: { type: "string" }, solution: { type: "string" }, body: { type: "string" },
+  keywords: { type: "string", multiple: true }, "add-keyword": { type: "string", multiple: true }, "remove-keyword": { type: "string", multiple: true },
+  tech: { type: "string", multiple: true }, "add-tech": { type: "string", multiple: true }, "remove-tech": { type: "string", multiple: true },
 } as const;
 
 type Opts = { [K in keyof typeof OPTIONS]?: (typeof OPTIONS)[K] extends { multiple: true } ? string[] : (typeof OPTIONS)[K]["type"] extends "boolean" ? boolean : string };
@@ -62,14 +67,23 @@ Setup
   serve [--port N]                   run the web server only (no config/DB creation, no setup URL)
 
 Daily use
-  collect [--since 1d|2w|6m|DATE]    queue new merged PRs and central-branch commits (default: since last collect)
+  collect [--since 1d|2w|6m|DATE]    queue new merged PRs and central-branch commits (default: since last collect);
+                                     sources of a repository seen for the first time wait for your approval
   repos [--months N] [--all]         repositories found on GitHub, with counts
+  repos review [--all]               repositories awaiting approval (--all: every known repository and its state)
+  repos approve|exclude OWNER/NAME   keep a new repository, or exclude it (config exclusion; its queue is skipped)
   queue [--limit N] | --skip ID... [--note TEXT]   pending sources and how to read them / skip some
   add FILE|-                         record entries (JSON, see \`devlog schema\`); one transaction per entry
   schema                             print the JSON schema accepted by \`devlog add\`
   search QUERY...                    full-text search over tasks and learnings
-  show TASK_ID                       one task with its learnings and sources
-  tech list | review [NAME [--kind K]] | merge FROM INTO
+  show TASK_ID                       one task with its learnings and sources (and the other tasks of each source)
+  task edit ID [--title T] [--summary S] [--problem P] [--solution S] [--add-keyword K]... [--remove-keyword K]...
+               [--add-tech NAME]... [--remove-tech NAME]...
+  task split [ID]                    one task per ticket for a task recorded with several (no ID: list them)
+  learning edit ID [--title T] [--body B] [--keywords K]... [--add-keyword K]... [--remove-keyword K]...
+                   [--tech NAME]... [--remove-tech NAME]...
+  learning delete ID
+  tech list | review [NAME [--kind K]] | merge FROM INTO | delete NAME   (review also lists unused technologies)
   report [--since 1d]                Markdown summary of what was recorded
 
 Other
@@ -225,14 +239,17 @@ const commands: Record<string, Command> = {
     const last = collect.lastCollect(db);
     const since = o.since ? collect.parseSince(o.since) : last ? new Date(Date.parse(last) - 86400_000) : collect.parseSince("30d");
     // progress always goes to stderr (the web UI reads it)
-    const result = collect.collect(collect.makeGh(cfg.github_user), db, cfg, since, (repo, a) => console.error(`  ${repo}: +${a.prs} PRs, +${a.commits} commits${a.skipped ? `, ${a.skipped} queued commits skipped` : ""}`));
+    const result = collect.collect(collect.makeGh(cfg.github_user), db, cfg, since, (repo, a) => console.error(`  ${repo}: +${a.prs} PRs, +${a.commits} commits${a.skipped ? `, ${a.skipped} queued commits skipped` : ""}${a.awaiting_approval ? " (new repository, awaiting approval)" : ""}`));
     const text = [`collected since ${since.toISOString().slice(0, 10)} from ${result.repos} repos: ${result.prs} new PRs, ${result.commits} new commits${result.skipped ? `, ${result.skipped} queued commits skipped (not direct)` : ""}; ${result.pending} pending in the queue`,
+      ...result.awaiting_approval.map((r) => `  awaiting approval: ${r.name} (${r.prs} PRs, ${r.commits} commits): devlog repos approve|exclude ${r.name}`),
       ...result.errors.map((e) => `  error in ${e.repo}: ${e.error}`)].join("\n");
     out.emit(result, text);
     return result.errors.length ? ATTENTION : OK;
   },
 
-  repos(_args, o, out) {
+  repos(args, o, out) {
+    const [action, name] = args;
+    if (action) return reposAction(action, name, o, out);
     const cfg = loadConfig();
     if (o["github-user"]) cfg.github_user = o["github-user"];
     if (!cfg.github_user) throw new UsageError("no GitHub user: pass --github-user or run the setup");
@@ -244,6 +261,7 @@ const commands: Record<string, Command> = {
 
   queue(args, o, out) {
     const db = open(o);
+    transaction(db, () => syncRepos(db, loadConfig()));
     if (o.skip?.length) {
       // accepts --skip 1 2 3, --skip 1,2 and --skip 1 --skip 2
       const ids = [...o.skip, ...args].flatMap((s) => s.split(",")).map((s) => intOpt(s, "skip")!);
@@ -253,7 +271,8 @@ const commands: Record<string, Command> = {
     }
     const items = collect.queue(db, intOpt(o.limit, "limit"));
     const counts = collect.queueCounts(db);
-    const lines = [`${counts.pending} pending, ${counts.done} done, ${counts.skipped} skipped`];
+    const lines = [`${counts.pending} pending, ${counts.done} done, ${counts.skipped} skipped` +
+      (counts.awaiting_approval ? `, ${counts.awaiting_approval} awaiting repo approval (devlog repos review)` : "")];
     for (const s of items) lines.push(`#${String(s.id).padEnd(5)} ${s.repo} ${s.kind} ${String(s.ref).slice(0, 12)}  ${s.merged_at ?? ""}  ${s.title ?? ""}`, ...s.read.map((r: string) => `       ${r}`));
     out.emit({ counts, pending: items }, lines.join("\n"));
     return OK;
@@ -295,7 +314,8 @@ const commands: Record<string, Command> = {
     const results = search(open(o), args.join(" "), { limit: intOpt(o.limit, "limit") ?? 20 })
       .map((r) => ({ ...r, snippet: (r.snippet ?? "").replaceAll(HL_START, "**").replaceAll(HL_END, "**") }));
     out.emit({ results }, results.map((r) =>
-      `[${r.type} ${r.type === "learning" ? r.id : r.id}] ${r.title}  (${r.repo ?? ""}${r.ticket ? " " + r.ticket : ""}, ${(r.date ?? "").slice(0, 10)})\n    ${r.snippet}` +
+      `[${r.type} ${r.id}] ${r.title}  (${r.repo ?? ""}${r.ticket ? " " + r.ticket : ""}, ${(r.date ?? "").slice(0, 10)})\n    ${r.snippet}` +
+      (r.sources.length ? `\n    sources: ${r.sources.map((s) => queries.sourceLabel(s) + (s.tasks.length ? ` (also ${s.tasks.map((x) => x.ticket ?? `task ${x.id}`).join(", ")})` : "")).join(", ")}` : "") +
       (r.type === "learning" ? `\n    devlog show ${r.task_id}` : `\n    devlog show ${r.id}`)).join("\n") || "no results");
     return results.length ? OK : ATTENTION;
   },
@@ -305,13 +325,14 @@ const commands: Record<string, Command> = {
     if (!id) throw new UsageError("show needs a task id");
     const t = queries.task(open(o), id);
     if (!t) return out.error(`task ${id} not found`);
-    const lines = [`${t.title}  [${t.repo}${t.ticket ? " " + t.ticket : ""}]`, "", t.summary];
+    const lines = [`Task ${t.id}: ${t.title}  [${t.repo}${t.ticket ? " " + t.ticket : ""}]`, "", t.summary];
     if (t.problem) lines.push("", `Problem: ${t.problem}`);
     if (t.solution) lines.push("", `Solution: ${t.solution}`);
     lines.push("", `Technologies: ${t.techs.map((x: any) => x.name).join(", ")}`);
     if (t.keywords.length) lines.push(`Keywords: ${t.keywords.join(", ")}`);
-    for (const l of t.learnings) lines.push("", `Learning: ${l.title}`, `  ${l.body}`);
-    lines.push("", ...t.sources.map((s: any) => `${s.kind} ${String(s.ref).slice(0, 12)} ${s.url ?? ""}`));
+    for (const l of t.learnings) lines.push("", `Learning ${l.id}: ${l.title}`, `  ${l.body}`);
+    lines.push("", ...t.sources.map((s: any) => `${s.kind} ${String(s.ref).slice(0, 12)} ${s.url ?? ""}` +
+      (s.tasks.length ? `\n    also in: ${s.tasks.map((x: any) => `task ${x.id}${x.ticket ? ` (${x.ticket})` : ""}`).join(", ")}` : "")));
     out.emit(t, lines.join("\n"));
     return OK;
   },
@@ -326,21 +347,87 @@ const commands: Record<string, Command> = {
         out.emit(r, `merged ${r.merged} into ${r.into} (${r.tasks} tasks, ${r.learnings} learnings); "${r.merged}" is now an alias`);
         return OK;
       }
+      if (action === "delete") {
+        if (!names.length) throw new UsageError("tech delete needs a NAME");
+        const r = deleteTech(db, names.join(" "));
+        out.emit(r, `deleted ${r.deleted}`);
+        return OK;
+      }
       if (action === "review" && names.length) {
         if (o.kind && !KINDS.includes(o.kind as any)) throw new UsageError(`--kind must be one of ${KINDS.join(", ")}`);
         const r = transaction(db, () => markReviewed(db, names.join(" "), o.kind));
         out.emit(r, `kept ${r.reviewed}`);
         return OK;
       }
-      if (action !== "list" && action !== "review") throw new UsageError("tech list | review [NAME] | merge FROM INTO");
+      if (action !== "list" && action !== "review") throw new UsageError("tech list | review [NAME] | merge FROM INTO | delete NAME");
     } catch (e) {
-      if (e instanceof TechError) return out.error(e.message);
+      if (e instanceof TechError || e instanceof EditError) return out.error(e.message);
       throw e;
     }
     const items = listTechs(db, action === "review");
-    const lines = items.map((t) => `${t.name.padEnd(30)} ${t.kind.padEnd(10)} ${String(t.tasks).padStart(3)} tasks ${String(t.learnings).padStart(3)} learnings${t.is_new ? "  NEW" : ""}${t.aliases.length ? `  aka ${t.aliases.join(", ")}` : ""}`);
-    if (action === "review") lines.push(items.length ? "\nKeep: devlog tech review NAME [--kind K]   Duplicate: devlog tech merge FROM INTO" : "nothing to review");
-    out.emit({ technologies: items }, lines.join("\n"));
+    const row = (t: TechSummary) => `${t.name.padEnd(30)} ${t.kind.padEnd(10)} ${String(t.tasks).padStart(3)} tasks ${String(t.learnings).padStart(3)} learnings${t.is_new ? "  NEW" : ""}${t.aliases.length ? `  aka ${t.aliases.join(", ")}` : ""}`;
+    const lines = items.map(row);
+    if (action !== "review") {
+      out.emit({ technologies: items }, lines.join("\n"));
+      return OK;
+    }
+    // technologies left without any task or learning (after edits): listed, never deleted automatically
+    const unused = listTechs(db).filter((t) => !t.tasks && !t.learnings);
+    if (items.length) lines.push("\nKeep: devlog tech review NAME [--kind K]   Duplicate: devlog tech merge FROM INTO");
+    if (unused.length) lines.push("", "Unused (no task, no learning):", ...unused.map(row), "\nDelete: devlog tech delete NAME");
+    out.emit({ technologies: items, unused }, items.length || unused.length ? lines.join("\n") : "nothing to review");
+    return OK;
+  },
+
+  task(args, o, out) {
+    const [action, idArg] = args;
+    const db = open(o);
+    if (action === "split") {
+      if (!idArg) {
+        const candidates = splitCandidates(db);
+        out.emit({ candidates }, candidates.map((c) => `task ${c.id} [${c.repo} ${c.ticket}] ${c.title}\n    devlog task split ${c.id}   -> ${c.keys.join(", ")}`).join("\n") ||
+          "no task holds several tickets");
+        return OK;
+      }
+      const r = splitTask(db, intOpt(idArg, "id")!);
+      out.emit(r, `split task ${r.from.id} (${r.from.ticket}) into ${r.tasks.map((x) => `task ${x.id} ${x.ticket}${x.action === "merged" ? " (existing)" : ""}`).join(", ")}\n` +
+        "Each new task starts as a copy: refine it with devlog task edit, and drop learnings that belong elsewhere with devlog learning delete.");
+      return OK;
+    }
+    if (action !== "edit") throw new UsageError("task edit ID [options] | task split [ID]");
+    const id = intOpt(idArg, "id");
+    if (!id) throw new UsageError("task edit needs a task id");
+    const patch = {
+      title: o.title, summary: o.summary, problem: o.problem, solution: o.solution,
+      add_keywords: list(o["add-keyword"], o.keywords), remove_keywords: list(o["remove-keyword"]),
+      add_techs: list(o["add-tech"], o.tech), remove_techs: list(o["remove-tech"]),
+    };
+    if (o.body !== undefined) throw new UsageError("tasks have no --body; use --summary, --problem or --solution");
+    requireChange(patch);
+    const r = editTask(db, id, patch);
+    out.emit(r, editText("task", r));
+    return OK;
+  },
+
+  learning(args, o, out) {
+    const [action, idArg] = args;
+    const id = intOpt(idArg, "id");
+    if (!id || (action !== "edit" && action !== "delete")) throw new UsageError("learning edit ID [options] | learning delete ID");
+    const db = open(o);
+    if (action === "delete") {
+      const r = deleteLearning(db, id);
+      out.emit(r, `deleted learning ${r.deleted} (${r.title})`);
+      return OK;
+    }
+    const patch = {
+      title: o.title, body: o.body, keywords: o.keywords ? list(o.keywords) : undefined,
+      add_keywords: list(o["add-keyword"]), remove_keywords: list(o["remove-keyword"]),
+      add_techs: list(o["add-tech"], o.tech), remove_techs: list(o["remove-tech"]),
+    };
+    for (const key of ["summary", "problem", "solution"] as const) if (o[key] !== undefined) throw new UsageError(`learnings have no --${key}; use --title or --body`);
+    requireChange(patch);
+    const r = editLearning(db, id, patch);
+    out.emit(r, editText("learning", r));
     return OK;
   },
 
@@ -427,6 +514,54 @@ const commands: Record<string, Command> = {
   },
 };
 
+commands.tasks = commands.task;
+commands.learnings = commands.learning;
+
+/** Values of a repeatable option; each may also hold a comma-separated list. */
+function list(...values: (string[] | undefined)[]): string[] {
+  return values.flatMap((v) => v ?? []).flatMap((v) => v.split(",")).map((v) => v.trim()).filter(Boolean);
+}
+
+function requireChange(patch: Record<string, unknown>) {
+  if (!Object.values(patch).some((v) => (Array.isArray(v) ? v.length : v !== undefined))) throw new UsageError("nothing to change: pass at least one option (see devlog --help)");
+}
+
+function editText(kind: string, r: EditResult): string {
+  return r.action === "unchanged" ? `${kind} ${r.id} unchanged` :
+    `updated ${kind} ${r.id}: ${r.changed.join(", ")}${r.new_technologies.length ? `; new technologies to review: ${r.new_technologies.join(", ")}` : ""}`;
+}
+
+function reposAction(action: string, name: string | undefined, o: Opts, out: Out): number {
+  const db = open(o);
+  const cfg = loadConfig();
+  transaction(db, () => syncRepos(db, cfg));
+  if (action === "review") {
+    const repos = listRepos(db, o.all ? undefined : "pending-approval");
+    const text = repos.map((r) => `${r.state.padEnd(16)} ${r.name.padEnd(48)} ${String(r.prs).padStart(4)} PRs ${String(r.commits).padStart(4)} commits queued`).join("\n");
+    const pending = repos.filter((r) => r.state === "pending-approval");
+    out.emit({ repos }, (text || "no repository awaiting approval") +
+      (pending.length ? "\n\nKeep: devlog repos approve OWNER/NAME   Leave out: devlog repos exclude OWNER/NAME" : ""));
+    return OK;
+  }
+  if (action !== "approve" && action !== "exclude") throw new UsageError("repos [--months N] [--all] | repos review [--all] | repos approve|exclude OWNER/NAME");
+  if (!name) throw new UsageError(`repos ${action} needs OWNER/NAME`);
+  try {
+    if (action === "approve") {
+      const r = transaction(db, () => approveRepo(db, cfg, name));
+      if (r.config_changed) saveConfig(r.config);
+      out.emit({ ...r, config: undefined }, `approved ${r.repo}: ${r.queued} queued source(s) now go to the agent${r.config_changed ? " (added to include_repos)" : ""}`);
+    } else {
+      const r = transaction(db, () => excludeRepo(db, cfg, name));
+      if (r.config_changed) saveConfig(r.config);
+      out.emit({ ...r, config: undefined }, `excluded ${r.repo}: ${r.skipped} queued source(s) skipped${r.config_changed ? ", added to exclude_repos" : ""}`);
+    }
+  } catch (e) {
+    if (e instanceof RepoError) return out.error(e.message, USAGE);
+    throw e;
+  }
+  return OK;
+}
+
 /** "0.2.0 (latest release)", "0.2.0 (release)", "0.2.0 (dev, main)" or "0.2.0 (unreleased, main)". */
 function describeVersion(channel: Channel): string {
   const v = versionInfo(channel);
@@ -482,7 +617,7 @@ export async function main(argv = process.argv.slice(2)): Promise<number> {
   try {
     return await command(args, o, out);
   } catch (e) {
-    if (e instanceof UsageError) return out.error(e.message, USAGE);
+    if (e instanceof UsageError || e instanceof EditError || e instanceof RepoError) return out.error(e.message, USAGE);
     if (e instanceof collect.GhError || e instanceof TailscaleError) return out.error(e.message);
     if (process.env.DEVLOG_DEBUG) console.error(e);
     return out.error((e as Error).message);

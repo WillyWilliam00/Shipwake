@@ -1,5 +1,6 @@
 // Full-text search over tasks and learnings: FTS5, bm25 ranking, alias-expanded technology names.
 import { all, type DB } from "./db.ts";
+import { taskSources } from "./queries.ts";
 import { expansions, normalize } from "./techs.ts";
 import type { SearchResult } from "./types.ts";
 
@@ -52,7 +53,7 @@ export function search(db: DB, query: string, { limit = 30, techId }: { limit?: 
   if (!expr) return [];
   const byTechTask = techId ? "AND t.id IN (SELECT task_id FROM task_tech WHERE tech_id = :tech)" : "";
   const byTechLearning = techId ? "AND l.id IN (SELECT learning_id FROM learning_tech WHERE tech_id = :tech)" : "";
-  return all(db, `
+  const rows = all(db, `
     SELECT 'task' AS type, t.id, t.title, t.repo, t.ticket, t.last_at AS date, t.techs,
            ${bestSnippet("tasks_fts", [1, 2, 3])} AS snippet,
            bm25(tasks_fts, 8.0, 3.0, 2.0, 2.0, 4.0, 4.0, 1.0, 6.0) AS score, NULL AS task_id
@@ -65,5 +66,10 @@ export function search(db: DB, query: string, { limit = 30, techId }: { limit?: 
     FROM learnings_fts JOIN learnings l ON l.id = learnings_fts.rowid LEFT JOIN tasks t ON t.id = l.task_id
     WHERE learnings_fts MATCH :q ${byTechLearning}
     ORDER BY score LIMIT :limit`,
-    { q: expr, a: HL_START, b: HL_END, limit, ...(techId ? { tech: techId } : {}) }) as SearchResult[];
+    { q: expr, a: HL_START, b: HL_END, limit, ...(techId ? { tech: techId } : {}) });
+  return rows.map((r) => {
+    const taskId = r.type === "task" ? r.id : r.task_id;
+    const sources = taskId ? taskSources(db, taskId).map((s) => ({ kind: s.kind, repo: s.repo, ref: s.ref, url: s.url, tasks: s.tasks.map((x: any) => ({ id: x.id, ticket: x.ticket, title: x.title })) })) : [];
+    return { ...r, sources } as SearchResult;
+  });
 }

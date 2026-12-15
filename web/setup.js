@@ -1,6 +1,7 @@
 // Setup wizard (first run, /setup) and Settings (/settings): the same seven steps.
 import { announce, api, h, t } from "./lib.js";
 import { navigate } from "./app.js";
+import { repoApprovals } from "./owner.js";
 
 const STEPS = ["requirements", "account", "repos", "branches", "skills", "history"];
 
@@ -100,8 +101,11 @@ const STEP_VIEWS = {
       h("fieldset", {}, h("legend", {}, t("setup.account.others")), others));
   },
 
-  repos({ data, saveConfig, refresh }) {
+  async repos({ data, saveConfig, refresh }) {
     const cfg = data.config;
+    const known = await api("repos");
+    // a decision can change the config (exclusions, additions): render the step again with the saved config
+    const approvals = repoApprovals(known.repos, { heading: "h3", onDone: refresh });
     const list = h("ul", { class: "repo-list" });
     const status = h("p", { class: "hint", role: "status" });
     const months = 12;
@@ -143,6 +147,7 @@ const STEP_VIEWS = {
     });
     if (cfg.github_user) queueMicrotask(find); // results are cached on the server for a few minutes
     return panel("setup.step.repos", "setup.repos.lead",
+      approvals,
       h("p", {}, h("button", { type: "button", class: "primary", onclick: find }, t("setup.repos.find"))), status, list, excl, adds);
   },
 

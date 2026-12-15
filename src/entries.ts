@@ -69,7 +69,7 @@ export function taskKey(entry: Entry): string {
   return `~${first.kind}:${first.repo}#${ref}`;
 }
 
-function joinKeywords(...lists: (string[] | string | undefined)[]): string {
+export function joinKeywords(...lists: (string[] | string | undefined)[]): string {
   const seen = new Set<string>();
   const out: string[] = [];
   for (const list of lists) {
@@ -83,6 +83,13 @@ function joinKeywords(...lists: (string[] | string | undefined)[]): string {
     }
   }
   return out.join(", ");
+}
+
+/** first_at / last_at always reflect every source linked to the task. */
+export function refreshDates(db: DB, taskId: number): void {
+  run(db, `UPDATE tasks SET first_at = r.lo, last_at = r.hi
+           FROM (SELECT min(s.merged_at) AS lo, max(s.merged_at) AS hi FROM task_sources x JOIN sources s ON s.id = x.source_id WHERE x.task_id = :id) AS r
+           WHERE tasks.id = :id AND (first_at IS NOT r.lo OR last_at IS NOT r.hi)`, { id: taskId });
 }
 
 /** Upsert one entry. Idempotent: adding the same entry twice changes nothing. */
@@ -114,24 +121,30 @@ export function add(db: DB, entry: Entry): AddResult {
         { repo: t.repo, key, ticket, ...fields, keywords: joinKeywords(t.keywords) }).lastInsertRowid);
     }
 
+    const now = nowIso();
+    // recording work in a repository approves it (only if collect has not seen it: a decision is never overridden)
+    for (const repo of new Set([t.repo, ...entry.sources.map((s) => s.repo)])) {
+      run(db, "INSERT INTO repos(name, state, decided_at) VALUES (?, 'approved', ?) ON CONFLICT(name) DO NOTHING", [repo, now]);
+    }
     for (const s of entry.sources) {
-      run(db, `
-        INSERT INTO sources(task_id, repo, kind, ref, branch, url, title, merged_at, additions, deletions, state)
-        VALUES (:task_id, :repo, :kind, :ref, :branch, :url, :title, :merged_at, :additions, :deletions, 'done')
+      // one source can belong to several tasks (a PR closing several tickets): link, never move
+      const sourceId = Number(get(db, `
+        INSERT INTO sources(repo, kind, ref, branch, url, title, merged_at, additions, deletions, state)
+        VALUES (:repo, :kind, :ref, :branch, :url, :title, :merged_at, :additions, :deletions, 'done')
         ON CONFLICT(repo, kind, ref) DO UPDATE SET
-          task_id = excluded.task_id, state = 'done',
+          state = 'done',
           branch = coalesce(excluded.branch, branch), url = coalesce(excluded.url, url),
           title = coalesce(excluded.title, title), merged_at = coalesce(excluded.merged_at, merged_at),
-          additions = coalesce(excluded.additions, additions), deletions = coalesce(excluded.deletions, deletions)`, {
-        task_id: taskId, repo: s.repo, kind: s.kind, ref: String(s.ref).replace(/^#/, ""),
+          additions = coalesce(excluded.additions, additions), deletions = coalesce(excluded.deletions, deletions)
+        RETURNING id`, {
+        repo: s.repo, kind: s.kind, ref: String(s.ref).replace(/^#/, ""),
         branch: s.branch ?? null, url: s.url ?? null, title: s.title ?? null, merged_at: s.merged_at ?? null,
         additions: s.additions ?? null, deletions: s.deletions ?? null,
-      });
+      })!.id);
+      const linked = run(db, "INSERT OR IGNORE INTO task_sources(task_id, source_id) VALUES (?, ?)", [taskId, sourceId]).changes;
+      if (Number(linked) && action === "unchanged") action = "updated";
     }
-    // first_at / last_at always reflect every source linked to the task
-    run(db, `UPDATE tasks SET first_at = r.lo, last_at = r.hi
-             FROM (SELECT min(merged_at) AS lo, max(merged_at) AS hi FROM sources WHERE task_id = :id) AS r
-             WHERE tasks.id = :id AND (first_at IS NOT r.lo OR last_at IS NOT r.hi)`, { id: taskId });
+    refreshDates(db, taskId);
 
     for (const tech of entry.technologies ?? []) {
       run(db, "INSERT OR IGNORE INTO task_tech(task_id, tech_id) VALUES (?, ?)", [taskId, resolve(db, tech.name, tech.kind, tech.parent)]);

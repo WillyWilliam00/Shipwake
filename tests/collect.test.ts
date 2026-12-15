@@ -4,6 +4,7 @@ import { all } from "../src/db.ts";
 import { collect, discover, makeGh, parseSince, queue, queueCounts, repoExcluded, skip, type Gh, type GhRun } from "../src/collect.ts";
 import { defaultConfig } from "../src/config.ts";
 import { add } from "../src/entries.ts";
+import { approveRepo } from "../src/repos.ts";
 import { entry, memoryDb } from "./helpers.ts";
 
 const cfg = { ...defaultConfig(), github_user: "jdoe", exclude_owners: ["oss-org"], include_repos: ["acme/manual"] };
@@ -65,7 +66,9 @@ test("collect queues PRs and direct commits once, without PR commits or PR merge
   // idempotent: a second run adds nothing
   const again = collect(fakeGh(), db, cfg, new Date("2026-01-01"));
   assert.equal(again.prs + again.commits, 0);
-  assert.equal(queueCounts(db).pending, 3);
+  // acme/shop is new: its sources wait for the owner's approval
+  assert.deepEqual(queueCounts(db), { pending: 0, awaiting_approval: 3, done: 0, skipped: 0 });
+  assert.deepEqual(again.awaiting_approval, [{ name: "acme/shop", prs: 1, commits: 2 }]);
 });
 
 test("a commit that reached a central branch through someone else's PR is not queued", () => {
@@ -116,6 +119,7 @@ test("already recorded sources stay done when collected again", () => {
 test("queue tells the agent how to read each source; skip removes it", () => {
   const db = memoryDb();
   collect(fakeGh(), db, cfg, new Date("2026-01-01"));
+  approveRepo(db, cfg, "acme/shop");
   const items = queue(db);
   const pr = items.find((s) => s.kind === "pr")!;
   assert.match(pr.read[0], /^gh pr view 5 -R acme\/shop/);

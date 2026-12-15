@@ -4,6 +4,9 @@ import { existsSync } from "node:fs";
 import { agentClis, linkStatus, skillsInstalled, which } from "./agents.ts";
 import { ghAccounts } from "./collect.ts";
 import { configPath, dbPath, loadConfig } from "./config.ts";
+import { connect, schemaVersion } from "./db.ts";
+import { splitCandidates } from "./edit.ts";
+import { awaitingApproval } from "./repos.ts";
 import { compareVersions } from "./updates.ts";
 import { latestTag, versionInfo, type VersionInfo } from "./release.ts";
 import { ipv4, tailscaleCli, TailscaleError } from "./tailscale.ts";
@@ -36,6 +39,31 @@ export function requirements(): Check[] {
   return out;
 }
 
+/**
+ * Things in the data that need a decision (warnings: devlog works without them). Read-only: the database is
+ * opened without migrating; an older schema is reported as such.
+ */
+export function dataChecks(path: string): Check[] {
+  const db = connect(path, { migrateNow: false });
+  try {
+    if (schemaVersion(db) < 2) return [check("schema", false, `database schema ${schemaVersion(db)} is older than this devlog`, "devlog migrate", "agent", false)];
+    const repos = awaitingApproval(db);
+    const split = splitCandidates(db);
+    return [
+      check("repos", !repos.length, repos.length
+        ? `new repositories awaiting approval: ${repos.map((r) => `${r.name} (${r.prs} PRs, ${r.commits} commits)`).join(", ")}`
+        : "no repository awaiting approval",
+      `ask the owner, then devlog repos approve OWNER/NAME or devlog repos exclude OWNER/NAME (or Settings › Repositories)`, "human", false),
+      check("tickets", !split.length, split.length
+        ? `${split.length} task(s) hold several tickets in one: ${split.map((t) => `${t.id} (${t.ticket})`).join(", ")}`
+        : "one ticket per task",
+      split.length ? `devlog task split ${split[0].id}   (devlog task split lists them all), then refine each task with devlog task edit` : "", "agent", false),
+    ];
+  } finally {
+    db.close();
+  }
+}
+
 export function doctor(): { ok: boolean; version: VersionInfo; checks: Check[]; next: { id: string; fix: string; needs: string } | null } {
   const checks = requirements();
   const cfgFile = configPath();
@@ -49,6 +77,7 @@ export function doctor(): { ok: boolean; version: VersionInfo; checks: Check[]; 
     (latest ? `latest release known here: ${latest} (devlog update --check fetches newer ones)` : "no release yet"), "", "agent", false));
   const db = dbPath();
   checks.push(check("db", existsSync(db), existsSync(db) ? db : `${db} does not exist yet`, "./devlog start (or devlog migrate)", "agent"));
+  if (existsSync(db)) checks.push(...dataChecks(db));
   const link = linkStatus();
   checks.push(check("link", link.linked && link.on_path,
     link.linked ? (link.on_path ? `${link.path} -> clone` : `${link.path} linked, but ~/.local/bin is not on PATH`) : `${link.path} missing`,

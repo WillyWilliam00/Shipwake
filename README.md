@@ -1,5 +1,124 @@
 # devlog
 
-Un registro del lavoro tecnico costruito da GitHub: cosa hai fatto, con quali tecnologie, cosa hai risolto e cosa hai scoperto, in un DB SQLite con ricerca full-text e una pagina web raggiungibile via Tailscale.
+**Using an AI agent? Read [AGENTS.md](AGENTS.md) first.**
 
-In costruzione.
+A searchable log of your engineering work, built from GitHub. devlog reads your merged pull requests and
+the commits you pushed to central branches, and an AI agent (Claude Code or Codex) turns them into
+**tasks** (what you did, per ticket), **technologies** (what you did it with) and **learnings** (what you
+would want to know next time). Everything lands in a local SQLite database with full-text search, and a
+small web UI makes it browsable from your laptop and phone, over Tailscale only.
+
+![Recent work, grouped by week and repository](docs/images/dashboard-light.png)
+
+## Why
+
+Months later, "how did we fix that cache bug?" or "have I used this API before?" usually means digging
+through PRs across a dozen repositories. devlog keeps the answer: the problem, the solution, the exact
+error message, and the lesson, searchable by any of the names a technology goes by (search `SFCC`, find
+`Demandware`). Before starting new work, your agent can search it too.
+
+## What it looks like
+
+All screenshots use invented demo data (`devlog demo`).
+
+| Search, live with highlighted matches | A technology: learnings first, then tasks |
+|---|---|
+| ![Search](docs/images/search-light.png) | ![Technology detail](docs/images/tech-dark.png) |
+
+| Setup wizard (also the Settings page) | Dark mode |
+|---|---|
+| ![Setup wizard](docs/images/setup-light.png) | ![Dashboard in dark mode](docs/images/dashboard-dark.png) |
+
+On the phone:
+
+<p>
+  <img src="docs/images/mobile-light.png" alt="Search on a phone, light mode" width="260">
+  <img src="docs/images/mobile-dark.png" alt="Recent work on a phone, dark mode" width="260">
+</p>
+
+## Requirements
+
+- **Node.js 22.16 or newer** (devlog uses the built-in `node:sqlite` with FTS5; no other runtime dependencies)
+- **[GitHub CLI](https://cli.github.com/)** (`gh`), logged in to the account whose work you want logged
+- **[Tailscale](https://tailscale.com/download)**, up on the machine and on the devices you browse from
+- **[Claude Code](https://claude.com/claude-code)** or **[Codex](https://developers.openai.com/codex)** to do the extraction
+- git, Linux or macOS
+
+## Install
+
+```sh
+git clone https://github.com/WillyWilliam00/devlog
+cd devlog
+./devlog start          # or tell your agent: "set up devlog" (AGENTS.md has the steps)
+```
+
+`./devlog start` creates the config and the database, starts the server and prints the setup page URL
+(`http://<machine>.<tailnet>.ts.net:8790/setup`). The wizard checks the requirements, lets you pick the
+GitHub account, the repositories and the central branches, installs the agent skills, puts `devlog` on
+your PATH, installs the background service, and queues your history. Then paste the sentence it shows
+into Claude Code or Codex.
+
+To pin a specific release instead of the latest code: `git checkout v0.1.0` (any tag from
+[Releases](https://github.com/WillyWilliam00/devlog/releases)) before `./devlog start`.
+
+## Upgrade
+
+```sh
+devlog update --check   # what's new, without changing anything
+devlog update           # checks out the latest release tag, backs up the DB, migrates, restarts the service
+```
+
+The web UI shows a small notice to the owner when a new version is out (checked at most once a day;
+`update_check = false` in the config turns it off).
+
+## How it works
+
+```
+ GitHub ──gh──▶ devlog collect ──▶ queue (sources)
+                                      │
+                                      ▼  devlog-record skill
+                          Claude Code / Codex reads each PR/commit
+                                      │  devlog add (validated JSON, one transaction)
+                                      ▼
+            SQLite: tasks · learnings · technologies + aliases · FTS5 index
+                     │                         │
+         devlog search / report        web UI on 127.0.0.1 + Tailscale IP
+         (CLI, devlog-recall skill)    (owner: everything, tailnet: read-only)
+```
+
+- **Collect.** Repositories are found with GitHub search (your merged PRs and authored commits), minus
+  your exclusions, plus manual additions. For each, devlog queues your merged PRs and your direct commits
+  and merges on central branches. Re-running never duplicates anything.
+- **Record.** Your agent works through the queue with the `devlog-record` skill: one task per ticket,
+  learnings kept separate, canonical technology names, keywords with synonyms and error messages.
+  The CLI validates every entry against [`schema/entry.schema.json`](schema/entry.schema.json).
+- **Find.** `devlog search`, the web UI, or your agent with the `devlog-recall` skill.
+- **Daily.** Schedule [the daily update](docs/agents/daily-update.md) (collect, record, `devlog report`,
+  send the summary) with your agent platform's scheduler or cron.
+
+Access control has no passwords: the server listens only on localhost and your Tailscale address and asks
+`tailscale whois` who is calling. Your devices can do everything; other people on your tailnet can read
+(or nothing, if you prefer).
+
+## Commands
+
+```text
+devlog start | serve | init | doctor | link | skills install | service install|uninstall | update [--check]
+devlog collect [--since 6m] | repos | queue [--skip ID…] | add FILE|- | schema
+devlog search QUERY | show ID | tech list|review|merge | report [--since 1d]
+devlog demo | migrate
+```
+
+Every command takes `--json`. Exit codes: 0 ok, 1 error, 2 usage or invalid input, 3 needs attention.
+`devlog --help` has the details.
+
+Config: `~/.config/devlog/config.toml` ([example](examples/config.example.toml)). Data:
+`~/.local/share/devlog/devlog.db` (plus automatic backups before migrations).
+
+## More
+
+- [AGENTS.md](AGENTS.md): rules and entry points for AI agents
+- [docs/agents/setup.md](docs/agents/setup.md), [daily-update.md](docs/agents/daily-update.md), [decisions.md](docs/agents/decisions.md)
+- [CONTRIBUTING.md](CONTRIBUTING.md): development, Conventional Commits, releases
+
+MIT licensed.

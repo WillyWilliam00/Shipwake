@@ -1,0 +1,91 @@
+# Setting up devlog (for agents)
+
+Goal: the owner says "clone https://github.com/WillyWilliam00/devlog and set it up" and ends up with
+devlog running on their machine, reachable from their devices over Tailscale, with their history queued
+and being recorded.
+
+Rules that apply throughout: never perform logins or account switches (`gh auth login`,
+`gh auth switch`, `tailscale up`, `tailscale login`), never edit files in the clone, never write SQL.
+
+## 1. Clone and check
+
+```sh
+git clone https://github.com/WillyWilliam00/devlog
+cd devlog
+./devlog doctor --json
+```
+
+`doctor --json` returns `{ok, checks[], next}`. Each check has `id`, `ok`, `detail`, `fix`, `needs`
+(`"human"` or `"agent"`) and `required`. `next` is the single next step. Work through it until only
+`config`, `link`, `skills` and `service` remain (those are handled below).
+
+## 2. Human-only fixes
+
+For every failed check with `needs: "human"` (Node.js missing or too old, `gh` missing or not logged in,
+Tailscale missing or not up, no Claude Code/Codex), send the human the exact `fix` command, explain in
+one sentence why devlog needs it, and wait for them to confirm. Then run `./devlog doctor --json` again.
+
+Typical messages:
+
+- "devlog reads your PRs through the GitHub CLI. Please run `gh auth login` (pick the account whose work you want logged), then tell me."
+- "devlog is only reachable over Tailscale. Please run `sudo tailscale up` and log in, then tell me."
+
+## 3. Start and hand over the setup page (default)
+
+```sh
+./devlog start
+```
+
+It creates the config and database if missing, starts the server and prints URLs such as
+`http://<machine>.<tailnet>.ts.net:8790/setup`. Keep it running (start it in a terminal that outlives
+your session, e.g. tmux, or skip ahead to installing the service). Send the human the URL. The wizard
+walks them through: requirements, GitHub account, repositories and exclusions, central branches,
+skills and `devlog` on PATH, the background service, and history.
+
+## 4. Configuring in chat (only if the human asks)
+
+Ask only these questions, with defaults:
+
+1. Which GitHub account's work should be logged? (list them: `gh auth status`; never switch accounts)
+2. Any owners or repositories to exclude? Show candidates first: `./devlog repos --github-user <login> --months 12 --all --json`.
+3. Central branches? Default: main, master, staging, develop, production.
+
+Then:
+
+```sh
+./devlog init --github-user <login> [--exclude <owner>] [--exclude <owner/pattern-*>] \
+  [--include <owner/name>] [--branches main,develop] [--port 8790] [--json]
+```
+
+`init` marks the setup as done and records the owner's Tailscale login (from this machine) for web access.
+
+## 5. Agent-fixable steps
+
+```sh
+./devlog link             # ~/.local/bin/devlog -> this clone, so `devlog` works from any repo
+devlog skills install     # devlog-record and devlog-recall for Claude Code and Codex
+devlog service install    # systemd user unit (Linux) or launchd agent (macOS)
+devlog doctor --json      # should be ok now
+```
+
+If `link` reports that `~/.local/bin` is not on PATH, give the human the line to add to their shell
+profile. On Linux, to keep the service running after logout the human may need
+`sudo loginctl enable-linger $USER`. Send the human the web URLs (`devlog start --json` prints them
+too and exits if the service is already running).
+
+## 6. History
+
+Ask how far back (3, 6 or 12 months), then:
+
+```sh
+devlog collect --since 6m --json      # queues PRs and direct commits; idempotent
+devlog queue --json                   # counts.pending tells you the work left
+```
+
+Process the queue with the devlog-record skill in batches of about 20 sources, reporting progress after
+each batch ("120 of 340 recorded"). It is fine to stop and continue later: the queue persists.
+
+## 7. Daily update (if asked)
+
+Schedule it with the platform's own scheduler following [daily-update.md](daily-update.md), run it
+once right away, and send the first report.

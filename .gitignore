@@ -1,0 +1,8 @@
+*.db
+*.db-wal
+*.db-shm
+.venv/
+__pycache__/
+.env
+config.toml
+!examples/config.example.toml

@@ -89,21 +89,29 @@ const queueSource = (db: DB, s: QueuedSource) => Number(run(db, `
 export function collectRepo(gh: Gh, db: DB, cfg: Config, repo: string, since: Date) {
   const user = cfg.github_user;
   const prs: any[] = gh(["pr", "list", "-R", repo, "--author", user, "--state", "merged", "--limit", "1000",
-    "--search", `merged:>=${day(since)}`, "--json", "number,title,url,mergedAt,baseRefName,additions,deletions,mergeCommit,commits"]);
-  const prShas = new Set<string>();
-  for (const pr of prs) {
-    if (pr.mergeCommit?.oid) prShas.add(pr.mergeCommit.oid);
-    for (const c of pr.commits ?? []) prShas.add(c.oid);
-  }
+    "--search", `merged:>=${day(since)}`, "--json", "number,title,url,mergedAt,baseRefName,additions,deletions,mergeCommit"]);
+  // Not `--json commits`: its nested authors connection times 100 PRs per page exceeds GitHub's GraphQL
+  // node limit (500,000). PR commit SHAs come from REST, fetched only once a branch commit needs checking.
+  let prShas: Set<string> | null = null;
+  const isPrCommit = (sha: string) => {
+    if (!prShas) {
+      prShas = new Set(prs.map((pr) => pr.mergeCommit?.oid).filter(Boolean));
+      for (const pr of prs) {
+        for (const c of gh(["api", `repos/${repo}/pulls/${pr.number}/commits?per_page=100`, "--paginate"]) as any[]) prShas.add(c.sha);
+      }
+    }
+    return prShas.has(sha);
+  };
   const branches = new Set((gh(["api", `repos/${repo}/branches?per_page=100`, "--paginate"]) as any[]).map((b) => b.name));
   const commits = new Map<string, QueuedSource>();
   for (const branch of cfg.branches.filter((b) => branches.has(b))) {
     const list: any[] = gh(["api", `repos/${repo}/commits?sha=${encodeURIComponent(branch)}&author=${encodeURIComponent(user)}&since=${since.toISOString()}&per_page=100`, "--paginate"]);
     for (const c of list) {
-      if (prShas.has(c.sha) || commits.has(c.sha)) continue;
+      if (commits.has(c.sha)) continue;
       const message: string = c.commit?.message ?? "";
       if (message.startsWith("Merge pull request #")) continue; // a PR merge belongs to that PR
       if (get(db, "SELECT 1 AS x FROM sources WHERE repo = ? AND kind = 'commit' AND ref = ?", [repo, c.sha])) continue;
+      if (isPrCommit(c.sha)) continue;
       // commits rebased in from one of the user's PRs get new SHAs: ask GitHub which PR they belong to
       const pulls: any[] = gh(["api", `repos/${repo}/commits/${c.sha}/pulls`]);
       if (pulls.some((p) => p.merged_at && String(p.user?.login ?? "").toLowerCase() === user.toLowerCase())) continue;

@@ -5,8 +5,11 @@ description: Turn queued GitHub pull requests and commits into devlog entries (t
 
 # devlog-record
 
-devlog is the owner's searchable log of their engineering work. `devlog collect` queues merged PRs and
-direct commits; you read each one and record what was done with `devlog add`. **The CLI is the only
+devlog is the owner's searchable log of their engineering work. `devlog collect` queues the owner's own
+merged PRs and their direct commits on central branches; you read each one and record what was done with
+`devlog add`. Commits of the owner's PRs are part of those PRs, and commits that reached a central branch
+through someone else's PR (e.g. a release back-merge) are not queued at all; `collect` marks such
+commits skipped if an older version had queued them. **The CLI is the only
 writer**: never edit the SQLite file, never write SQL.
 
 ## Loop

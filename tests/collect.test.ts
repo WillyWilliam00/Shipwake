@@ -9,7 +9,7 @@ import { entry, memoryDb } from "./helpers.ts";
 const cfg = { ...defaultConfig(), github_user: "jdoe", exclude_owners: ["oss-org"], include_repos: ["acme/manual"] };
 
 /** A fake gh: answers by the first matching key of the command line. */
-function fakeGh(calls: string[][] = []): Gh {
+function fakeGh(calls: string[][] = [], { backMerged = true } = {}): Gh {
   const commit = (sha: string, message: string) => ({ sha, html_url: `https://x/${sha}`, commit: { message, committer: { date: "2026-11-10T00:00:00Z" } } });
   return (args) => {
     calls.push(args);
@@ -27,7 +27,11 @@ function fakeGh(calls: string[][] = []): Gh {
     if (cmd.includes("/branches") && !cmd.includes("repos/acme/shop/")) return [];
     if (cmd.includes("/branches")) return [{ name: "main" }, { name: "develop" }, { name: "feature-x" }];
     if (cmd.includes("commits?sha=main")) return [commit("m5", "Add cart (#5)"), commit("c5a", "wip"), commit("d1", "Hotfix typo"), commit("r1", "Rebased from PR"), commit("mp", "Merge pull request #9 from x/y")];
-    if (cmd.includes("commits?sha=develop")) return [commit("d1", "Hotfix typo"), commit("d2", "Bump version")];
+    if (cmd.includes("commits?sha=develop") && cmd.includes("since=2026-12")) return [];
+    if (cmd.includes("commits?sha=develop")) return [commit("d1", "Hotfix typo"), commit("d2", "Bump version"), commit("o1", "Release fix")];
+    // o1 reached develop through someone else's PR (a release back-merge); an open PR does not count
+    if (cmd.includes("/commits/o1/pulls") && backMerged) return [{ number: 12, merged_at: "2026-11-10T00:00:00Z", user: { login: "teammate" } }];
+    if (cmd.includes("/commits/d2/pulls")) return [{ number: 13, merged_at: null, user: { login: "teammate" } }];
     if (cmd.includes("/commits/r1/pulls")) return [{ merged_at: "2026-11-10T00:00:00Z", user: { login: "JDoe" } }];
     if (cmd.startsWith("api repos/acme/shop/pulls/5/commits")) return [{ sha: "c5a" }];
     if (cmd.includes("/pulls")) return [];
@@ -61,6 +65,31 @@ test("collect queues PRs and direct commits once, without PR commits or PR merge
   const again = collect(fakeGh(), db, cfg, new Date("2026-01-01"));
   assert.equal(again.prs + again.commits, 0);
   assert.equal(queueCounts(db).pending, 3);
+});
+
+test("a commit that reached a central branch through someone else's PR is not queued", () => {
+  const db = memoryDb();
+  collect(fakeGh(), db, cfg, new Date("2026-01-01"));
+  const refs = all(db, "SELECT ref FROM sources WHERE kind = 'commit'").map((r) => r.ref);
+  assert.ok(!refs.includes("o1"), "commit of a teammate's merged PR");
+  assert.ok(refs.includes("d1") && refs.includes("d2"), "commits in no merged PR are direct");
+});
+
+test("collect skips queued commits the rule now excludes, but never recorded ones", () => {
+  const db = memoryDb();
+  // an older devlog queued o1 (here: GitHub did not list the PR yet)
+  collect(fakeGh([], { backMerged: false }), db, cfg, new Date("2026-01-01"));
+  assert.equal(all(db, "SELECT state FROM sources WHERE ref = 'o1'")[0].state, "pending");
+  add(db, entry({ repo: "acme/shop" }, { sources: [{ repo: "acme/shop", kind: "commit", ref: "d1" }] }));
+  // the next collect skips it with a note, even over a period that no longer lists it
+  const result = collect(fakeGh(), db, cfg, new Date("2026-12-01"));
+  assert.equal(result.skipped, 1);
+  const o1 = all(db, "SELECT state, note FROM sources WHERE ref = 'o1'")[0];
+  assert.equal(o1.state, "skipped");
+  assert.match(String(o1.note), /PR #12 by teammate/);
+  assert.equal(all(db, "SELECT state FROM sources WHERE ref = 'd1'")[0].state, "done");
+  assert.equal(all(db, "SELECT state FROM sources WHERE ref = 'd2'")[0].state, "pending");
+  assert.equal(collect(fakeGh(), db, cfg, new Date("2026-01-01")).skipped, 0, "skipping is idempotent");
 });
 
 test("pr list never asks for commits (GraphQL node limit); PR commits come from REST once per repo", () => {

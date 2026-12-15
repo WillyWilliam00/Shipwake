@@ -42,6 +42,11 @@ config exclusions and extended with manual additions. For each repository devlog
 PRs and the commits they authored on central branches (main, master, staging, develop, production by
 default): direct commits and merges are work too. Commits that belong to one of the user's PRs (its
 commits, merge commit, or rebased copies, checked with the commit's associated pulls) are not queued twice.
+Only the user's own PRs and their truly direct commits are recorded: a commit the user authored that
+reached a central branch inside a merged PR opened by someone else (a release back-merge into develop,
+say) is that person's PR, not the user's work to log, so it is not queued. A commit in no merged PR is
+direct. When a later collect finds a still pending commit that these rules exclude, it marks it skipped
+with a note saying why; recorded sources are never changed.
 Everything is queued in `sources` with a unique `(repo, kind, ref)`, so collecting is idempotent.
 
 ## gh, not a token of our own

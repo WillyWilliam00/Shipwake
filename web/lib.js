@@ -1,4 +1,5 @@
 // Small helpers shared by the views: DOM building, API calls, i18n, formatting.
+import { copyText } from "./clipboard.js";
 import { t } from "./i18n.js";
 
 export { t };
@@ -81,4 +82,31 @@ export function debounce(fn, ms) {
 
 export function pageHead(title, ...extra) {
   return h("div", { class: "page-head" }, h("h1", {}, title), ...extra);
+}
+
+const copyTimers = new WeakMap();
+
+/**
+ * A value with a Copy button. Copies with the Clipboard API or, on plain http where it does not exist, with
+ * execCommand; if both fail, selects the text and says so visibly, so the user can press Ctrl+C / ⌘C.
+ * The status line is both the visible feedback and the live region.
+ */
+export function copyable(text) {
+  const code = h("code", {}, text);
+  const button = h("button", { type: "button", class: "small" }, t("copy.button"));
+  const status = h("p", { class: "copy-status", role: "status" });
+  button.addEventListener("click", async () => {
+    clearTimeout(copyTimers.get(button));
+    const ok = await copyText(text);
+    if (!ok) getSelection()?.selectAllChildren(code);
+    button.textContent = t(ok ? "copy.done" : "copy.button");
+    status.classList.toggle("failed", !ok);
+    status.textContent = "";
+    requestAnimationFrame(() => (status.textContent = t(ok ? "copy.done" : "copy.selected")));
+    copyTimers.set(button, setTimeout(() => {
+      button.textContent = t("copy.button");
+      status.textContent = "";
+    }, ok ? 2000 : 15000));
+  });
+  return h("div", { class: "copy-wrap" }, h("div", { class: "copy" }, code, button), status);
 }

@@ -116,6 +116,17 @@ One language for CLI, server and UI. Node's type stripping runs the `.ts` files 
 type-checks in CI. Zero runtime dependencies (`node:sqlite`, `node:http`, `node:util` parseArgs, a
 small TOML subset parser). The UI is vanilla JS with native ES modules, served by the same process.
 
+## Copy buttons work on plain http
+
+The Clipboard API exists only in secure contexts (https or localhost), and devlog is usually opened over
+plain http from another device (`http://<tailscale-name>:8790`), where `navigator.clipboard` is undefined.
+Every copy button goes through one helper (`web/clipboard.js`, used by `copyable()` in `web/lib.js`): the
+Clipboard API when it exists, otherwise `document.execCommand("copy")` on a hidden textarea, run
+synchronously inside the click so the browser still counts it as a user action. execCommand is deprecated,
+but it is the only way to copy on http and serving https is out of scope for now. When both fail, the text
+is selected and a visible status line says "press Ctrl+C (⌘C on a Mac)"; that line is also the live
+region, so the result is never silent.
+
 ## Installed from a git clone, running the latest release
 
 devlog runs from its clone through the `./devlog` launcher; `devlog link` puts it on PATH. Configuration

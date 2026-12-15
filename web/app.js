@@ -4,6 +4,7 @@ import { api, h, t } from "./lib.js";
 import { translateDom } from "./i18n.js";
 import * as views from "./views.js";
 import { setupView } from "./setup.js";
+import { repoApprovals } from "./owner.js";
 
 /** @type {{role: string, version: string, version_label: string, channel: string, demo: boolean, setup_done: boolean, stats: Record<string, number>}} */
 export const session = { role: "reader", version: "", version_label: "", channel: "release", demo: false, setup_done: true, stats: {} };
@@ -41,6 +42,7 @@ async function render(url, { focus = true } = {}) {
   if (document.startViewTransition && focus && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
     await document.startViewTransition(swap).updateCallbackDone;
   } else swap();
+  if (session.role === "owner") refreshRepoNotice(url);
   const title = main.querySelector("h1")?.textContent;
   document.title = title ? `${title} · devlog` : "devlog";
   if (focus) {
@@ -88,6 +90,24 @@ async function boot() {
   if (owner && !session.setup_done && !session.demo && location.pathname === "/") history.replaceState(null, "", "/setup");
   await render(new URL(location.href), { focus: false });
   if (owner) showNotices();
+}
+
+/**
+ * Owner only, on every page: new repositories found by collect wait for a decision. Hidden on
+ * Settings › Repositories, which shows the same list itself.
+ */
+export async function refreshRepoNotice(url = new URL(location.href)) {
+  const box = document.getElementById("repo-notice");
+  const onReposStep = /^\/(setup|settings)$/.test(url.pathname) && url.searchParams.get("step") === "3";
+  let repos = [];
+  try {
+    if (!onReposStep) repos = (await api("repos")).repos;
+  } catch {
+    /* the notice is a convenience: never break the page for it */
+  }
+  const content = repoApprovals(repos, { heading: "strong", onDone: () => { if (!box.querySelector("li")) box.hidden = true; } });
+  box.replaceChildren(...(content ? [content] : []));
+  box.hidden = !content;
 }
 
 async function showNotices() {

@@ -101,6 +101,17 @@
     background: var(--accent-soft); border: 1px solid var(--accent); border-radius: var(--radius);
     padding: 0.6rem 1rem; font-size: 0.95rem;
   }
+  .repo-approvals {
+    display: grid; gap: 0.4rem;
+    & .approvals-title { font-size: 1rem; }
+    & .hint:empty { display: none; }
+  }
+  .approvals li {
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.4rem 0.75rem;
+    padding-block: 0.35rem; border-block-start: 1px solid var(--border);
+    & code { overflow-wrap: anywhere; }
+    & .actions { display: flex; gap: 0.4rem; }
+  }
 
   .page-head {
     display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0.5rem 1rem;
@@ -193,8 +204,10 @@
   .prose h2 { font-size: 0.85rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); margin-block-end: 0.35rem; }
   .prose p { white-space: pre-line; }
   .body-text { white-space: pre-line; color: var(--text) !important; }
-
+  .card-head { display: flex; flex-wrap: wrap; align-items: start; justify-content: space-between; gap: 0.25rem 0.75rem; }
+  .card-actions { display: flex; gap: 0.4rem; }
   .sources li { display: flex; flex-wrap: wrap; gap: 0.25rem 0.75rem; padding-block: 0.4rem; border-block-end: 1px solid var(--border); font-size: 0.9rem; }
+  .sources .also { color: var(--muted); }
   .sources .diff { font-family: var(--mono); font-size: 0.8rem; }
   .sources .add { color: var(--ok); }
   .sources .del { color: var(--bad); }
@@ -206,6 +219,14 @@
     & form { display: grid; gap: 0.75rem; }
     & .row { display: flex; justify-content: end; gap: 0.5rem; }
   }
+  dialog.wide { inline-size: min(40rem, calc(100% - 2rem)); }
+  dialog textarea {
+    padding: 0.6rem 0.8rem; border: 1px solid var(--border); border-radius: var(--radius);
+    background: var(--surface); color: var(--text); resize: vertical; field-sizing: content; min-block-size: 8lh; max-block-size: 60dvh;
+  }
+  dialog .error { color: var(--bad); font-size: 0.9rem; }
+  dialog .error:empty { display: none; }
+  .danger { background: var(--bad); color: var(--surface); border-color: var(--bad); }
   dialog:modal { overscroll-behavior: contain; }
   dialog::backdrop { background: #0008; overflow: hidden; overscroll-behavior: contain; }
   label { display: grid; gap: 0.25rem; font-weight: 500; font-size: 0.95rem; }

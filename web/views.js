@@ -1,6 +1,7 @@
 // Read views: recent work, search, technologies, technology detail, task detail.
 import { announce, api, debounce, fmtDate, h, highlighted, pageHead, t, techChips, time } from "./lib.js";
 import { navigate } from "./app.js";
+import { learningActions } from "./owner.js";
 
 function stats(s) {
   const item = (n, key) => h("span", {}, h("b", {}, n), " ", t(key));
@@ -20,9 +21,10 @@ function taskCard(task, headingLevel = "h3") {
     techChips(task.techs));
 }
 
-function learningCard(l, { showTask = true } = {}) {
+/** `owner`: show Edit / Delete; `onChange` re-renders the page after a change. */
+function learningCard(l, { showTask = true, owner = false, onChange = () => {} } = {}) {
   return h("article", { class: "card learning" },
-    h("h3", {}, l.title),
+    h("div", { class: "card-head" }, h("h3", {}, l.title), owner ? learningActions(l, onChange) : null),
     h("p", { class: "body-text" }, l.body),
     h("div", { class: "meta" },
       showTask && l.task_id ? h("a", { href: `/task/${l.task_id}` }, l.task_title ?? `#${l.task_id}`) : null,
@@ -160,7 +162,10 @@ function mergeDialog(techs) {
   };
 }
 
-export async function techView({ params, query, signal }) {
+const rerender = () => navigate(location.href, { replace: true });
+
+export async function techView({ params, query, signal, session }) {
+  const owner = session.role === "owner";
   const year = query.get("year");
   const x = await api(`tech/${params[0]}${year ? `?year=${year}` : ""}`, { signal });
   const filters = x.years.length > 1 ? h("nav", { class: "filters", "aria-label": "Year" },
@@ -170,12 +175,13 @@ export async function techView({ params, query, signal }) {
     pageHead(x.name, h("p", {}, [x.kind, x.parent ? t("tech.parent", { parent: x.parent }) : null, x.aliases.length ? t("tech.aka", { aliases: x.aliases.join(", ") }) : null].filter(Boolean).join(" · "))),
     filters,
     h("section", { "aria-labelledby": "l-h" }, h("h2", { id: "l-h" }, t("tech.detail.learnings")),
-      x.learnings.length ? h("div", { class: "cards" }, x.learnings.map((l) => learningCard(l))) : h("p", { class: "hint" }, t("tech.detail.none.learnings"))),
+      x.learnings.length ? h("div", { class: "cards" }, x.learnings.map((l) => learningCard(l, { owner, onChange: rerender }))) : h("p", { class: "hint" }, t("tech.detail.none.learnings"))),
     h("section", { "aria-labelledby": "t-h" }, h("h2", { id: "t-h" }, t("tech.detail.tasks")),
       x.tasks.length ? h("div", { class: "cards" }, x.tasks.map((task) => taskCard(task))) : h("p", { class: "hint" }, t("tech.detail.none.tasks"))));
 }
 
-export async function taskView({ params, signal }) {
+export async function taskView({ params, signal, session }) {
+  const owner = session.role === "owner";
   const x = await api(`task/${params[0]}`, { signal });
   const block = (key, text) => (text ? h("section", { class: "prose" }, h("h2", {}, t(key)), h("p", {}, text)) : null);
   const when = x.first_at && x.first_at.slice(0, 10) !== x.last_at?.slice(0, 10)
@@ -189,14 +195,17 @@ export async function taskView({ params, signal }) {
       block("task.summary", x.summary),
       block("task.problem", x.problem),
       block("task.solution", x.solution),
-      x.learnings.length ? h("section", {}, h("h2", {}, t("task.learnings.title")), h("div", { class: "cards" }, x.learnings.map((l) => learningCard(l, { showTask: false })))) : null,
+      x.learnings.length ? h("section", {}, h("h2", {}, t("task.learnings.title")), h("div", { class: "cards" }, x.learnings.map((l) => learningCard(l, { showTask: false, owner, onChange: rerender })))) : null,
       h("section", {}, h("h2", {}, t("task.sources")),
         h("ul", { class: "sources" }, x.sources.map((s) => h("li", {},
           h("a", { href: s.url, rel: "noreferrer" }, s.kind === "pr" ? `${s.repo}#${s.ref}` : `${s.repo}@${s.ref.slice(0, 7)}`),
           s.title && s.title !== x.title ? h("span", {}, s.title) : null,
           s.branch ? h("span", { class: "hint" }, `→ ${s.branch}`) : null,
           time(s.merged_at),
-          s.additions != null ? h("span", { class: "diff" }, h("span", { class: "add" }, `+${s.additions}`), " ", h("span", { class: "del" }, `−${s.deletions}`)) : null)))),
+          s.additions != null ? h("span", { class: "diff" }, h("span", { class: "add" }, `+${s.additions}`), " ", h("span", { class: "del" }, `−${s.deletions}`)) : null,
+          // the same PR or commit also recorded for other tickets
+          s.tasks?.length ? h("span", { class: "also" }, t("task.source.also"), " ",
+            s.tasks.map((o, i) => [i ? ", " : "", h("a", { href: `/task/${o.id}` }, o.ticket ?? o.title)])) : null)))),
       x.keywords.length ? h("p", { class: "hint" }, `${t("task.keywords")}: ${x.keywords.join(", ")}`) : null));
 }
 

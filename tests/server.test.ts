@@ -91,3 +91,37 @@ test("stopping closes the listeners and the database", async () => {
   assert.equal(other.db.isOpen, false);
   await assert.rejects(fetch(url));
 });
+
+test("owner edits and deletes learnings and decides on new repositories; readers can do neither", async () => {
+  const json = (method: string, body: unknown) => ({ method, body: JSON.stringify(body), headers: { "Content-Type": "application/json" } });
+  const task: any = await (await fetch(`${base}/api/task/1`)).json();
+  const id = task.learnings[0].id;
+  app.db.prepare("INSERT INTO repos(name, state) VALUES ('newco/tool', 'pending-approval')").run();
+  app.db.prepare("INSERT INTO sources(repo, kind, ref) VALUES ('newco/tool', 'pr', '3')").run();
+  const original = app.role.bind(app);
+  app.role = () => ["reader", { login: "friend@example.com" }];
+  try {
+    assert.equal((await fetch(`${base}/api/repos`)).status, 403);
+    assert.equal((await fetch(`${base}/api/learning/${id}`, json("PUT", { title: "Hijacked title here" }))).status, 403);
+    assert.equal((await fetch(`${base}/api/learning/${id}`, json("DELETE", {}))).status, 403);
+    assert.equal((await fetch(`${base}/api/repos/exclude`, json("POST", { name: "newco/tool" }))).status, 403);
+  } finally {
+    app.role = original;
+  }
+  const repos: any = await (await fetch(`${base}/api/repos`)).json();
+  assert.deepEqual(repos.repos.filter((r: any) => r.state === "pending-approval").map((r: any) => [r.name, r.prs, r.commits]), [["newco/tool", 1, 0]]);
+  const put = await fetch(`${base}/api/learning/${id}`, json("PUT", { title: "Shipping promotions run after tax", keywords: ["promo order"], techs: ["SFCC", "Brand New Tool"] }));
+  const edited: any = await put.json();
+  assert.deepEqual(edited.changed, ["title", "keywords", "technologies"]);
+  const after: any = await (await fetch(`${base}/api/task/1`)).json();
+  assert.deepEqual(after.learnings[0].techs.map((x: any) => x.name), ["Brand New Tool", "Salesforce Commerce Cloud"]);
+  assert.equal((await fetch(`${base}/api/learning/${id}`, json("PUT", { title: "abc" }))).status, 400);
+  assert.equal((await fetch(`${base}/api/learning/${id}`, { method: "DELETE" })).status, 415, "DELETE needs JSON like every write");
+  assert.equal((await fetch(`${base}/api/learning/${id}`, { ...json("DELETE", {}), headers: { "Content-Type": "application/json", Origin: "http://evil.example" } })).status, 403);
+  assert.equal((await fetch(`${base}/api/learning/${id}`, json("DELETE", {}))).status, 200);
+  assert.equal((await fetch(`${base}/api/learning/${id}`, json("DELETE", {}))).status, 400);
+  const ex: any = await (await fetch(`${base}/api/repos/exclude`, json("POST", { name: "newco/tool" }))).json();
+  assert.equal(ex.skipped, 1);
+  assert.equal(ex.config, undefined);
+  assert.ok(app.config().exclude_repos.includes("newco/tool"));
+});

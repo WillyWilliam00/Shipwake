@@ -32,6 +32,10 @@ export interface SearchResult {
   snippet: string;
   score: number;
   task_id: number | null;
+  /** PRs and commits of the task (of the learning's task), each with the other tasks it also belongs to */
+  sources: SearchSource[];
 }
+
+export interface SearchSource { kind: "pr" | "commit"; repo: string; ref: string; url: string | null; tasks: { id: number; ticket: string | null; title: string }[] }
 
 export type Role = "owner" | "reader" | "none";

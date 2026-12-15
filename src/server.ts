@@ -8,13 +8,15 @@ import { extname, join, normalize as normalizePath } from "node:path";
 import { installSkills, link, linkStatus, skillsInstalled } from "./agents.ts";
 import { ghAccounts, queueCounts, repoExcluded, type DiscoveredRepo } from "./collect.ts";
 import { configPath, defaultConfig, loadConfig, saveConfig, type Config } from "./config.ts";
-import { connect, transaction, type DB } from "./db.ts";
+import { all, connect, transaction, type DB } from "./db.ts";
+import { deleteLearning, editLearning, EditError } from "./edit.ts";
+import { approveRepo, excludeRepo, listRepos, RepoError, syncRepos } from "./repos.ts";
 import { requirements } from "./doctor.ts";
 import { ROOT, VERSION, WEB_DIR } from "./paths.ts";
 import * as queries from "./queries.ts";
 import { search } from "./search.ts";
 import { cachedWhois, decide, ipv4, selfInfo, type Who } from "./tailscale.ts";
-import { KINDS, listTechs, markReviewed, merge, TechError } from "./techs.ts";
+import { KINDS, listTechs, lookup, markReviewed, merge, TechError } from "./techs.ts";
 import { cachedCheck } from "./updates.ts";
 import { versionInfo, type VersionInfo } from "./release.ts";
 import type { Role } from "./types.ts";
@@ -69,6 +71,7 @@ export class App {
     this.opts = { cfgFile: configPath(), ...opts };
     this.db = connect(opts.dbFile); // migrates (with a backup) after an upgrade
     this.whois = cachedWhois(60_000, opts.whois);
+    this.syncRepos();
     // what this process runs, read once: a later `devlog update` changes the files, not this process
     this.version = opts.demo ? { version: VERSION, channel: "release", ref: `v${VERSION}`, release: true, label: `${VERSION} (release)` } : versionInfo(this.config().channel);
   }
@@ -76,6 +79,18 @@ export class App {
   // demo mode never reads or writes the real config: it keeps an invented one in memory
   demoConfig: Config = { ...defaultConfig(), github_user: "alex-at-northwind", setup_done: true, exclude_owners: ["some-oss"] };
   config = (): Config => (this.opts.demo ? structuredClone(this.demoConfig) : loadConfig(this.opts.cfgFile));
+
+  /** Apply the config's inclusions and exclusions to the repositories' approval state. */
+  syncRepos() {
+    const cfg = this.config();
+    transaction(this.db, () => syncRepos(this.db, cfg));
+  }
+
+  /** Save a config changed by an action (demo mode keeps it in memory). */
+  saveConfig(cfg: Config) {
+    if (this.opts.demo) this.demoConfig = cfg;
+    else saveConfig(cfg, this.opts.cfgFile);
+  }
 
   role(ip: string): [Role, Partial<Who>] {
     const cfg = this.config();
@@ -203,10 +218,47 @@ const api: Record<string, Handler> = {
   },
   "PUT /api/config": ({ app, body }) => {
     const cfg = applyConfig(app.config(), body);
-    if (app.opts.demo) app.demoConfig = cfg;
-    else saveConfig(cfg, app.opts.cfgFile);
+    app.saveConfig(cfg);
+    app.syncRepos();
     return { config: cfg };
   },
+  // repositories and their approval state; the page notice lists those awaiting approval
+  "GET /api/repos": ({ app }) => ({ repos: listRepos(app.db) }),
+  "POST /api/repos/approve": ({ app, body }) => {
+    const r = transaction(app.db, () => approveRepo(app.db, app.config(), String(body.name ?? "")));
+    if (r.config_changed) app.saveConfig(r.config);
+    return { ...r, config: undefined };
+  },
+  "POST /api/repos/exclude": ({ app, body }) => {
+    const r = transaction(app.db, () => excludeRepo(app.db, app.config(), String(body.name ?? "")));
+    if (r.config_changed) app.saveConfig(r.config);
+    return { ...r, config: undefined };
+  },
+  // body: { title, body, keywords: [...], techs: [...] }; technologies are compared with the current ones
+  "PUT /api/learning/:id": ({ app, body, params }) => {
+    const id = Number(params.id);
+    const strings = (v: unknown, name: string) => {
+      if (v === undefined) return undefined;
+      if (!Array.isArray(v) || !v.every((x) => typeof x === "string")) throw new ApiError(400, `${name} must be a list of strings`);
+      return v.map((x) => x.trim()).filter(Boolean);
+    };
+    for (const key of ["title", "body"]) if (body[key] !== undefined && typeof body[key] !== "string") throw new ApiError(400, `${key} must be a string`);
+    const techs = strings(body.techs, "techs");
+    let add: string[] = [];
+    let remove: string[] = [];
+    if (techs) {
+      const current = all(app.db, "SELECT t.id, t.name FROM learning_tech x JOIN technologies t ON t.id = x.tech_id WHERE x.learning_id = ?", [id]);
+      const kept = new Set<number>();
+      for (const name of techs) {
+        const row = lookup(app.db, name);
+        if (row && current.some((c) => c.id === row.id)) kept.add(Number(row.id));
+        else add.push(name);
+      }
+      remove = current.filter((c) => !kept.has(Number(c.id))).map((c) => c.name);
+    }
+    return editLearning(app.db, id, { title: body.title, body: body.body, keywords: strings(body.keywords, "keywords"), add_techs: add, remove_techs: remove });
+  },
+  "DELETE /api/learning/:id": ({ app, params }) => deleteLearning(app.db, Number(params.id)),
   "POST /api/skills/install": ({ app }) => (app.opts.demo ? { installed: { claude: ["~/.claude/skills/devlog-record"] } } : { installed: installSkills() }),
   "POST /api/link": ({ app }) => (app.opts.demo ? DEMO_SETUP.link : link()),
   "POST /api/collect": ({ app, body }) => {
@@ -292,12 +344,13 @@ export function handler(app: App) {
         const m = url.pathname.match(r.re);
         if (!m || r.method !== method) continue;
         if (r.ownerOnly && role !== "owner") throw new ApiError(403, "only the owner can do this");
-        const body = method === "POST" || method === "PUT" ? await readJson(req) : {};
+        // DELETE goes through the same JSON and same-origin checks as the other writes
+        const body = method === "POST" || method === "PUT" || method === "DELETE" ? await readJson(req) : {};
         return sendJson(res, 200, await r.handler({ app, role, who, query: url.searchParams, body, params: m.groups ?? {} }));
       }
       throw new ApiError(404, "not found");
     } catch (e) {
-      const status = e instanceof ApiError ? e.status : e instanceof TechError ? 400 : 500;
+      const status = e instanceof ApiError ? e.status : e instanceof TechError || e instanceof EditError || e instanceof RepoError ? 400 : 500;
       if (status === 500) console.error(e);
       sendJson(res, status, { error: (e as Error).message });
     }

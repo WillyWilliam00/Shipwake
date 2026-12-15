@@ -5,6 +5,7 @@
 import { spawnSync } from "node:child_process";
 import { all, get, nowIso, run, transaction, type DB } from "./db.ts";
 import type { Config } from "./config.ts";
+import { seen, sourceApproved, syncRepos } from "./repos.ts";
 
 export type Gh = (args: string[]) => any;
 
@@ -271,34 +272,48 @@ export function collectRepo(gh: Gh, db: DB, cfg: Config, repo: string, since: Da
   });
 }
 
-export interface CollectResult { repos: number; prs: number; commits: number; skipped: number; pending: number; errors: { repo: string | null; error: string }[] }
+export interface CollectResult {
+  repos: number; prs: number; commits: number; skipped: number; pending: number;
+  /** repositories whose queued sources wait for the owner (devlog repos review) */
+  awaiting_approval: { name: string; prs: number; commits: number }[];
+  errors: { repo: string | null; error: string }[];
+}
 
-export function collect(gh: Gh, db: DB, cfg: Config, since: Date, progress?: (repo: string, added: { prs: number; commits: number; skipped: number }) => void): CollectResult {
+export type CollectProgress = (repo: string, added: { prs: number; commits: number; skipped: number; awaiting_approval: boolean }) => void;
+
+export function collect(gh: Gh, db: DB, cfg: Config, since: Date, progress?: CollectProgress): CollectResult {
   if (!cfg.github_user) throw new GhError("no GitHub user configured: run the setup (devlog start) or `devlog init --github-user <login>`");
+  transaction(db, () => syncRepos(db, cfg));
   const repos = discover(gh, cfg, since, { exactCounts: false }).filter((r) => !r.excluded);
-  const result: CollectResult = { repos: repos.length, prs: 0, commits: 0, skipped: 0, pending: 0, errors: [] };
+  const result: CollectResult = { repos: repos.length, prs: 0, commits: 0, skipped: 0, pending: 0, awaiting_approval: [], errors: [] };
   for (const r of repos) {
+    // a never-seen repository is collected too, but its sources wait for the owner's approval
+    const state = seen(db, r.name, r.manual);
+    if (state === "excluded") continue;
     try {
       const added = collectRepo(gh, db, cfg, r.name, since);
       result.prs += added.prs;
       result.commits += added.commits;
       result.skipped += added.skipped;
-      progress?.(r.name, added);
+      progress?.(r.name, { ...added, awaiting_approval: state === "pending-approval" });
     } catch (e) {
       result.errors.push({ repo: r.name, error: (e as Error).message });
     }
   }
   run(db, "INSERT INTO meta(key, value) VALUES ('last_collect_at', ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value", [nowIso()]);
   result.pending = queueCounts(db).pending;
+  result.awaiting_approval = all(db, `SELECT r.name, sum(s.kind = 'pr') AS prs, sum(s.kind = 'commit') AS commits FROM repos r
+    JOIN sources s ON s.repo = r.name AND s.state = 'pending' WHERE r.state = 'pending-approval' GROUP BY r.name ORDER BY r.name`)
+    .map((r) => ({ name: r.name, prs: Number(r.prs), commits: Number(r.commits) }));
   return result;
 }
 
 export const lastCollect = (db: DB): string | null => get(db, "SELECT value FROM meta WHERE key = 'last_collect_at'")?.value ?? null;
 
-/** Pending sources with the commands an agent runs to read them. */
+/** Pending sources of approved repositories, with the commands an agent runs to read them. */
 export function queue(db: DB, limit?: number) {
-  return all(db, `SELECT id, repo, kind, ref, branch, url, title, merged_at, additions, deletions FROM sources
-                  WHERE state = 'pending' ORDER BY repo, merged_at${limit ? " LIMIT " + Math.floor(limit) : ""}`).map((s) => ({
+  return all(db, `SELECT id, repo, kind, ref, branch, url, title, merged_at, additions, deletions FROM sources s
+                  WHERE state = 'pending' AND ${sourceApproved("s")} ORDER BY repo, merged_at${limit ? " LIMIT " + Math.floor(limit) : ""}`).map((s) => ({
     ...s,
     read: s.kind === "pr"
       ? [`gh pr view ${s.ref} -R ${s.repo} --json title,body,commits,files,comments,reviews`, `gh pr diff ${s.ref} -R ${s.repo}`]
@@ -306,13 +321,16 @@ export function queue(db: DB, limit?: number) {
   }));
 }
 
+/** Skip queued sources (also those awaiting repository approval). */
 export function skip(db: DB, ids: number[], note?: string | null): number {
   return transaction(db, () => ids.reduce((n, id) =>
     n + Number(run(db, "UPDATE sources SET state = 'skipped', note = ? WHERE id = ? AND state = 'pending'", [note ?? null, id]).changes), 0));
 }
 
+/** pending: what the agent can record; awaiting_approval: queued in repositories the owner has not approved yet. */
 export function queueCounts(db: DB) {
-  const counts = { pending: 0, done: 0, skipped: 0 };
-  for (const r of all(db, "SELECT state, count(*) AS n FROM sources GROUP BY state")) counts[r.state as keyof typeof counts] = Number(r.n);
+  const counts = { pending: 0, awaiting_approval: 0, done: 0, skipped: 0 };
+  for (const r of all(db, `SELECT CASE WHEN state = 'pending' AND NOT ${sourceApproved("s")} THEN 'awaiting_approval' ELSE state END AS st,
+                                  count(*) AS n FROM sources s GROUP BY st`)) counts[r.st as keyof typeof counts] = Number(r.n);
   return counts;
 }

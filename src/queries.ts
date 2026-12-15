@@ -7,6 +7,26 @@ const splitKeywords = (s: string) => (s ? s.split(", ").filter(Boolean) : []);
 export const taskTechs = (db: DB, taskId: number) =>
   all(db, "SELECT t.id, t.name, t.kind FROM task_tech x JOIN technologies t ON t.id = x.tech_id WHERE x.task_id = ? ORDER BY t.name COLLATE NOCASE", [taskId]);
 
+/** Sources of a task, each with the other tasks it also belongs to (a PR closing several tickets). */
+export function taskSources(db: DB, taskId: number) {
+  return all(db, `SELECT s.id, s.kind, s.repo, s.ref, s.branch, s.url, s.title, s.merged_at, s.additions, s.deletions
+                  FROM task_sources x JOIN sources s ON s.id = x.source_id WHERE x.task_id = ? ORDER BY s.merged_at, s.id`, [taskId])
+    .map((s) => ({ ...s, tasks: sourceTasks(db, s.id, taskId) }));
+}
+
+/** Tasks a source belongs to, except `exceptTask`. */
+export const sourceTasks = (db: DB, sourceId: number, exceptTask = 0) =>
+  all(db, `SELECT t.id, t.repo, t.ticket, t.title FROM task_sources x JOIN tasks t ON t.id = x.task_id
+           WHERE x.source_id = ? AND t.id != ? ORDER BY t.ticket, t.id`, [sourceId, exceptTask]);
+
+/** "acme/shop#12" for a PR, "acme/shop@1a2b3c4" for a commit. */
+export const sourceLabel = (s: { kind: string; repo: string; ref: string }) => (s.kind === "pr" ? `${s.repo}#${s.ref}` : `${s.repo}@${String(s.ref).slice(0, 7)}`);
+
+/** Tasks that share at least one source with `taskId`. */
+export const relatedTasks = (db: DB, taskId: number) =>
+  all(db, `SELECT DISTINCT t.id, t.repo, t.ticket, t.title FROM task_sources a JOIN task_sources b ON b.source_id = a.source_id AND b.task_id != a.task_id
+           JOIN tasks t ON t.id = b.task_id WHERE a.task_id = ? ORDER BY t.ticket, t.id`, [taskId]);
+
 /** Tasks of the `weeks` weeks before `before`, grouped by ISO week (Monday) then repo, newest first. */
 export function recent(db: DB, { weeks = 8, before }: { weeks?: number; before?: string } = {}) {
   const end = before ? new Date(before) : new Date(Date.now() + 86400_000);
@@ -42,7 +62,7 @@ export function stats(db: DB) {
     technologies: one("SELECT count(*) FROM technologies"),
     new_technologies: one("SELECT count(*) FROM technologies WHERE is_new = 1"),
     repos: one("SELECT count(DISTINCT repo) FROM tasks"),
-    pending: one("SELECT count(*) FROM sources WHERE state = 'pending'"),
+    pending: one(`SELECT count(*) FROM sources s JOIN repos r ON r.name = s.repo WHERE s.state = 'pending' AND r.state = 'approved'`),
   };
 }
 
@@ -64,7 +84,8 @@ export function task(db: DB, id: number) {
     ...row,
     keywords: splitKeywords(row.keywords),
     techs: taskTechs(db, id),
-    sources: all(db, "SELECT kind, repo, ref, branch, url, title, merged_at, additions, deletions FROM sources WHERE task_id = ? ORDER BY merged_at", [id]),
+    sources: taskSources(db, id),
+    related: relatedTasks(db, id),
     learnings: learningsWhere(db, "l.task_id = :id", { id }),
   };
 }

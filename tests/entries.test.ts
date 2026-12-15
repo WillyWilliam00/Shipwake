@@ -33,7 +33,7 @@ test("one task per ticket: a second PR for the same ticket joins the task", () =
   assert.equal(task.title, "Fix the cart total and the mini cart");
   assert.equal(task.first_at, "2026-11-02T10:00:00Z");
   assert.equal(task.last_at, "2026-11-05T09:00:00Z");
-  assert.equal(get(db, "SELECT count(*) AS n FROM sources WHERE task_id = ?", [a.task_id]).n, 2);
+  assert.equal(get(db, "SELECT count(*) AS n FROM task_sources WHERE task_id = ?", [a.task_id]).n, 2);
 });
 
 test("tasks without a ticket get a stable key from their earliest source", () => {

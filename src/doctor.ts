@@ -6,7 +6,7 @@ import { linkStatus, which } from "./agents.ts";
 import { detectAgents, skillsStatus } from "./skills.ts";
 import { ghAccounts } from "./collect.ts";
 import { configPath, dbPath, DEFAULT_PORT, loadConfig, skillsOptions } from "./config.ts";
-import { connect, schemaVersion } from "./db.ts";
+import { connect, migrations, schemaVersion } from "./db.ts";
 import { splitCandidates } from "./edit.ts";
 import { awaitingApproval } from "./repos.ts";
 import { compareVersions } from "./updates.ts";
@@ -59,7 +59,7 @@ export function tailscaleCheck(setting: NetworkSetting, ip: () => string = ipv4)
 export function dataChecks(path: string): Check[] {
   const db = connect(path, { migrateNow: false });
   try {
-    if (schemaVersion(db) < 2) return [check("schema", false, `database schema ${schemaVersion(db)} is older than this devlog`, "devlog migrate", "agent", false)];
+    if (schemaVersion(db) < migrations().at(-1)!.version) return [check("schema", false, `database schema ${schemaVersion(db)} is older than this devlog`, "devlog migrate", "agent", false)];
     const repos = awaitingApproval(db);
     const split = splitCandidates(db);
     return [

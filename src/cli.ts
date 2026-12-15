@@ -20,7 +20,7 @@ import { latestTag, pinToLatestRelease, versionInfo, type Channel } from "./rele
 import { HL_END, HL_START, search } from "./search.ts";
 import { NETWORK_SETTINGS, resolveNetwork, urlsFor, type Network, type NetworkSetting } from "./network.ts";
 import { selfInfo, TailscaleError } from "./tailscale.ts";
-import { KINDS, listTechs, markReviewed, merge, TechError, type TechSummary } from "./techs.ts";
+import { ignoreTech, KINDS, listIgnored, listTechs, markReviewed, merge, TechError, unignoreTech, type TechSummary } from "./techs.ts";
 import * as updates from "./updates.ts";
 
 const OK = 0, ERROR = 1, USAGE = 2, ATTENTION = 3;
@@ -31,7 +31,7 @@ const OPTIONS = {
   note: { type: "string" }, kind: { type: "string" }, check: { type: "boolean" }, months: { type: "string" }, all: { type: "boolean" },
   "github-user": { type: "string" }, exclude: { type: "string", multiple: true }, include: { type: "string", multiple: true },
   branches: { type: "string" }, others: { type: "string" }, dev: { type: "boolean" }, local: { type: "boolean" }, network: { type: "string" },
-  agent: { type: "string", multiple: true }, "skills-dir": { type: "string", multiple: true }, copy: { type: "boolean" },
+  agent: { type: "string", multiple: true }, "skills-dir": { type: "string", multiple: true }, copy: { type: "boolean" }, ignored: { type: "boolean" },
   title: { type: "string" }, summary: { type: "string" }, problem: { type: "string" }, solution: { type: "string" }, body: { type: "string" },
   keywords: { type: "string", multiple: true }, "add-keyword": { type: "string", multiple: true }, "remove-keyword": { type: "string", multiple: true },
   tech: { type: "string", multiple: true }, "add-tech": { type: "string", multiple: true }, "remove-tech": { type: "string", multiple: true },
@@ -93,7 +93,9 @@ Daily use
   learning edit ID [--title T] [--body B] [--keywords K]... [--add-keyword K]... [--remove-keyword K]...
                    [--tech NAME]... [--remove-tech NAME]...
   learning delete ID
-  tech list | review [NAME [--kind K]] | merge FROM INTO | delete NAME   (review also lists unused technologies)
+  tech list [--ignored] | review [NAME [--kind K]] | merge FROM INTO | delete NAME   (review also lists unused technologies)
+  tech ignore NAME | unignore NAME   "not a technology": unlink it everywhere, delete it, and drop the name from
+                                     every later \`devlog add\` / undo that
   report [--since 1d]                Markdown summary of what was recorded
 
 Other
@@ -328,7 +330,8 @@ const commands: Record<string, Command> = {
       }
     }
     out.emit({ results }, results.map((r) => `${r.action} task ${r.task_id} (${r.key}), ${r.learnings.length} learning(s)` +
-      (r.new_technologies.length ? `; new technologies to review: ${r.new_technologies.join(", ")}` : "")).join("\n"));
+      (r.new_technologies.length ? `; new technologies to review: ${r.new_technologies.join(", ")}` : "") +
+      (r.ignored_technologies.length ? `; dropped ${r.ignored_technologies.join(", ")} (the owner marked them as not technologies: do not add them under another name)` : "")).join("\n"));
     return OK;
   },
 
@@ -381,13 +384,31 @@ const commands: Record<string, Command> = {
         out.emit(r, `deleted ${r.deleted}`);
         return OK;
       }
+      if (action === "ignore" || action === "unignore") {
+        if (!names.length) throw new UsageError(`tech ${action} needs a NAME`);
+        const name = names.join(" ");
+        if (action === "ignore") {
+          const r = transaction(db, () => ignoreTech(db, name));
+          out.emit(r, `${r.ignored} is not a technology: removed from ${r.tasks} task(s) and ${r.learnings} learning(s); ` +
+            `devlog add drops ${r.names.join(", ")} from now on (undo: devlog tech unignore ${JSON.stringify(r.ignored)})`);
+        } else {
+          const r = transaction(db, () => unignoreTech(db, name));
+          out.emit(r, `${r.names.join(", ")} can be technologies again (the links removed before are not restored)`);
+        }
+        return OK;
+      }
+      if (action === "list" && o.ignored) {
+        const ignored = listIgnored(db);
+        out.emit({ ignored }, ignored.map((x) => `${x.name}${x.aliases.length ? `  (also ${x.aliases.join(", ")})` : ""}  ignored ${x.ignored_at.slice(0, 10)}`).join("\n") || "no ignored names");
+        return OK;
+      }
       if (action === "review" && names.length) {
         if (o.kind && !KINDS.includes(o.kind as any)) throw new UsageError(`--kind must be one of ${KINDS.join(", ")}`);
         const r = transaction(db, () => markReviewed(db, names.join(" "), o.kind));
         out.emit(r, `kept ${r.reviewed}`);
         return OK;
       }
-      if (action !== "list" && action !== "review") throw new UsageError("tech list | review [NAME] | merge FROM INTO | delete NAME");
+      if (action !== "list" && action !== "review") throw new UsageError("tech list [--ignored] | review [NAME] | merge FROM INTO | delete NAME | ignore NAME | unignore NAME");
     } catch (e) {
       if (e instanceof TechError || e instanceof EditError) return out.error(e.message);
       throw e;

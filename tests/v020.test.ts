@@ -300,7 +300,8 @@ test("a 0.1.0 database migrates through the CLI too (devlog migrate)", async () 
   before.close();
   const db = connect(path, { migrateNow: false });
   const r = migrate(db, path);
-  assert.deepEqual(r.applied, ["0002_task_sources_repos.sql"]);
+  assert.deepEqual(r.applied, migrations().filter((m) => m.version > 1).map((m) => m.name));
+  assert.equal(r.applied[0], "0002_task_sources_repos.sql");
   assert.ok(r.backup && existsSync(r.backup));
   db.close();
 });

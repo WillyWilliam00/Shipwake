@@ -1,4 +1,4 @@
-// Owner-only controls: approve or exclude new repositories, edit or delete a learning.
+// Owner-only controls: approve or exclude new repositories, edit or delete a learning, "Not a technology".
 // The server refuses these calls from readers too; the UI simply never shows them.
 import { announce, api, h, t } from "./lib.js";
 
@@ -105,4 +105,56 @@ export function learningActions(l, onChange) {
     h("button", { type: "button", class: "small", "aria-label": t("learning.edit.label", { title: l.title }), onclick: () => { error.textContent = ""; edit.showModal(); } }, t("learning.edit")),
     h("button", { type: "button", class: "small", "aria-label": t("learning.delete.label", { title: l.title }), onclick: () => del.showModal() }, t("learning.delete")),
     edit, del);
+}
+
+/**
+ * "Not a technology" for `tech` ({name, tasks, learnings}): a button and its confirmation, which says how
+ * many tasks and learnings lose it. `onDone(result)` runs once the server removed it.
+ */
+export function notTechAction(tech, onDone) {
+  const titleId = `not-tech-${String(tech.name).replace(/\W+/g, "-")}`;
+  const dialog = h("dialog", { "aria-labelledby": titleId, closedby: "any" },
+    h("form", { method: "dialog" },
+      h("h1", { id: titleId }, t("tech.ignore.title", { name: tech.name })),
+      h("p", {}, t("tech.ignore.lead", { name: tech.name, tasks: tech.tasks, learnings: tech.learnings })),
+      h("p", { class: "hint" }, t("tech.ignore.hint")),
+      h("div", { class: "row" },
+        h("button", { value: "cancel", autofocus: true }, t("merge.cancel")),
+        h("button", { value: "ignore", class: "danger" }, t("tech.ignore")))));
+  dialog.addEventListener("close", async () => {
+    const choice = dialog.returnValue;
+    dialog.returnValue = "";
+    if (choice !== "ignore") return;
+    try {
+      const r = await api("tech/ignore", { method: "POST", body: { name: tech.name } });
+      announce(t("tech.ignore.done", { name: r.ignored }));
+      onDone(r);
+    } catch (e) {
+      announce(e.message);
+    }
+  });
+  return [h("button", { type: "button", class: "small", "aria-label": t("tech.ignore.label", { name: tech.name }), onclick: () => dialog.showModal() }, t("tech.ignore")), dialog];
+}
+
+/** Settings: names marked "Not a technology", each with Undo. Renders nothing when there are none. */
+export async function ignoredTechs({ signal } = {}) {
+  const { ignored } = await api("ignored", { signal });
+  if (!ignored.length) return null;
+  const status = h("p", { class: "hint", role: "status" });
+  const list = h("ul", { class: "repo-list" }, ignored.map((x) => {
+    const item = h("li", {},
+      h("span", {}, h("span", { class: "name" }, x.name), x.aliases.length ? h("span", { class: "counts" }, ` ${t("tech.aka", { aliases: x.aliases.join(", ") })}`) : null),
+      h("button", { type: "button", class: "small", "aria-label": t("tech.unignore.label", { name: x.name }), onclick: async () => {
+        try {
+          await api("tech/unignore", { method: "POST", body: { name: x.name } });
+          item.remove();
+          status.textContent = t("tech.unignore.done", { name: x.name });
+        } catch (e) {
+          status.textContent = e.message;
+        }
+      } }, t("tech.unignore")));
+    return item;
+  }));
+  return h("section", { class: "panel", "aria-labelledby": "ignored-h" },
+    h("h2", { id: "ignored-h" }, t("tech.ignored.title")), h("p", { class: "lead" }, t("tech.ignored.lead")), list, status);
 }

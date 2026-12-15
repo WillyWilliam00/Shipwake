@@ -1,7 +1,7 @@
 // Setup wizard (first run, /setup) and Settings (/settings): the same seven steps.
 import { announce, api, copyable, h, t } from "./lib.js";
 import { navigate } from "./app.js";
-import { repoApprovals } from "./owner.js";
+import { ignoredTechs, repoApprovals } from "./owner.js";
 
 const STEPS = ["requirements", "account", "repos", "branches", "skills", "history"];
 
@@ -32,10 +32,13 @@ export async function setupView({ query, url, session, signal }) {
       ? h("button", { type: "button", class: "primary", onclick: async () => { await saveConfig({ setup_done: true }); navigate("/"); } }, t("setup.finish"))
       : h("a", { class: "button primary", href: `${base}?step=${step + 1}` }, t("setup.next")));
 
+  // Settings only: names marked "Not a technology", with Undo
+  const ignored = base === "/settings" ? await ignoredTechs({ signal }) : null;
   return h("div", {},
     h("h1", {}, t(base === "/setup" ? "setup.title" : "settings.title")),
     session.demo ? h("p", { class: "hint" }, t("setup.demo")) : null,
-    h("div", { class: "wizard" }, nav, h("div", { class: "panel-wrap" }, panel, footer)));
+    h("div", { class: "wizard" }, nav, h("div", { class: "panel-wrap" }, panel, footer)),
+    ignored);
 }
 
 function panel(titleKey, leadKey, ...children) {

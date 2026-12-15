@@ -2,7 +2,7 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { all, get, nowIso, run, transaction, type DB } from "./db.ts";
-import { refreshDenormalized, resolve } from "./techs.ts";
+import { isIgnored, refreshDenormalized, resolve } from "./techs.ts";
 import type { AddResult, Entry } from "./types.ts";
 
 export class EntryError extends Error {
@@ -103,6 +103,14 @@ export function add(db: DB, entry: Entry): AddResult {
 
   return transaction(db, () => {
     const before = new Set(all(db, "SELECT id FROM technologies").map((r) => r.id));
+    // names the owner marked "not a technology" are dropped (and reported), never an error
+    const ignored = new Set<string>();
+    const keep = (name: string | null | undefined): name is string => {
+      if (!name) return false;
+      if (!isIgnored(db, name)) return true;
+      ignored.add(name.trim());
+      return false;
+    };
     const existing = get(db, "SELECT * FROM tasks WHERE repo = ? AND key = ?", [t.repo, key]);
     const fields = { title: t.title.trim(), summary: t.summary.trim(), problem: (t.problem ?? "").trim(), solution: (t.solution ?? "").trim() };
     let taskId: number;
@@ -147,7 +155,9 @@ export function add(db: DB, entry: Entry): AddResult {
     refreshDates(db, taskId);
 
     for (const tech of entry.technologies ?? []) {
-      run(db, "INSERT OR IGNORE INTO task_tech(task_id, tech_id) VALUES (?, ?)", [taskId, resolve(db, tech.name, tech.kind, tech.parent)]);
+      if (!keep(tech.name)) continue;
+      const parent = tech.parent && keep(tech.parent) ? tech.parent : null;
+      run(db, "INSERT OR IGNORE INTO task_tech(task_id, tech_id) VALUES (?, ?)", [taskId, resolve(db, tech.name, tech.kind, parent)]);
     }
 
     const learningIds: number[] = [];
@@ -169,7 +179,7 @@ export function add(db: DB, entry: Entry): AddResult {
           [taskId, title, body, joinKeywords(item.keywords), learnedAt]).lastInsertRowid);
         if (action === "unchanged") action = "updated";
       }
-      for (const name of item.technologies ?? []) {
+      for (const name of (item.technologies ?? []).filter(keep)) {
         const techId = resolve(db, name);
         run(db, "INSERT OR IGNORE INTO learning_tech(learning_id, tech_id) VALUES (?, ?)", [id, techId]);
         // a learning's technologies are also technologies of its task
@@ -180,6 +190,6 @@ export function add(db: DB, entry: Entry): AddResult {
 
     refreshDenormalized(db, [taskId], learningIds);
     const newTechs = all(db, "SELECT id, name FROM technologies WHERE is_new = 1").filter((r) => !before.has(r.id)).map((r) => r.name);
-    return { task_id: taskId, key, action, learnings: learningIds, new_technologies: newTechs };
+    return { task_id: taskId, key, action, learnings: learningIds, new_technologies: newTechs, ignored_technologies: [...ignored] };
   });
 }

@@ -32,11 +32,14 @@ writer**: never edit the SQLite file, never write SQL.
    `/tmp/devlog-entry-NW-482.json` (`$TMPDIR` if set), and run `devlog add /tmp/devlog-entry-NW-482.json --json`.
    Use a file, not a heredoc or a pipe: agent permissions often block `<<'EOF'` and `|`. An array of entries
    is accepted. Fix any validation error it reports in the file and run `devlog add` again.
+   If the result lists `ignored_technologies`, the owner marked those names "Not a technology": devlog
+   dropped them on purpose. Do not add them again under another spelling (put the name in `keywords` if
+   search should still find it).
 6. Sources not worth an entry (version bumps, lockfile-only, reverts of nothing, merges of
    develop into main with no own change): `devlog queue --skip <id> [<id>…] --note "dependency bump"`.
 7. Repeat until `counts.pending` is 0. Delete each entry file once `devlog add` accepted it, and at the
    end make sure none is left (`rm -f /tmp/devlog-entry-*.json`): they hold the owner's work data. Report progress every batch (done/pending) if the human is watching.
-8. Finish with `devlog tech review --json`: mention new technologies so the owner can keep or merge them,
+8. Finish with `devlog tech review --json`: mention new technologies so the owner can keep, merge or mark them "Not a technology",
    and unused ones (`unused`: no task, no learning) they may want to delete.
 
 ## Fixing what is already recorded
@@ -47,6 +50,8 @@ not be there cannot be fixed by adding again. Use the edit commands (`--json`, e
 - `devlog task edit ID [--title …] [--summary …] [--problem …] [--solution …] [--add-keyword K]… [--remove-keyword K]… [--add-tech NAME]… [--remove-tech NAME]…`
 - `devlog learning edit ID [--title …] [--body …] [--keywords K…] [--add-keyword K]… [--remove-keyword K]… [--tech NAME]… [--remove-tech NAME]…`
 - `devlog learning delete ID`; `devlog tech delete NAME` (only once nothing uses it)
+- `devlog tech ignore NAME` only when the owner asks: "not a technology" removes it everywhere and makes
+  `devlog add` drop it from then on (`devlog tech list --ignored`, undo with `devlog tech unignore NAME`)
 - `devlog task split` lists tasks recorded with several tickets in one (before devlog 0.2.0);
   `devlog task split ID` makes one task per ticket with copied text: then refine each with `task edit`
   and delete learnings that belong to another ticket.

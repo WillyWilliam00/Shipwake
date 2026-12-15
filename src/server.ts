@@ -19,7 +19,7 @@ import * as queries from "./queries.ts";
 import { search } from "./search.ts";
 import { resolveNetwork, urlsFor, type Network } from "./network.ts";
 import { cachedWhois, decide, isLoopback, type Who } from "./tailscale.ts";
-import { KINDS, listTechs, lookup, markReviewed, merge, TechError } from "./techs.ts";
+import { ignoreTech, KINDS, listIgnored, listTechs, lookup, markReviewed, merge, TechError, unignoreTech } from "./techs.ts";
 import { cachedCheck } from "./updates.ts";
 import { versionInfo, type VersionInfo } from "./release.ts";
 import type { Role } from "./types.ts";
@@ -216,6 +216,10 @@ const api: Record<string, Handler> = {
   },
   "POST /api/tech/merge": ({ app, body }) => transaction(app.db, () => merge(app.db, String(body.from ?? ""), String(body.into ?? ""))),
   "POST /api/tech/review": ({ app, body }) => transaction(app.db, () => markReviewed(app.db, String(body.name ?? ""), body.kind)),
+  // "not a technology": unlinked everywhere, deleted, and dropped by every later `devlog add`
+  "POST /api/tech/ignore": ({ app, body }) => transaction(app.db, () => ignoreTech(app.db, String(body.name ?? ""))),
+  "POST /api/tech/unignore": ({ app, body }) => transaction(app.db, () => unignoreTech(app.db, String(body.name ?? ""))),
+  "GET /api/ignored": ({ app }) => ({ ignored: listIgnored(app.db) }),
   "GET /api/setup": ({ app }) => {
     const base = app.opts.demo ? DEMO_SETUP : {
       requirements: requirements(app.config().network),

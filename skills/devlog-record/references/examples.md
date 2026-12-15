@@ -80,7 +80,42 @@ a learning to fill the field.
 When unsure whether two names are the same technology, write the one you see; the owner merges
 duplicates in the Technologies page (`devlog tech merge`).
 
-## 4. Keywords that make search work
+## 4. Involved is not used: technologies vs keywords
+
+PR #548 "NW-512 checkout no longer crashes when the tax service rejects the address" in
+`northwind-shop/storefront`. The PR body says the external tax provider, Levyline, returns
+`ADDRESS_UNRESOLVABLE` for some saved addresses. The diff wraps the tax call in the checkout loader in a
+try/catch and shows an inline "check your address" message. Nothing in Levyline was integrated,
+configured or changed.
+
+Bad (Levyline tagged as a technology of the task and the learning, as if the owner had worked on it):
+
+```json
+{
+  "technologies": [{"name": "Levyline", "kind": "service"}, {"name": "SFRA", "kind": "framework", "parent": "Salesforce Commerce Cloud"}],
+  "learnings": [{"title": "Tax lookups can fail on saved addresses", "body": "…", "technologies": ["Levyline"]}]
+}
+```
+
+Good (what the owner wrote code in is a technology; the system that returned the error is a keyword):
+
+```json
+{
+  "task": {"repo": "northwind-shop/storefront", "ticket": "NW-512", "title": "Keep checkout working when the tax lookup rejects an address",
+           "summary": "The checkout loader called the tax service without handling errors, so an unresolvable saved address crashed the page. The call is now wrapped in a try/catch and the shopper is asked to check the address.",
+           "problem": "Checkout returned a 500 when the tax provider answered ADDRESS_UNRESOLVABLE for a saved address.",
+           "keywords": ["Levyline", "ADDRESS_UNRESOLVABLE", "tax calculation error", "errore calcolo tasse"]},
+  "technologies": [{"name": "SFRA", "kind": "framework", "parent": "Salesforce Commerce Cloud"}],
+  "learnings": [{"title": "Treat external tax lookups as fallible in checkout",
+                 "body": "A tax provider can reject an address the shop already accepted. Catch the error where checkout calls it and ask for a corrected address instead of failing the page.",
+                 "technologies": ["SFRA"], "keywords": ["Levyline", "ADDRESS_UNRESOLVABLE"]}]
+}
+```
+
+Why: a year later "which tasks did I do with Levyline?" should not list a try/catch, while a search
+for `Levyline` or the error code still finds this task through its keywords.
+
+## 5. Keywords that make search work
 
 Good keywords are what a future search would contain and the text does not:
 
@@ -90,13 +125,13 @@ Good keywords are what a future search would contain and the text does not:
 
 Bad keywords repeat the title ("fix", "cart", "bug") or are generic ("backend", "code").
 
-## 5. Several sources, one task
+## 6. Several sources, one task
 
 Two PRs (#54 and #57) and one direct commit mention `NW-441`: one entry with three `sources`. A follow-up
 PR months later with the same ticket: add it with the same `ticket`; devlog updates the existing task
 and extends its date range.
 
-## 6. One PR, several tickets
+## 7. One PR, several tickets
 
 PR #530 "NW-490 NW-493 cart badge and mini cart count after login" in `northwind-shop/storefront` fixes two
 tickets in one diff. Write **two entries**, one per ticket, each with the same source; each says what was
@@ -121,7 +156,7 @@ Bad: one entry with `"ticket": "NW-490 NW-493"`. Neither ticket can be found by 
 mixes two pieces of work. (`devlog task split` exists to repair such entries made before devlog 0.2.0.)
 A learning that applies to both goes in one of them only.
 
-## 7. Direct commits without ticket
+## 8. Direct commits without ticket
 
 A commit "zsh: lazy-load mise and completions" on `main` of a dotfiles repo: one entry with
 `ticket` omitted and the commit as its only source. Group consecutive direct commits that are clearly

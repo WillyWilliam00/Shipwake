@@ -37,10 +37,16 @@ as a duplicate. Search expands a technology in the query to all its names.
 ## Collecting: search first, then each repository
 
 GitHub's `contributionsCollection` returns nothing for most organization repositories, so repositories
-are discovered with `gh search prs --author --merged` and `gh search commits --author`, then filtered by
+are discovered with the search API (merged PRs and commits by the user), then filtered by
 config exclusions and extended with manual additions. For each repository devlog lists the user's merged
 PRs and the commits they authored on central branches (main, master, staging, develop, production by
-default): direct commits and merges are work too. Commits that belong to one of the user's PRs (its
+default): direct commits and merges are work too.
+Discovery never pages through every hit, because search allows 30 requests per minute and GitHub's secondary
+rate limit stops bursts: it searches once with 100 results, then again excluding the repositories already
+seen (`-repo:a/b`) until nothing new turns up, and gets exact counts for `devlog repos` from one `repo:`
+search's `total_count` where a round was incomplete. Search calls are spaced about 2 s apart, and every gh
+call that hits a rate limit waits (`retry-after`, the primary limit's reset, or 60 s doubling, at most about
+5 minutes per call) and is retried; other errors fail at once. Commits that belong to one of the user's PRs (its
 commits, merge commit, or rebased copies, checked with the commit's associated pulls) are not queued twice.
 Only the user's own PRs and their truly direct commits are recorded: a commit the user authored that
 reached a central branch inside a merged PR opened by someone else (a release back-merge into develop,

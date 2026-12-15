@@ -1,6 +1,7 @@
 // `devlog collect`: find merged PRs and central-branch commits on GitHub and queue them.
 // Everything goes through the gh CLI. Repositories are discovered with GitHub search (GraphQL
-// contributionsCollection is empty for most org repos, so it is not used).
+// contributionsCollection is empty for most org repos, so it is not used). Calls are retried on GitHub rate limits
+// and search calls are spaced out (search allows 30 requests per minute).
 import { spawnSync } from "node:child_process";
 import { all, get, nowIso, run, transaction, type DB } from "./db.ts";
 import type { Config } from "./config.ts";
@@ -15,18 +16,90 @@ export function ghToken(account: string): string | null {
   return p.status === 0 ? p.stdout.trim() || null : null;
 }
 
-/** `gh <args>` as `account`, via GH_TOKEN, without switching the active gh account. */
-export function makeGh(account = ""): Gh {
-  const token = ghToken(account);
-  const env = token ? { ...process.env, GH_TOKEN: token } : process.env;
+/** One raw `gh` run. */
+export type GhRun = (args: string[]) => { status: number | null; stdout: string; stderr: string; error?: Error };
+
+export interface GhOptions {
+  run?: GhRun;
+  /** Blocking sleep (the gh wrapper is synchronous). */
+  sleep?: (ms: number) => void;
+  now?: () => number;
+  log?: (line: string) => void;
+  /** Longest total wait for one call before a rate limit is reported as an error. */
+  maxWaitMs?: number;
+  /** Minimum gap between two search API calls (search allows 30 requests per minute). */
+  searchIntervalMs?: number;
+}
+
+const sleepSync = (ms: number) => { Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms); };
+const RATE_LIMITED = /secondary rate limit|rate limit (already )?exceeded|HTTP 429|abuse detection/i;
+
+/** `gh api -i` output: status code, lower-case headers, body. Other output is all body. */
+function splitHeaders(stdout: string): { status: number | null; headers: Record<string, string>; body: string } {
+  if (!stdout.startsWith("HTTP/")) return { status: null, headers: {}, body: stdout };
+  const m = stdout.match(/\r?\n\r?\n/);
+  const head = m ? stdout.slice(0, m.index) : stdout;
+  const body = m ? stdout.slice(m.index! + m[0].length) : "";
+  const [statusLine, ...lines] = head.split(/\r?\n/);
+  const headers: Record<string, string> = {};
+  for (const line of lines) {
+    const i = line.indexOf(":");
+    if (i > 0) headers[line.slice(0, i).trim().toLowerCase()] = line.slice(i + 1).trim();
+  }
+  return { status: Number(statusLine.split(" ")[1]) || null, headers, body };
+}
+
+const isSearch = (args: string[]) => args[0] === "search" || (args[0] === "api" && args.some((a) => /^\/?search\//.test(a)));
+
+/**
+ * `gh <args>` as `account`, via GH_TOKEN, without switching the active gh account.
+ * Rate-limited calls (403/429) are retried after `retry-after`, the primary limit's reset, or 60 s doubling,
+ * up to `maxWaitMs` in total per call; other errors fail at once. Search calls are spaced `searchIntervalMs` apart.
+ */
+export function makeGh(account = "", opts: GhOptions = {}): Gh {
+  let run = opts.run;
+  if (!run) {
+    const token = ghToken(account);
+    const env = token ? { ...process.env, GH_TOKEN: token } : process.env;
+    run = (args) => spawnSync("gh", args, { encoding: "utf8", env, maxBuffer: 256 * 1024 * 1024 });
+  }
+  const { sleep = sleepSync, now = Date.now, log = (line: string) => console.error(line), maxWaitMs = 300_000, searchIntervalMs = 2_100 } = opts;
+  let lastSearch = -Infinity;
   return (args) => {
-    const p = spawnSync("gh", args, { encoding: "utf8", env, maxBuffer: 256 * 1024 * 1024 });
-    if (p.error) throw new GhError(`gh not available: ${p.error.message}`);
-    if (p.status !== 0) throw new GhError(`gh ${args.slice(0, 3).join(" ")}… failed: ${p.stderr.trim().slice(0, 500)}`);
-    const text = p.stdout.trim();
-    if (!text) return [];
-    if (args[0] === "api" && args.includes("--paginate")) return JSON.parse(`[${text.replace(/\]\s*\[/g, "],[")}]`).flat();
-    return JSON.parse(text);
+    const paginate = args.includes("--paginate");
+    // headers (retry-after, rate limit reset) are only available from `gh api -i` on single requests
+    const withHeaders = args[0] === "api" && !paginate && !args.includes("-i") && !args.includes("--include");
+    const callArgs = withHeaders ? ["api", "-i", ...args.slice(1)] : args;
+    const search = isSearch(args);
+    let waited = 0;
+    let backoff = 60_000;
+    for (;;) {
+      if (search) {
+        const gap = lastSearch + searchIntervalMs - now();
+        if (gap > 0) sleep(gap);
+        lastSearch = now();
+      }
+      const p = run!(callArgs);
+      if (p.error) throw new GhError(`gh not available: ${p.error.message}`);
+      const { status, headers, body } = withHeaders ? splitHeaders(p.stdout) : { status: null, headers: {} as Record<string, string>, body: p.stdout };
+      if (p.status === 0) {
+        const text = body.trim();
+        if (!text) return [];
+        if (args[0] === "api" && paginate) return JSON.parse(`[${text.replace(/\]\s*\[/g, "],[")}]`).flat();
+        return JSON.parse(text);
+      }
+      const failure = `gh ${args.slice(0, 3).join(" ")}… failed: ${p.stderr.trim().slice(0, 500)}`;
+      const limited = status === 429 || ((status === null || status === 403) && RATE_LIMITED.test(`${p.stderr}\n${body}`));
+      if (!limited || waited >= maxWaitMs) throw new GhError(failure);
+      let wait: number;
+      if (headers["retry-after"] && Number.isFinite(Number(headers["retry-after"]))) wait = Number(headers["retry-after"]) * 1000;
+      else if (headers["x-ratelimit-remaining"] === "0" && headers["x-ratelimit-reset"]) wait = Number(headers["x-ratelimit-reset"]) * 1000 - now() + 1000;
+      else { wait = backoff; backoff *= 2; }
+      wait = Math.min(Math.max(wait, 1000), maxWaitMs - waited);
+      log(`GitHub rate limit, waiting ${Math.round(wait / 1000)} s…`);
+      sleep(wait);
+      waited += wait;
+    }
   };
 }
 
@@ -62,17 +135,46 @@ export function repoExcluded(repo: string, cfg: Pick<Config, "exclude_owners" | 
 
 export interface DiscoveredRepo { name: string; prs: number; commits: number; excluded: boolean; manual: boolean }
 
+/**
+ * Repos with a search hit, with hit counts: one search of 100 results, then the same search excluding the repos
+ * already seen (`-repo:a/b`), until nothing new turns up. Counts are exact when a round returned all of its
+ * results; otherwise (only if `exactCounts`) one `repo:` search per repo gets `total_count`, else they are lower bounds.
+ */
+function searchRepos(gh: Gh, kind: "issues" | "commits", query: string, repoOf: (item: any) => string, exactCounts: boolean): Map<string, number> {
+  const counts = new Map<string, number>();
+  const unsure: string[] = [];
+  for (;;) {
+    const q = [query, ...[...counts.keys()].map((r) => `-repo:${r}`)].join(" ");
+    const res = gh(["api", "-X", "GET", `search/${kind}`, "-f", `q=${q}`, "-f", "per_page=100"]);
+    const items: any[] = res.items ?? [];
+    const round = new Map<string, number>();
+    for (const item of items) {
+      const repo = repoOf(item);
+      if (repo && !counts.has(repo)) round.set(repo, (round.get(repo) ?? 0) + 1);
+    }
+    for (const [repo, n] of round) counts.set(repo, n);
+    const complete = Number(res.total_count ?? 0) <= items.length;
+    if (!complete) unsure.push(...round.keys());
+    if (complete || round.size === 0) break;
+  }
+  if (exactCounts) {
+    for (const repo of unsure) {
+      counts.set(repo, Number(gh(["api", "-X", "GET", `search/${kind}`, "-f", `q=${query} repo:${repo}`, "-f", "per_page=1"]).total_count ?? counts.get(repo)));
+    }
+  }
+  return counts;
+}
+
 /** Repos where the user merged PRs or authored commits since `since`, plus manual additions. */
-export function discover(gh: Gh, cfg: Config, since: Date): DiscoveredRepo[] {
+export function discover(gh: Gh, cfg: Config, since: Date, { exactCounts = true } = {}): DiscoveredRepo[] {
   const user = cfg.github_user;
   const repos = new Map<string, DiscoveredRepo>();
   const entry = (name: string) => repos.get(name) ?? repos.set(name, { name, prs: 0, commits: 0, excluded: false, manual: false }).get(name)!;
-  for (const pr of gh(["search", "prs", `--author=${user}`, "--merged", `--merged-at=>=${day(since)}`, "--limit", "1000", "--json", "repository"])) {
-    entry(pr.repository.nameWithOwner).prs++;
-  }
-  for (const c of gh(["search", "commits", `--author=${user}`, `--author-date=>=${day(since)}`, "--limit", "1000", "--json", "repository"])) {
-    entry(c.repository.fullName).commits++;
-  }
+  const prs = searchRepos(gh, "issues", `author:${user} type:pr is:merged merged:>=${day(since)}`,
+    (pr) => String(pr.repository_url ?? "").split("/repos/")[1] ?? "", exactCounts);
+  for (const [name, n] of prs) entry(name).prs = n;
+  const commits = searchRepos(gh, "commits", `author:${user} author-date:>=${day(since)}`, (c) => c.repository?.full_name ?? "", exactCounts);
+  for (const [name, n] of commits) entry(name).commits = n;
   for (const name of cfg.include_repos) entry(name).manual = true;
   for (const r of repos.values()) r.excluded = !r.manual && repoExcluded(r.name, cfg);
   return [...repos.values()].sort((a, b) => Number(a.excluded) - Number(b.excluded) || b.prs + b.commits - (a.prs + a.commits) || a.name.localeCompare(b.name));
@@ -173,7 +275,7 @@ export interface CollectResult { repos: number; prs: number; commits: number; sk
 
 export function collect(gh: Gh, db: DB, cfg: Config, since: Date, progress?: (repo: string, added: { prs: number; commits: number; skipped: number }) => void): CollectResult {
   if (!cfg.github_user) throw new GhError("no GitHub user configured: run the setup (devlog start) or `devlog init --github-user <login>`");
-  const repos = discover(gh, cfg, since).filter((r) => !r.excluded);
+  const repos = discover(gh, cfg, since, { exactCounts: false }).filter((r) => !r.excluded);
   const result: CollectResult = { repos: repos.length, prs: 0, commits: 0, skipped: 0, pending: 0, errors: [] };
   for (const r of repos) {
     try {

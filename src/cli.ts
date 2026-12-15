@@ -20,7 +20,7 @@ import { latestTag, pinToLatestRelease, versionInfo, type Channel } from "./rele
 import { HL_END, HL_START, search } from "./search.ts";
 import { NETWORK_SETTINGS, resolveNetwork, urlsFor, type Network, type NetworkSetting } from "./network.ts";
 import { selfInfo, TailscaleError } from "./tailscale.ts";
-import { ignoreTech, KINDS, listIgnored, listTechs, markReviewed, merge, TechError, unignoreTech, type TechSummary } from "./techs.ts";
+import { ignoreTech, KINDS, listIgnored, listTechs, lookup, markReviewed, merge, TechError, unignoreTech, type TechSummary } from "./techs.ts";
 import * as updates from "./updates.ts";
 
 const OK = 0, ERROR = 1, USAGE = 2, ATTENTION = 3;
@@ -96,6 +96,7 @@ Daily use
   tech list [--ignored] | review [NAME [--kind K]] | merge FROM INTO | delete NAME   (review also lists unused technologies)
   tech ignore NAME | unignore NAME   "not a technology": unlink it everywhere, delete it, and drop the name from
                                      every later \`devlog add\` / undo that
+  tech show NAME                     where a technology comes from: its tasks and learnings, with their PRs and commits
   report [--since 1d]                Markdown summary of what was recorded
 
 Other
@@ -402,13 +403,30 @@ const commands: Record<string, Command> = {
         out.emit({ ignored }, ignored.map((x) => `${x.name}${x.aliases.length ? `  (also ${x.aliases.join(", ")})` : ""}  ignored ${x.ignored_at.slice(0, 10)}`).join("\n") || "no ignored names");
         return OK;
       }
+      if (action === "show") {
+        if (!names.length) throw new UsageError("tech show needs a NAME");
+        const name = names.join(" ");
+        const found = lookup(db, name);
+        if (!found) return out.error(`unknown technology: ${name}`);
+        const r = queries.techOrigins(db, found.id)!;
+        const date = (d: string | null) => (d ?? "").slice(0, 10);
+        const sources = (list: any[]) => list.map((s) => `\n      ${s.label}  ${s.url}`).join("");
+        const lines = [`${r.name}  (${r.kind}${r.is_new ? ", new" : ""})`];
+        lines.push("", `Tasks (${r.tasks.length}):`, ...r.tasks.map((t: any) =>
+          `  [task ${t.id}] ${t.title}  (${t.repo}${t.ticket ? " " + t.ticket : ""}, ${date(t.date)})${sources(t.sources)}`));
+        lines.push("", `Learnings (${r.learnings.length}):`, ...r.learnings.map((l: any) =>
+          `  [learning ${l.id}] ${l.title}${l.task_id ? `  (task ${l.task_id}${l.ticket ? " " + l.ticket : ""})` : ""}${sources(l.sources)}`));
+        if (!r.tasks.length && !r.learnings.length) lines.push("", "Unused: no task or learning is tagged with it.");
+        out.emit(r, lines.join("\n"));
+        return OK;
+      }
       if (action === "review" && names.length) {
         if (o.kind && !KINDS.includes(o.kind as any)) throw new UsageError(`--kind must be one of ${KINDS.join(", ")}`);
         const r = transaction(db, () => markReviewed(db, names.join(" "), o.kind));
         out.emit(r, `kept ${r.reviewed}`);
         return OK;
       }
-      if (action !== "list" && action !== "review") throw new UsageError("tech list [--ignored] | review [NAME] | merge FROM INTO | delete NAME | ignore NAME | unignore NAME");
+      if (action !== "list" && action !== "review") throw new UsageError("tech list [--ignored] | show NAME | review [NAME] | merge FROM INTO | delete NAME | ignore NAME | unignore NAME");
     } catch (e) {
       if (e instanceof TechError || e instanceof EditError) return out.error(e.message);
       throw e;

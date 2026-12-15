@@ -166,6 +166,18 @@ but it is the only way to copy on http and serving https is out of scope for now
 is selected and a visible status line says "press Ctrl+C (⌘C on a Mac)"; that line is also the live
 region, so the result is never silent.
 
+## Entries go through temporary files, and tests clean up
+
+The devlog-record skill writes each entry to a temporary file (`/tmp/devlog-entry-<ticket>.json`) and runs
+`devlog add FILE`, instead of piping a heredoc into `devlog add -`: agent permission systems often block
+heredocs and pipes, and a file is easy to fix and re-run after a validation error. Those files hold the
+owner's work (ticket text, code details), so the skill deletes each one once it is recorded and checks
+that none is left at the end.
+
+Tests write only under temporary folders made by `tempDir()` (`tests/helpers.ts`) or removed with
+`t.after`, and CI fails when a run leaves a new `devlog-*` folder in the temp dir, because hundreds of
+leftover clones and databases piled up on developer machines.
+
 ## Installed from a git clone, running the latest release
 
 devlog runs from its clone through the `./devlog` launcher; `devlog link` puts it on PATH. Configuration

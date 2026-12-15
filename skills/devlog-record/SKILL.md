@@ -28,11 +28,14 @@ writer**: never edit the SQLite file, never write SQL.
    Skim large diffs: you need what changed and why, not every line.
 4. Before writing, check what exists: `devlog search "<ticket or key words>" --json`. If the task is
    already recorded, add to it (same `repo` + `ticket`): entries upsert, they never duplicate.
-5. Write the entry JSON (schema: `devlog schema`) and pipe it: `devlog add - --json <<'EOF' … EOF`.
-   An array of entries is accepted. Fix any validation error it reports and retry.
+5. Write the entry JSON (schema: `devlog schema`) to a **temporary file** with your file-writing tool, e.g.
+   `/tmp/devlog-entry-NW-482.json` (`$TMPDIR` if set), and run `devlog add /tmp/devlog-entry-NW-482.json --json`.
+   Use a file, not a heredoc or a pipe: agent permissions often block `<<'EOF'` and `|`. An array of entries
+   is accepted. Fix any validation error it reports in the file and run `devlog add` again.
 6. Sources not worth an entry (version bumps, lockfile-only, reverts of nothing, merges of
    develop into main with no own change): `devlog queue --skip <id> [<id>…] --note "dependency bump"`.
-7. Repeat until `counts.pending` is 0. Report progress every batch (done/pending) if the human is watching.
+7. Repeat until `counts.pending` is 0. Delete each entry file once `devlog add` accepted it, and at the
+   end make sure none is left (`rm -f /tmp/devlog-entry-*.json`): they hold the owner's work data. Report progress every batch (done/pending) if the human is watching.
 8. Finish with `devlog tech review --json`: mention new technologies so the owner can keep or merge them,
    and unused ones (`unused`: no task, no learning) they may want to delete.
 

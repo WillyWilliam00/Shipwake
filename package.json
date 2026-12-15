@@ -32,7 +32,8 @@
     "knip": "knip",
     "jscpd": "jscpd",
     "check": "npm run format:check && npm run lint && npm run typecheck && npm run knip && npm run jscpd && npm test",
-    "hooks:install": "lefthook install"
+    "hooks:install": "lefthook install",
+    "skills:list": "intent list"
   },
   "devDependencies": {
     "@commitlint/cli": "^21.3.0",
@@ -40,6 +41,7 @@
     "@eslint/js": "^10.0.1",
     "@tanstack/eslint-plugin-query": "^5.108.7",
     "@tanstack/eslint-plugin-router": "^1.163.0",
+    "@tanstack/intent": "^0.5.7",
     "@types/node": "^22.20.8",
     "eslint": "^10.17.0",
     "eslint-plugin-react-hooks": "^7.1.1",
@@ -54,5 +56,12 @@
   },
   "allowScripts": {
     "lefthook": true
+  },
+  "intent": {
+    "skills": [
+      "@tanstack/*",
+      "drizzle-kit",
+      "tsdown"
+    ]
   }
 }

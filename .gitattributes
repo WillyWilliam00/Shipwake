@@ -1,0 +1,5 @@
+# Development skills for the agents that build devlog stay out of source archives (GitHub release tarballs).
+# They are never product skills: `devlog skills install` installs only skills/devlog-*.
+/.agents export-ignore
+/.claude export-ignore
+/skills-lock.json export-ignore

@@ -2,7 +2,7 @@ import { healthSchema } from "@devlog/shared";
 import { queryOptions, useQuery } from "@tanstack/react-query";
 import { api } from "@/lib/api";
 
-export const healthQuery = queryOptions({
+const healthQuery = queryOptions({
   queryKey: ["health"],
   queryFn: async () => {
     const res = await api.health.$get();

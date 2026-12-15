@@ -1,0 +1,22 @@
+# Old code and its docs: unchanged until phase 4 removes or rewrites them.
+/src/
+/web/
+/tests/
+/docs/
+/schema/
+/seed/
+/examples/
+/skills/
+/README.md
+/CONTRIBUTING.md
+/CHANGELOG.md
+/.release-please-manifest.json
+# Installed dev skills and generated files.
+/.agents/
+/.claude/
+/skills-lock.json
+frontend/src/routeTree.gen.ts
+frontend/src/components/ui/
+package-lock.json
+dist/
+coverage/

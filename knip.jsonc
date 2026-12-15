@@ -1,0 +1,26 @@
+{
+  "$schema": "https://unpkg.com/knip@6/schema.json",
+  // Only the new workspaces: the old src/, web/ and tests/ are not part of any workspace project below.
+  "workspaces": {
+    ".": {
+      "entry": ["scripts/*.ts"],
+      "project": ["scripts/**/*.ts"],
+    },
+    "shared": {
+      "project": ["src/**/*.ts"],
+    },
+    "backend": {
+      "project": ["src/**/*.ts"],
+      // Installed in phase 0 for later phases: request validation (phase 1) and the server bundle (phase 3).
+      "ignoreDependencies": ["@hono/zod-validator", "tsdown"],
+    },
+    "frontend": {
+      // shadcn components (src/components/ui) are entries: they are added before pages use them.
+      // src/lib/utils.ts is the `utils` alias shadcn's CLI expects (components.json).
+      "entry": ["src/main.tsx", "src/routes/**/*.tsx", "src/components/ui/*.tsx", "src/lib/utils.ts"],
+      "project": ["src/**/*.{ts,tsx,css}"],
+      // Installed in phase 0 for the pages of phase 2.
+      "ignoreDependencies": ["@tanstack/react-form", "@tanstack/react-table"],
+    },
+  },
+}

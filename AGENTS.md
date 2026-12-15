@@ -22,14 +22,14 @@ bundled skills; the `devlog` CLI is the only thing that writes to the database.
 
 ## Where things are
 
-| You want to | Read |
-|---|---|
-| Set devlog up for the owner ("clone it and set it up") | [docs/agents/setup.md](docs/agents/setup.md) |
-| Run the daily update (collect, record, report) | [docs/agents/daily-update.md](docs/agents/daily-update.md) |
-| Record queued PRs/commits | [skills/devlog-record/SKILL.md](skills/devlog-record/SKILL.md) |
-| Search past work | [skills/devlog-recall/SKILL.md](skills/devlog-recall/SKILL.md) |
-| Understand why it is built this way | [docs/agents/decisions.md](docs/agents/decisions.md) |
-| Change devlog itself | [CONTRIBUTING.md](CONTRIBUTING.md) |
+| You want to                                            | Read                                                           |
+| ------------------------------------------------------ | -------------------------------------------------------------- |
+| Set devlog up for the owner ("clone it and set it up") | [docs/agents/setup.md](docs/agents/setup.md)                   |
+| Run the daily update (collect, record, report)         | [docs/agents/daily-update.md](docs/agents/daily-update.md)     |
+| Record queued PRs/commits                              | [skills/devlog-record/SKILL.md](skills/devlog-record/SKILL.md) |
+| Search past work                                       | [skills/devlog-recall/SKILL.md](skills/devlog-recall/SKILL.md) |
+| Understand why it is built this way                    | [docs/agents/decisions.md](docs/agents/decisions.md)           |
+| Change devlog itself                                   | [CONTRIBUTING.md](CONTRIBUTING.md)                             |
 
 ## Working on this repository
 

@@ -17,7 +17,8 @@ import * as queries from "./queries.ts";
 import { report, toMarkdown } from "./report.ts";
 import { latestTag, pinToLatestRelease, versionInfo, type Channel } from "./release.ts";
 import { HL_END, HL_START, search } from "./search.ts";
-import { ipv4, selfInfo, TailscaleError } from "./tailscale.ts";
+import { NETWORK_SETTINGS, resolveNetwork, urlsFor, type Network, type NetworkSetting } from "./network.ts";
+import { selfInfo, TailscaleError } from "./tailscale.ts";
 import { KINDS, listTechs, markReviewed, merge, TechError, type TechSummary } from "./techs.ts";
 import * as updates from "./updates.ts";
 
@@ -28,7 +29,7 @@ const OPTIONS = {
   port: { type: "string" }, owner: { type: "string" }, since: { type: "string" }, limit: { type: "string" }, skip: { type: "string", multiple: true },
   note: { type: "string" }, kind: { type: "string" }, check: { type: "boolean" }, months: { type: "string" }, all: { type: "boolean" },
   "github-user": { type: "string" }, exclude: { type: "string", multiple: true }, include: { type: "string", multiple: true },
-  branches: { type: "string" }, others: { type: "string" }, dev: { type: "boolean" },
+  branches: { type: "string" }, others: { type: "string" }, dev: { type: "boolean" }, local: { type: "boolean" }, network: { type: "string" },
   title: { type: "string" }, summary: { type: "string" }, problem: { type: "string" }, solution: { type: "string" }, body: { type: "string" },
   keywords: { type: "string", multiple: true }, "add-keyword": { type: "string", multiple: true }, "remove-keyword": { type: "string", multiple: true },
   tech: { type: "string", multiple: true }, "add-tech": { type: "string", multiple: true }, "remove-tech": { type: "string", multiple: true },
@@ -55,16 +56,19 @@ const HELP = `devlog ${VERSION}: a searchable log of your engineering work, buil
 Usage: devlog <command> [options]      (every command accepts --json)
 
 Setup
-  start [--port N] [--owner LOGIN] [--dev]
+  start [--port N] [--owner LOGIN] [--dev] [--local]
                                      create config and DB if missing, run the web server in the foreground (Ctrl+C stops it);
-                                     the first start of a fresh clone switches it to the latest release unless --dev
+                                     the first start of a fresh clone switches it to the latest release unless --dev.
+                                     With Tailscale running it is reachable from your devices; without it (or with --local)
+                                     only from this machine, at http://localhost:PORT
   init --github-user LOGIN [--exclude OWNER|PATTERN]... [--include OWNER/NAME]... [--branches a,b] [--port N] [--others read|none]
+       [--network auto|local|tailscale]
                                      configure without the web wizard
   doctor                             check requirements and setup; says how to fix each problem and who must do it
   link                               put \`devlog\` on PATH (~/.local/bin/devlog -> this clone)
   skills install                     install the devlog skills for Claude Code and Codex
   update [--check]                   upgrade the clone to the latest release tag
-  serve [--port N]                   run the web server only (no config/DB creation, no setup URL)
+  serve [--port N] [--local]         run the web server only (no config/DB creation, no setup URL)
 
 Daily use
   collect [--since 1d|2w|6m|DATE]    queue new merged PRs and central-branch commits (default: since last collect);
@@ -154,24 +158,38 @@ const commands: Record<string, Command> = {
     open(o).close(); // creates and migrates (backing up an existing DB first)
     const cfg = loadConfig(cfgFile);
     const port = intOpt(o.port, "port") ?? cfg.port;
-    try { ipv4(); } catch (e) {
-      return out.error(`${(e as Error).message}. devlog is only reachable over Tailscale: install it (https://tailscale.com/download), run \`sudo tailscale up\`, then try again.`);
+    let net: Network;
+    try {
+      net = resolveNetwork(cfg.network, { local: o.local });
+    } catch (e) {
+      return out.error(`${(e as Error).message}. The config says network = "tailscale": start Tailscale (\`sudo tailscale up\`), ` +
+        'or set network = "auto" (or run with --local) to use devlog from this machine only.');
     }
     const page = cfg.setup_done || o.demo ? "" : "setup";
     if (await portBusy(port)) {
-      const info = selfInfo();
-      const url = `http://${info.dns_name || info.ip}:${port}/${page}`;
-      out.emit({ running: true, urls: [url], created }, `devlog is already running (in another terminal?): ${url}`);
+      const urls = urlsFor(net, port).map((u) => u + page);
+      out.emit({ running: true, urls, network: net.mode, created }, `devlog is already running (in another terminal?): ${urls[0]}`);
       return OK;
     }
-    if (!cfg.owner_login && !o.demo) {
+    if (net.mode === "tailscale" && !cfg.owner_login && net.self.login && !o.demo) {
+      // set up without Tailscale, started with it now: this machine's login is the owner's
+      cfg.owner_login = net.self.login;
+      saveConfig({ ...loadConfig(cfgFile), owner_login: cfg.owner_login }, cfgFile);
+    }
+    if (net.mode === "tailscale" && !cfg.owner_login && !o.demo) {
       console.error("warning: no owner Tailscale login detected (tagged device?). Only this machine has owner access; set owner_login in the config or use --owner.");
     }
-    const running = await serve(o, port);
+    const running = await serve(o, port, net);
     const lines = [`devlog ${describeVersion(cfg.channel)} is running. Open:`, ...running.urls.map((u) => `  ${u}${page}`)];
+    if (net.mode === "local") {
+      lines.push(net.reason === "no-tailscale"
+        ? `Local only: Tailscale is not running (${net.detail}), so devlog listens on this machine only. ` +
+          "Install and start Tailscale (https://tailscale.com/download) and restart devlog to open it from your other devices."
+        : "Local only: devlog listens on this machine only.");
+    }
     if (created.length) lines.push(`created: ${created.join(", ")}`);
     lines.push("Press Ctrl+C to stop. devlog is reachable only while this keeps running.");
-    out.emit({ running: true, urls: running.urls.map((u) => u + page), created }, lines.join("\n"));
+    out.emit({ running: true, urls: running.urls.map((u) => u + page), network: net.mode, created }, lines.join("\n"));
     return untilStopped(running, out);
   },
 
@@ -180,12 +198,12 @@ const commands: Record<string, Command> = {
     const port = intOpt(o.port, "port") ?? cfg.port;
     let running;
     try {
-      running = await serve(o, port);
+      running = await serve(o, port, resolveNetwork(cfg.network, { local: o.local }));
     } catch (e) {
-      if (e instanceof TailscaleError) return out.error(`${e.message}. devlog only listens on Tailscale; run \`sudo tailscale up\`.`);
+      if (e instanceof TailscaleError) return out.error(`${e.message}. The config says network = "tailscale"; run \`sudo tailscale up\`, or use --local.`);
       return out.error(`cannot listen on port ${port}: ${(e as Error).message}`);
     }
-    out.emit({ urls: running.urls }, `devlog ${VERSION} listening on ${running.urls.join(", ")} (Ctrl+C stops it)`);
+    out.emit({ urls: running.urls, network: running.network.mode }, `devlog ${VERSION} listening on ${running.urls.join(", ")}${running.network.mode === "local" ? " (local only)" : ""} (Ctrl+C stops it)`);
     return untilStopped(running, out);
   },
 
@@ -206,6 +224,10 @@ const commands: Record<string, Command> = {
     if (o.others) {
       if (o.others !== "read" && o.others !== "none") throw new UsageError("--others must be read or none");
       cfg.others = o.others;
+    }
+    if (o.network) {
+      if (!NETWORK_SETTINGS.includes(o.network as NetworkSetting)) throw new UsageError(`--network must be one of ${NETWORK_SETTINGS.join(", ")}`);
+      cfg.network = o.network as NetworkSetting;
     }
     if (o.owner) cfg.owner_login = o.owner;
     if (!cfg.owner_login) try { cfg.owner_login = selfInfo().login; } catch { /* no tailscale yet */ }
@@ -594,9 +616,9 @@ function untilStopped(running: { stop: () => Promise<void> }, out: Out): Promise
   });
 }
 
-async function serve(o: Opts, port: number) {
+async function serve(o: Opts, port: number, network: Network) {
   const { serve: start } = await import("./server.ts");
-  return start({ dbFile: dbFile(o), port, demo: !!o.demo });
+  return start({ dbFile: dbFile(o), port, demo: !!o.demo, network });
 }
 
 export async function main(argv = process.argv.slice(2)): Promise<number> {

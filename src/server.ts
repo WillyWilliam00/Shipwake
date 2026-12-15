@@ -1,6 +1,7 @@
-// Web server: JSON API + static UI, bound to 127.0.0.1 and the Tailscale IPv4 only (never 0.0.0.0).
-// No tokens: callers are identified with `tailscale whois`. Loopback and the owner's devices are the
-// owner; other tailnet users are readers or refused (config `others`). Writes reuse the CLI's code.
+// Web server: JSON API + static UI, bound to 127.0.0.1 and the Tailscale IPv4 only (never 0.0.0.0), or to
+// 127.0.0.1 alone in local mode. No tokens: callers are identified with `tailscale whois`. Loopback and the
+// owner's devices are the owner; other tailnet users are readers or refused (config `others`). In local mode
+// only loopback can connect, and it is the owner. Writes reuse the CLI's code.
 import { spawn } from "node:child_process";
 import { readFile } from "node:fs/promises";
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from "node:http";
@@ -15,7 +16,8 @@ import { requirements } from "./doctor.ts";
 import { ROOT, VERSION, WEB_DIR } from "./paths.ts";
 import * as queries from "./queries.ts";
 import { search } from "./search.ts";
-import { cachedWhois, decide, ipv4, selfInfo, type Who } from "./tailscale.ts";
+import { resolveNetwork, urlsFor, type Network } from "./network.ts";
+import { cachedWhois, decide, isLoopback, type Who } from "./tailscale.ts";
 import { KINDS, listTechs, lookup, markReviewed, merge, TechError } from "./techs.ts";
 import { cachedCheck } from "./updates.ts";
 import { versionInfo, type VersionInfo } from "./release.ts";
@@ -57,7 +59,10 @@ function runCli(args: string[], onLine?: (line: string) => void): Promise<string
   });
 }
 
-export interface AppOptions { dbFile: string; cfgFile?: string; demo?: boolean; hosts?: Set<string>; whois?: (ip: string) => Who; urls?: string[] }
+export interface AppOptions {
+  dbFile: string; cfgFile?: string; demo?: boolean; hosts?: Set<string>; whois?: (ip: string) => Who; urls?: string[];
+  network?: Network["mode"]; // local: only loopback, always the owner, no whois
+}
 
 export class App {
   db: DB;
@@ -93,6 +98,8 @@ export class App {
   }
 
   role(ip: string): [Role, Partial<Who>] {
+    // local mode listens on 127.0.0.1 only; refuse anything else anyway rather than ask tailscale about it
+    if (this.opts.network === "local") return isLoopback(ip) ? ["owner", { login: "", name: "local", node: "localhost" }] : ["none", {}];
     const cfg = this.config();
     const [role, who] = decide(ip, { ownerLogin: cfg.owner_login, others: cfg.others, whois: this.whois });
     // demo mode touches nothing but the demo DB, so every identified tailnet user may try every screen
@@ -136,13 +143,14 @@ const DEMO_SETUP = {
     { id: "node", ok: true, detail: "Node.js 24.11.0", fix: null, needs: null, required: true },
     { id: "gh", ok: true, detail: "/usr/bin/gh", fix: null, needs: null, required: true },
     { id: "gh_login", ok: true, detail: "alex-rivera, alex-at-northwind", fix: null, needs: null, required: true },
-    { id: "tailscale", ok: true, detail: "Tailscale IP 100.101.102.103", fix: null, needs: null, required: true },
+    { id: "tailscale", ok: true, detail: "Tailscale IP 100.101.102.103: reachable from your other devices", fix: null, needs: null, required: false },
     { id: "agent", ok: false, detail: "neither Claude Code nor Codex found", fix: "install Claude Code (https://claude.com/claude-code) or Codex (https://developers.openai.com/codex)", needs: "human", required: true },
   ],
   accounts: [{ login: "alex-rivera", active: false, state: "success" }, { login: "alex-at-northwind", active: true, state: "success" }],
   skills: { claude: { "devlog-record": true, "devlog-recall": true }, codex: { "devlog-record": false, "devlog-recall": false } },
   link: { path: "~/.local/bin/devlog", linked: true, on_path: true, target: "~/devlog/devlog" },
   urls: ["http://devbox.tailnet-example.ts.net:8790/", "http://100.101.102.103:8790/"],
+  network: "tailscale",
 };
 
 const DEMO_REPOS: DiscoveredRepo[] = [
@@ -173,7 +181,7 @@ function applyConfig(cfg: Config, body: Record<string, unknown>): Config {
 const api: Record<string, Handler> = {
   "GET /api/me": ({ app, role, who }) => {
     const cfg = app.config();
-    return { role, who, version: VERSION, version_label: app.version.label, channel: app.version.channel, demo: !!app.opts.demo, setup_done: cfg.setup_done, github_user: cfg.github_user, stats: queries.stats(app.db) };
+    return { role, who, network: app.opts.network ?? "tailscale", version: VERSION, version_label: app.version.label, channel: app.version.channel, demo: !!app.opts.demo, setup_done: cfg.setup_done, github_user: cfg.github_user, stats: queries.stats(app.db) };
   },
   "GET /api/home": ({ app, query }) => ({
     ...queries.recent(app.db, { weeks: Number(query.get("weeks") || 6), before: query.get("before") || undefined }),
@@ -199,11 +207,12 @@ const api: Record<string, Handler> = {
   "POST /api/tech/review": ({ app, body }) => transaction(app.db, () => markReviewed(app.db, String(body.name ?? ""), body.kind)),
   "GET /api/setup": ({ app }) => {
     const base = app.opts.demo ? DEMO_SETUP : {
-      requirements: requirements(),
+      requirements: requirements(app.config().network),
       accounts: ghAccounts(),
       skills: skillsInstalled(),
       link: linkStatus(),
       urls: app.opts.urls ?? [],
+      network: app.opts.network ?? "tailscale",
     };
     return { ...base, config: app.config(), queue: queueCounts(app.db), job: app.job };
   },
@@ -357,17 +366,19 @@ export function handler(app: App) {
   };
 }
 
-/** Start listening on 127.0.0.1 and the Tailscale IPv4. Throws TailscaleError without Tailscale. */
-export interface Running { urls: string[]; servers: Server[]; stop: () => Promise<void> }
+export interface Running { urls: string[]; network: Network; servers: Server[]; stop: () => Promise<void> }
 
-export async function serve(opts: { dbFile: string; cfgFile?: string; port: number; demo?: boolean }): Promise<Running> {
-  const ip = ipv4();
-  const info = selfInfo();
-  const hosts = new Set(["127.0.0.1", "localhost", ip, info.host.toLowerCase(), info.dns_name.toLowerCase(), info.dns_name.split(".")[0].toLowerCase()].filter(Boolean));
-  const urls = [info.dns_name, ip].filter(Boolean).map((h) => `http://${h}:${opts.port}/`);
-  const app = new App({ ...opts, hosts, urls });
-  const { servers, stop } = await listen(app, ["127.0.0.1", ip], opts.port);
-  return { urls, servers, stop };
+/**
+ * Start listening: on 127.0.0.1 and the Tailscale IPv4, or on 127.0.0.1 only in local mode (see network.ts).
+ * Throws TailscaleError only when the config requires Tailscale (network = "tailscale") and it is not running.
+ */
+export async function serve(opts: { dbFile: string; cfgFile?: string; port: number; demo?: boolean; network?: Network }): Promise<Running> {
+  const net = opts.network ?? resolveNetwork(loadConfig(opts.cfgFile ?? configPath()).network);
+  const urls = urlsFor(net, opts.port);
+  const { network: _, port: __, ...appOpts } = opts;
+  const app = new App({ ...appOpts, hosts: new Set(net.hosts), urls, network: net.mode });
+  const { servers, stop } = await listen(app, net.addresses, opts.port);
+  return { urls, network: net, servers, stop };
 }
 
 /** Listen on each address; `stop` closes every connection, then the database (checkpointing the WAL). */

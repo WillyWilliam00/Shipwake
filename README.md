@@ -6,7 +6,7 @@ A searchable log of your engineering work, built from GitHub. devlog reads your 
 the commits you pushed to central branches, and an AI agent (Claude Code or Codex) turns them into
 **tasks** (what you did, per ticket), **technologies** (what you did it with) and **learnings** (what you
 would want to know next time). Everything lands in a local SQLite database with full-text search, and a
-small web UI makes it browsable from your laptop and phone, over Tailscale only.
+small web UI makes it browsable on this machine, or from your laptop and phone over Tailscale.
 
 ![Recent work, grouped by week and repository](docs/images/dashboard-light.png)
 
@@ -44,7 +44,8 @@ On the phone:
 
 - **Node.js 22.16 or newer** (devlog uses the built-in `node:sqlite` with FTS5; no other runtime dependencies)
 - **[GitHub CLI](https://cli.github.com/)** (`gh`), logged in to the account whose work you want logged
-- **[Tailscale](https://tailscale.com/download)**, up on the machine and on the devices you browse from
+- **[Tailscale](https://tailscale.com/download)** (optional), up on the machine and on the devices you browse
+  from, to open devlog from your other devices. Without it devlog works on this machine only (see [Access](#access))
 - **[Claude Code](https://claude.com/claude-code)** or **[Codex](https://developers.openai.com/codex)** to do the extraction
 - git, Linux or macOS
 
@@ -62,7 +63,8 @@ you have edited files in the clone, and if no release exists yet it stays on `ma
 this is an unreleased version. After that the version only changes when you run `devlog update`.
 
 `./devlog start` creates the config and the database, runs the server in the foreground and prints the
-setup page URL (`http://<machine>.<tailnet>.ts.net:8790/setup`). The wizard checks the requirements, lets
+setup page URL: `http://<machine>.<tailnet>.ts.net:8790/setup` with Tailscale, `http://localhost:8790/setup`
+without it. The wizard checks the requirements, lets
 you pick the GitHub account, the repositories and the central branches, installs the agent skills, puts
 `devlog` on your PATH, and queues your history. Then paste the sentence it shows into Claude Code or Codex.
 
@@ -97,7 +99,7 @@ The web UI shows a small notice to the owner when a new version is out (checked 
                                       ▼
             SQLite: tasks · learnings · technologies + aliases · FTS5 index
                      │                         │
-         devlog search / report        web UI on 127.0.0.1 + Tailscale IP
+         devlog search / report        web UI on 127.0.0.1 (+ Tailscale IP)
          (CLI, devlog-recall skill)    (owner: everything, tailnet: read-only)
 ```
 
@@ -115,14 +117,25 @@ The web UI shows a small notice to the owner when a new version is out (checked 
 - **Daily.** Schedule [the daily update](docs/agents/daily-update.md) (collect, record, `devlog report`,
   send the summary) with your agent platform's scheduler or cron.
 
-Access control has no passwords: the server listens only on localhost and your Tailscale address and asks
-`tailscale whois` who is calling. Your devices can do everything; other people on your tailnet can read
-(or nothing, if you prefer).
+## Access
+
+devlog has no passwords and never listens on all interfaces (`0.0.0.0`). It runs in one of two modes, which
+`./devlog start` and `devlog doctor` report:
+
+- **Tailscale** (Tailscale is running): the server listens on localhost and your Tailscale address and asks
+  `tailscale whois` who is calling. Your devices can do everything; other people on your tailnet can read
+  (or nothing, if you prefer: `others = "none"`). Open it at `http://<machine>.<tailnet>.ts.net:8790/`.
+- **Local only** (Tailscale is not running, `./devlog start --local`, or `network = "local"` in the config):
+  the server listens on `127.0.0.1` only. Open `http://localhost:8790/` on this machine; you are the owner and
+  nobody else can reach it. Start Tailscale and restart devlog to open it from your other devices.
+
+`network = "auto"` (the default) picks Tailscale when it is running. `network = "tailscale"` makes
+`./devlog start` refuse to run without it, if you would rather notice than fall back to local only.
 
 ## Commands
 
 ```text
-devlog start | serve | init | doctor | link | skills install | update [--check]
+devlog start [--local] | serve | init | doctor | link | skills install | update [--check]
 devlog collect [--since 6m] | repos [review|approve|exclude] | queue [--skip ID…] | add FILE|- | schema
 devlog search QUERY | show ID | task edit|split | learning edit|delete | tech list|review|merge|delete
 devlog report [--since 1d]

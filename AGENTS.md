@@ -1,7 +1,7 @@
 # devlog: instructions for agents
 
 devlog turns a developer's merged PRs and commits into a searchable log of tasks, technologies and
-learnings (SQLite + FTS5), with a web UI reachable only over Tailscale. It runs from this git clone
+learnings (SQLite + FTS5), with a web UI on the owner's machine (and, with Tailscale, on their other devices). It runs from this git clone
 with Node.js (TypeScript, no build step). You (Claude Code, Codex, …) do the extraction with the
 bundled skills; the `devlog` CLI is the only thing that writes to the database.
 

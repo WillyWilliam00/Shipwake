@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
-import { execFileSync, spawnSync } from "node:child_process";
+import { execFileSync, spawn, spawnSync } from "node:child_process";
 import { mkdirSync, mkdtempSync, readFileSync, symlinkSync, writeFileSync } from "node:fs";
+import { createServer, type AddressInfo } from "node:net";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
@@ -81,8 +82,18 @@ test("version info says whether this is a release, a dev checkout or unreleased"
   assert.equal(versionInfo("release", notGit, "1.0.0").label, "1.0.0 (unreleased)");
 });
 
-/** Clone this repository (committed HEAD), tag it, and run the real launcher without Tailscale on PATH. */
-function startInClone(args: string[], tag: string | null) {
+/** A port nothing listens on, so a started server never meets a real devlog on 8790. */
+function freePort(): Promise<number> {
+  return new Promise((ok) => {
+    const s = createServer().listen(0, "127.0.0.1", () => { const p = (s.address() as AddressInfo).port; s.close(() => ok(p)); });
+  });
+}
+
+/**
+ * Clone this repository (committed HEAD), tag it, and run the real launcher without Tailscale on PATH.
+ * Without Tailscale `start` serves in local-only mode: once it says it is running, it is stopped with SIGTERM.
+ */
+async function startInClone(args: string[], tag: string | null) {
   const clone = mkdtempSync(join(tmpdir(), "devlog-clone-"));
   execFileSync("git", ["clone", "-q", ROOT, clone]);
   git(clone, "checkout", "-q", "-B", "main");
@@ -103,30 +114,44 @@ function startInClone(args: string[], tag: string | null) {
   const home = join(clone, ".home");
   mkdirSync(home);
   const env = { PATH: bin, HOME: home, DEVLOG_CONFIG: join(home, "config.toml"), XDG_DATA_HOME: join(home, "data"), XDG_CONFIG_HOME: join(home, "cfg") };
-  const run = spawnSync(join(clone, "devlog"), args, { cwd: clone, env, encoding: "utf8", timeout: 60_000 });
+  const port = await freePort();
+  const run = await new Promise<{ status: number | null; stdout: string; stderr: string }>((done) => {
+    const child = spawn(join(clone, "devlog"), [...args, "--port", String(port)], { cwd: clone, env });
+    let stdout = "";
+    let stderr = "";
+    const timer = setTimeout(() => child.kill("SIGKILL"), 60_000);
+    child.stdout.on("data", (d) => {
+      stdout += d;
+      if (/Press Ctrl\+C to stop/.test(stdout)) child.kill("SIGTERM");
+    });
+    child.stderr.on("data", (d) => (stderr += d));
+    child.on("close", (status) => { clearTimeout(timer); done({ status, stdout, stderr }); });
+  });
   const config = (() => { try { return readFileSync(env.DEVLOG_CONFIG, "utf8"); } catch { return ""; } })();
-  return { clone, run, config, branch: currentBranch(clone), tag: exactTag(clone) };
+  return { clone, run, config, port, branch: currentBranch(clone), tag: exactTag(clone), dirs: [clone, origin, bin] };
 }
 
-test("./devlog start on a fresh clone switches to the latest release before setting up", () => {
-  const r = startInClone(["start"], "v0.0.1");
+test("./devlog start on a fresh clone switches to the latest release before setting up", async () => {
+  const r = await startInClone(["start"], "v0.0.1");
   assert.match(r.run.stderr, /switched this clone to the latest release, v0\.0\.1/);
   assert.equal(r.branch, null);
   assert.equal(r.tag, "v0.0.1");
   assert.match(r.config, /channel = "release"/);
-  // no Tailscale in this sandbox: the relaunched release stops there, with config already created
-  assert.match(r.run.stderr, /Tailscale/);
+  // v0.0.1 is this very code: no Tailscale in this sandbox, so it runs local only and stops cleanly on SIGTERM
+  assert.match(r.run.stdout, new RegExp(`http://localhost:${r.port}/setup`));
+  assert.match(r.run.stdout, /Local only: Tailscale is not running/);
+  assert.equal(r.run.status, 0, r.run.stderr);
 });
 
-test("./devlog start --dev never moves the clone", () => {
-  const r = startInClone(["start", "--dev"], "v0.0.1");
+test("./devlog start --dev never moves the clone", async () => {
+  const r = await startInClone(["start", "--dev"], "v0.0.1");
   assert.equal(r.branch, "main");
   assert.match(r.config, /channel = "dev"/);
   assert.doesNotMatch(r.run.stderr, /switched/);
 });
 
-test("./devlog start without any release warns and stays on main", () => {
-  const r = startInClone(["start"], null);
+test("./devlog start without any release warns and stays on main", async () => {
+  const r = await startInClone(["start"], null);
   assert.equal(r.branch, "main");
   assert.match(r.run.stderr, /unreleased development version/);
   assert.match(r.config, /channel = "release"/);

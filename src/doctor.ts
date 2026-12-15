@@ -3,13 +3,14 @@
 import { existsSync } from "node:fs";
 import { agentClis, linkStatus, skillsInstalled, which } from "./agents.ts";
 import { ghAccounts } from "./collect.ts";
-import { configPath, dbPath, loadConfig } from "./config.ts";
+import { configPath, dbPath, DEFAULT_PORT, loadConfig } from "./config.ts";
 import { connect, schemaVersion } from "./db.ts";
 import { splitCandidates } from "./edit.ts";
 import { awaitingApproval } from "./repos.ts";
 import { compareVersions } from "./updates.ts";
 import { latestTag, versionInfo, type VersionInfo } from "./release.ts";
-import { ipv4, tailscaleCli, TailscaleError } from "./tailscale.ts";
+import { describeNetwork, resolveNetwork, type NetworkSetting } from "./network.ts";
+import { ipv4, tailscaleCli } from "./tailscale.ts";
 
 export const MIN_NODE = "22.16.0";
 
@@ -21,22 +22,32 @@ const check = (id: string, ok: boolean, detail: string, fix: string, needs: "hum
 const mac = process.platform === "darwin";
 
 /** Machine requirements (setup wizard step 1). */
-export function requirements(): Check[] {
+export function requirements(network: NetworkSetting = loadConfig().network): Check[] {
   const node = process.versions.node;
   const out = [check("node", compareVersions(node, MIN_NODE) >= 0, `Node.js ${node}`, `install Node.js ${MIN_NODE} or newer: https://nodejs.org/`, "human")];
   const gh = which("gh");
   out.push(check("gh", !!gh, gh ?? "GitHub CLI (gh) not found", mac ? "brew install gh" : "install gh: https://github.com/cli/cli#installation", "human"));
   const logged = gh ? ghAccounts().filter((a) => a.state === "success").map((a) => a.login) : [];
   out.push(check("gh_login", logged.length > 0, logged.join(", ") || "no GitHub account logged in", "gh auth login", "human"));
-  let ip: string | null = null;
-  let tsDetail = "";
-  try { ip = ipv4(); } catch (e) { tsDetail = (e as TailscaleError).message; }
-  out.push(check("tailscale", !!ip, ip ? `Tailscale IP ${ip}` : tsDetail,
-    tailscaleCli() ? "sudo tailscale up   # then log in from the URL it prints" : "install Tailscale: https://tailscale.com/download", "human"));
+  out.push(tailscaleCheck(network));
   const clis = Object.entries(agentClis()).filter(([, p]) => p).map(([name]) => name);
   out.push(check("agent", clis.length > 0, clis.join(", ") || "neither Claude Code nor Codex found",
     "install Claude Code (https://claude.com/claude-code) or Codex (https://developers.openai.com/codex)", "human"));
   return out;
+}
+
+/** Tailscale is optional unless the config requires it (network = "tailscale"): it adds access from other devices. */
+export function tailscaleCheck(setting: NetworkSetting, ip: () => string = ipv4): Check {
+  let addr: string | null = null;
+  let detail = "";
+  try { addr = ip(); } catch (e) { detail = (e as Error).message; }
+  const required = setting === "tailscale";
+  if (setting === "local") {
+    return check("tailscale", true, `not used: network = "local", devlog is reachable from this machine only${addr ? ` (Tailscale IP ${addr} is ignored)` : ""}`, "", "human", false);
+  }
+  return check("tailscale", !!addr,
+    addr ? `Tailscale IP ${addr}: devlog is reachable from your other devices` : `${detail}. Optional: without it devlog works from this machine only (http://localhost); with it, also from your other devices`,
+    tailscaleCli() ? "sudo tailscale up   # then log in from the URL it prints" : "install Tailscale: https://tailscale.com/download", "human", required);
 }
 
 /**
@@ -71,6 +82,11 @@ export function doctor(): { ok: boolean; version: VersionInfo; checks: Check[]; 
   checks.push(check("config", !!cfg?.github_user && !!cfg?.setup_done,
     cfg ? `${cfgFile}${cfg.github_user ? ` (GitHub user ${cfg.github_user})` : " (no GitHub user yet)"}${cfg.setup_done ? "" : ", setup not finished"}` : `${cfgFile} missing`,
     "./devlog start and finish the setup page, or ask the human for the choices and run devlog init", "agent"));
+  const setting = cfg?.network ?? "auto";
+  let mode: string;
+  try { mode = describeNetwork(resolveNetwork(setting), cfg?.port ?? DEFAULT_PORT); } catch (e) { mode = `${(e as Error).message}, but network = "tailscale" requires it`; }
+  checks.push(check("network", !mode.endsWith("requires it"), `${mode}; network = "${setting}"`,
+    'sudo tailscale up, or set network = "auto" in the config to fall back to local only', "human", setting === "tailscale"));
   const version = versionInfo(cfg?.channel ?? "release");
   const latest = latestTag();
   checks.push(check("version", true, `devlog ${version.label}, channel ${version.channel}; ` +

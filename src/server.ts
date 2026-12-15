@@ -209,6 +209,12 @@ const api: Record<string, Handler> = {
     if (!data) throw new ApiError(404, "technology not found");
     return data;
   },
+  // "Where from?": the tasks and learnings tagged with a technology, with their PRs and commits
+  "GET /api/tech/:id/sources": ({ app, params }) => {
+    const data = queries.techOrigins(app.db, Number(params.id));
+    if (!data) throw new ApiError(404, "technology not found");
+    return data;
+  },
   "GET /api/task/:id": ({ app, params }) => {
     const data = queries.task(app.db, Number(params.id));
     if (!data) throw new ApiError(404, "task not found");

@@ -2,6 +2,7 @@
 import { announce, api, debounce, fmtDate, h, highlighted, pageHead, t, techChips, time } from "./lib.js";
 import { navigate } from "./app.js";
 import { learningActions, notTechAction } from "./owner.js";
+import { originsDialog } from "./origins.js";
 
 function stats(s) {
   const item = (n, key) => h("span", {}, h("b", {}, n), " ", t(key));
@@ -100,6 +101,7 @@ export async function techListView({ session, signal }) {
   const owner = session.role === "owner";
   const fresh = data.technologies.filter((x) => x.is_new);
   const dialog = owner ? mergeDialog(data.technologies) : null;
+  const origins = originsDialog();
 
   const review = owner && fresh.length ? h("section", { class: "review", "aria-labelledby": "review-h" },
     h("h2", { id: "review-h" }, t("tech.review.title")),
@@ -109,6 +111,7 @@ export async function techListView({ session, signal }) {
       h("div", { class: "actions" },
         h("button", { type: "button", class: "small", onclick: () => keep(x.name) }, t("tech.keep")),
         h("button", { type: "button", class: "small", onclick: () => dialog.open(x.name) }, t("tech.merge")),
+        origins.button(x),
         notTechAction(x, () => navigate("/tech", { replace: true }))))))) : null;
 
   async function keep(name) {
@@ -120,16 +123,18 @@ export async function techListView({ session, signal }) {
   const rows = data.technologies.map((x) => h("tr", {},
     h("td", {}, h("a", { href: `/tech/${x.id}` }, x.name), x.is_new ? h("span", { class: "chip new" }, "new") : null,
       x.aliases.length ? h("div", { class: "aliases" }, t("tech.aka", { aliases: x.aliases.slice(0, 4).join(", ") })) : null),
-    h("td", {}, x.kind), h("td", { class: "num" }, x.tasks), h("td", { class: "num" }, x.learnings)));
+    h("td", {}, x.kind), h("td", { class: "num" }, x.tasks), h("td", { class: "num" }, x.learnings), h("td", { class: "origins-cell" }, origins.button(x))));
 
   return h("div", {},
     pageHead(t("tech.title"), h("p", {}, t("tech.lead"))),
     review,
     rows.length ? h("div", { class: "table-wrap" }, h("table", { class: "tech-table" },
       h("thead", {}, h("tr", {}, h("th", { scope: "col" }, t("tech.col.name")), h("th", { scope: "col" }, t("tech.col.kind")),
-        h("th", { scope: "col", class: "num" }, t("tech.col.tasks")), h("th", { scope: "col", class: "num" }, t("tech.col.learnings")))),
+        h("th", { scope: "col", class: "num" }, t("tech.col.tasks")), h("th", { scope: "col", class: "num" }, t("tech.col.learnings")),
+        h("th", { scope: "col" }, h("span", { class: "visually-hidden" }, t("tech.col.origins"))))),
       h("tbody", {}, rows))) : h("p", { class: "empty" }, t("tech.empty")),
-    dialog?.el);
+    dialog?.el,
+    origins.el);
 }
 
 function mergeDialog(techs) {
@@ -169,17 +174,20 @@ export async function techView({ params, query, signal, session }) {
   const owner = session.role === "owner";
   const year = query.get("year");
   const x = await api(`tech/${params[0]}${year ? `?year=${year}` : ""}`, { signal });
+  const origins = originsDialog();
   const filters = x.years.length > 1 ? h("nav", { class: "filters", "aria-label": "Year" },
     h("a", { href: `/tech/${x.id}`, "aria-current": year ? "false" : "true" }, t("tech.year.all")),
     x.years.map((y) => h("a", { href: `/tech/${x.id}?year=${y}`, "aria-current": String(y) === year ? "true" : "false" }, y))) : null;
   return h("div", {},
     pageHead(x.name, h("p", {}, [x.kind, x.parent ? t("tech.parent", { parent: x.parent }) : null, x.aliases.length ? t("tech.aka", { aliases: x.aliases.join(", ") }) : null].filter(Boolean).join(" · ")),
-      owner ? h("div", { class: "card-actions" }, notTechAction({ name: x.name, ...x.counts }, () => navigate("/tech", { replace: true }))) : null),
+      h("div", { class: "card-actions" }, origins.button(x),
+        owner ? notTechAction({ name: x.name, ...x.counts }, () => navigate("/tech", { replace: true })) : null)),
     filters,
     h("section", { "aria-labelledby": "l-h" }, h("h2", { id: "l-h" }, t("tech.detail.learnings")),
       x.learnings.length ? h("div", { class: "cards" }, x.learnings.map((l) => learningCard(l, { owner, onChange: rerender }))) : h("p", { class: "hint" }, t("tech.detail.none.learnings"))),
     h("section", { "aria-labelledby": "t-h" }, h("h2", { id: "t-h" }, t("tech.detail.tasks")),
-      x.tasks.length ? h("div", { class: "cards" }, x.tasks.map((task) => taskCard(task))) : h("p", { class: "hint" }, t("tech.detail.none.tasks"))));
+      x.tasks.length ? h("div", { class: "cards" }, x.tasks.map((task) => taskCard(task))) : h("p", { class: "hint" }, t("tech.detail.none.tasks"))),
+    origins.el);
 }
 
 export async function taskView({ params, signal, session }) {

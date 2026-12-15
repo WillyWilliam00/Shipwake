@@ -230,6 +230,27 @@
   .danger { background: var(--bad); color: var(--surface); border-color: var(--bad); }
   dialog:modal { overscroll-behavior: contain; }
   dialog::backdrop { background: #0008; overflow: hidden; overscroll-behavior: contain; }
+  /* "Where from?" */
+  dialog .dialog-head {
+    display: flex; align-items: start; justify-content: space-between; gap: 0.75rem;
+    position: sticky; top: -1.25rem; margin: -1.25rem -1.25rem 0.5rem; padding: 1.25rem 1.25rem 0.5rem; background: var(--surface);
+    & h1 { margin: 0; overflow-wrap: anywhere; }
+    & form { flex: none; }
+  }
+  .origins h2 { font-size: 0.85rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); margin-block: 1rem 0.35rem; }
+  .origins-list { list-style: none; padding: 0; margin: 0; }
+  .origin {
+    display: grid; gap: 0.25rem; padding-block: 0.6rem; border-block-end: 1px solid var(--border);
+    & .origin-title { font-weight: 600; overflow-wrap: anywhere; }
+  }
+  .origin-sources {
+    list-style: none; padding: 0; margin: 0; display: grid; gap: 0.15rem; font-size: 0.85rem;
+    & li { display: flex; flex-wrap: wrap; gap: 0 0.6rem; }
+    & a { font-family: var(--mono); overflow-wrap: anywhere; }
+    & span { color: var(--muted); overflow-wrap: anywhere; }
+  }
+  .tech-table td:first-child { min-inline-size: 9rem; }
+  .tech-table .origins-cell { text-align: end; white-space: nowrap; }
   label { display: grid; gap: 0.25rem; font-weight: 500; font-size: 0.95rem; }
   .hint { color: var(--muted); font-size: 0.85rem; font-weight: 400; }
 

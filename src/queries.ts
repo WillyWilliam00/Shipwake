@@ -114,3 +114,31 @@ export function tech(db: DB, id: number, year?: number) {
     year: year ?? null,
   };
 }
+
+/** GitHub link of a source; recorded sources normally carry one, older rows may not. */
+export const sourceUrl = (s: { kind: string; repo: string; ref: string; url?: string | null }) =>
+  s.url || `https://github.com/${s.repo}/${s.kind === "pr" ? "pull" : "commit"}/${s.ref}`;
+
+const originSources = (db: DB, taskId: number) =>
+  all(db, `SELECT s.id, s.kind, s.repo, s.ref, s.url, s.title, s.merged_at FROM task_sources x JOIN sources s ON s.id = x.source_id
+           WHERE x.task_id = ? ORDER BY s.merged_at, s.id`, [taskId])
+    .map((s) => ({ ...s, label: sourceLabel(s as any), url: sourceUrl(s as any) }));
+
+/**
+ * "Where from?": the records that brought a technology in. Its tasks (newest first) and learnings,
+ * each with the PRs and commits behind it; a learning's sources are those of its task.
+ */
+export function techOrigins(db: DB, id: number) {
+  const row = get(db, "SELECT id, name, kind, is_new FROM technologies WHERE id = ?", [id]);
+  if (!row) return null;
+  return {
+    id: row.id, name: row.name, kind: row.kind, is_new: Boolean(row.is_new),
+    tasks: all(db, `SELECT t.id, t.repo, t.ticket, t.title, coalesce(t.last_at, t.created_at) AS date FROM task_tech x JOIN tasks t ON t.id = x.task_id
+                    WHERE x.tech_id = ? ORDER BY date DESC, t.id DESC`, [id])
+      .map((t) => ({ ...t, sources: originSources(db, t.id) })),
+    learnings: all(db, `SELECT l.id, l.title, l.task_id, l.learned_at AS date, t.title AS task_title, t.repo, t.ticket
+                        FROM learning_tech x JOIN learnings l ON l.id = x.learning_id LEFT JOIN tasks t ON t.id = l.task_id
+                        WHERE x.tech_id = ? ORDER BY l.learned_at DESC, l.id DESC`, [id])
+      .map((l) => ({ ...l, sources: l.task_id ? originSources(db, l.task_id) : [] })),
+  };
+}

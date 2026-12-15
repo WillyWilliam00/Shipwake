@@ -1,0 +1,75 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/WillyWilliam00/devlog/schema/entry.schema.json",
+  "title": "devlog entry",
+  "description": "One task (one ticket) with the PRs/commits that implemented it, the technologies involved and what was learned. Input of `devlog add`.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["task", "sources"],
+  "properties": {
+    "task": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["repo", "title", "summary"],
+      "properties": {
+        "repo": {"type": "string", "pattern": "^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$", "description": "owner/name of the main repository"},
+        "ticket": {"type": ["string", "null"], "maxLength": 100, "description": "Ticket key (e.g. SHOP-1234). Omit when there is none; a stable key is derived from the first source."},
+        "title": {"type": "string", "minLength": 3, "maxLength": 200, "description": "What was done, as a short imperative or noun phrase."},
+        "summary": {"type": "string", "minLength": 10, "maxLength": 4000, "description": "Two to five sentences: what changed and why."},
+        "problem": {"type": "string", "maxLength": 4000, "description": "The problem or need, with exact error messages when there were any."},
+        "solution": {"type": "string", "maxLength": 4000, "description": "How it was solved, naming APIs, settings, files."},
+        "keywords": {"type": "array", "items": {"type": "string", "minLength": 1, "maxLength": 100}, "maxItems": 40, "description": "Search terms not already in the text: synonyms, error codes, API names, Italian/English variants."}
+      }
+    },
+    "sources": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["repo", "kind", "ref"],
+        "properties": {
+          "repo": {"type": "string", "pattern": "^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$"},
+          "kind": {"enum": ["pr", "commit"]},
+          "ref": {"type": "string", "minLength": 1, "maxLength": 64, "description": "PR number or full commit SHA."},
+          "branch": {"type": ["string", "null"]},
+          "url": {"type": ["string", "null"]},
+          "title": {"type": ["string", "null"]},
+          "merged_at": {"type": ["string", "null"], "description": "ISO 8601 date-time when merged/committed."},
+          "additions": {"type": ["integer", "null"], "minimum": 0},
+          "deletions": {"type": ["integer", "null"], "minimum": 0}
+        }
+      }
+    },
+    "technologies": {
+      "type": "array",
+      "maxItems": 30,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["name"],
+        "properties": {
+          "name": {"type": "string", "minLength": 1, "maxLength": 80, "description": "Canonical product name; aliases are normalized by devlog."},
+          "kind": {"enum": ["language", "framework", "platform", "service", "tool", "library"]},
+          "parent": {"type": ["string", "null"], "description": "Platform or product this belongs to (e.g. SFRA -> Salesforce Commerce Cloud)."}
+        }
+      }
+    },
+    "learnings": {
+      "type": "array",
+      "maxItems": 10,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["title", "body"],
+        "properties": {
+          "title": {"type": "string", "minLength": 5, "maxLength": 200, "description": "The reusable insight, stated as a fact."},
+          "body": {"type": "string", "minLength": 20, "maxLength": 4000, "description": "Enough detail to apply it again without the original task."},
+          "technologies": {"type": "array", "items": {"type": "string", "minLength": 1, "maxLength": 80}, "maxItems": 10},
+          "keywords": {"type": "array", "items": {"type": "string", "minLength": 1, "maxLength": 100}, "maxItems": 40},
+          "learned_at": {"type": ["string", "null"]}
+        }
+      }
+    }
+  }
+}

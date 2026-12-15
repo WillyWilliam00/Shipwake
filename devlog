@@ -1,0 +1,30 @@
+#!/usr/bin/env bash
+# devlog launcher: runs devlog from this git clone. Symlink it onto your PATH with `./devlog link`.
+set -euo pipefail
+
+# Resolve the clone directory, following symlinks (~/.local/bin/devlog -> <clone>/devlog).
+src="${BASH_SOURCE[0]}"
+while [ -L "$src" ]; do
+  dir="$(cd -P "$(dirname "$src")" && pwd)"
+  src="$(readlink "$src")"
+  [[ "$src" != /* ]] && src="$dir/$src"
+done
+root="$(cd -P "$(dirname "$src")" && pwd)"
+
+min="22.16.0"
+if ! command -v node >/dev/null 2>&1; then
+  echo "devlog: Node.js $min or newer is required: https://nodejs.org/" >&2
+  exit 1
+fi
+version="$(node -p 'process.versions.node')"
+if [ "$(printf '%s\n%s\n' "$min" "$version" | sort -V | head -n1)" != "$min" ]; then
+  echo "devlog: Node.js $min or newer is required (found $version): https://nodejs.org/" >&2
+  exit 1
+fi
+
+# Runtime dependencies, if the project ever gets any: install them on first run.
+if grep -q '"dependencies"' "$root/package.json" && [ ! -d "$root/node_modules" ]; then
+  (cd "$root" && npm ci --omit=dev --no-audit --no-fund >&2)
+fi
+
+exec node --experimental-strip-types --disable-warning=ExperimentalWarning "$root/src/cli.ts" "$@"

@@ -1,0 +1,100 @@
+# Design decisions
+
+Why devlog is built the way it is. Change these deliberately.
+
+## An agent extracts, the CLI writes
+
+Reading a PR and deciding what was done, which technologies and what is worth remembering needs judgment:
+an AI agent (Claude Code or Codex) does it, guided by `skills/devlog-record`. Writing needs consistency:
+only the CLI writes, through one validated entry format (`schema/entry.schema.json`), in one transaction
+per entry. The agent never touches SQL, so the schema can evolve without retraining anyone, and every
+write path (CLI, web UI) shares the same code.
+
+## One task per ticket; learnings separate
+
+A ticket is the unit people remember ("the double discount bug"), and it often spans several PRs and
+direct commits. Tasks are unique by `(repo, key)`, where `key` is the ticket or, without one, a stable
+key derived from the earliest source, so re-running an extraction updates instead of duplicating.
+Learnings are separate rows linked to the task: the reusable insight is what you search for a year
+later on another project, and most tasks have none.
+
+## SQLite with FTS5, no server database
+
+One file, nothing to operate, backups are a file copy. `node:sqlite` ships with Node (FTS5 needs
+Node 22.16+), so there is no native dependency. External-content FTS5 tables (`tasks_fts`,
+`learnings_fts`, tokenizer `unicode61 remove_diacritics 2`) are kept in sync by triggers, so no write
+path can forget the index. WAL mode lets the web server read while the agent writes.
+
+## Technologies are normalized through aliases
+
+The same product has many names (SFCC, Demandware, B2C Commerce). Every name is reduced to an alias key
+(lowercase, letters and digits only) that points to one canonical technology. Generic aliases ship in
+`seed/aliases.toml` and are applied lazily (a seeded technology is created, as already reviewed, the
+first time an entry mentions it). Unknown names become new technologies flagged `is_new` for the owner
+to keep or merge; merging moves the links and turns the old name into an alias, so it never comes back
+as a duplicate. Search expands a technology in the query to all its names.
+
+## Collecting: search first, then each repository
+
+GitHub's `contributionsCollection` returns nothing for most organization repositories, so repositories
+are discovered with `gh search prs --author --merged` and `gh search commits --author`, then filtered by
+config exclusions and extended with manual additions. For each repository devlog lists the user's merged
+PRs and the commits they authored on central branches (main, master, staging, develop, production by
+default): direct commits and merges are work too. Commits that belong to one of the user's PRs (its
+commits, merge commit, or rebased copies, checked with the commit's associated pulls) are not queued twice.
+Everything is queued in `sources` with a unique `(repo, kind, ref)`, so collecting is idempotent.
+
+## gh, not a token of our own
+
+All GitHub access goes through the `gh` CLI the developer already uses. When the configured account is
+not the active one, devlog passes that account's token to `gh` through `GH_TOKEN` for its own calls,
+so the active account is never switched.
+
+## Tailscale only, identity instead of tokens
+
+The server binds to 127.0.0.1 and the Tailscale IPv4, never 0.0.0.0, and refuses to start without
+Tailscale. Callers are identified with `tailscale whois`: the owner's devices (login saved at setup)
+can do everything, other tailnet users can read (or nothing, per config), loopback is the owner. There
+are no passwords or tokens to leak. Because loopback is trusted, the server also refuses unknown `Host`
+headers (DNS rebinding) and cross-origin or non-JSON writes (CSRF).
+
+## TypeScript on Node, no build, no framework
+
+One language for CLI, server and UI. Node's type stripping runs the `.ts` files directly; `tsc` only
+type-checks in CI. Zero runtime dependencies (`node:sqlite`, `node:http`, `node:util` parseArgs, a
+small TOML subset parser). The UI is vanilla JS with native ES modules, served by the same process.
+
+## Installed from a git clone, running the latest release
+
+devlog runs from its clone through the `./devlog` launcher; `devlog link` puts it on PATH. Configuration
+and data live outside the clone (XDG paths), so the clone stays pristine.
+
+`main` is the development branch: it can be ahead of the last release, half-migrated, or broken between
+commits. Users should run what was released, so a clone is moved to a release tag:
+
+- The first `./devlog start` of an unconfigured clone that sits on a branch runs `git fetch --tags`, picks
+  the highest `vX.Y.Z` tag in semver order, and checks it out (refusing if tracked files have local
+  changes, which it never touches). It then re-runs itself from the release's code to finish the setup.
+  With no release yet it stays on the branch and warns that the version is unreleased.
+- Afterwards the version never changes by itself. Only `devlog update` moves it, and only to the latest
+  release tag, backing up the database and running forward-only migrations first.
+- `./devlog start --dev` (config `channel = "dev"`) never moves the clone. It is for working on devlog;
+  such a clone is updated with `git pull`, and `devlog update` says so instead of acting.
+- `devlog doctor` and the web footer show the version and channel, so it is always clear what runs.
+
+release-please stays the only way releases are made (see Releases below).
+
+## No automatic start (for now)
+
+devlog runs only while `./devlog start` runs in a terminal; Ctrl+C stops it cleanly (connections closed,
+database checkpointed). A background service (systemd user unit, launchd agent) was built and then
+deferred: it adds platform-specific code that CI cannot exercise on macOS, needs extra steps to survive
+logout (`loginctl enable-linger`), must be restarted after every `devlog update`, and hides where and
+whether devlog is running. While devlog is young, an explicit foreground process is simpler to
+understand, debug and update. Automatic start may come back later as an opt-in.
+
+## Releases
+
+SemVer from Conventional Commits via release-please: the version lives only in `package.json`; the
+CLI (`--version`) and the web footer read it from there. Merging the release PR tags `vX.Y.Z` and
+publishes the GitHub Release with the changelog.

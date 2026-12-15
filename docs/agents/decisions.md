@@ -5,7 +5,7 @@ Why devlog is built the way it is. Change these deliberately.
 ## An agent extracts, the CLI writes
 
 Reading a PR and deciding what was done, which technologies and what is worth remembering needs judgment:
-an AI agent (Claude Code or Codex) does it, guided by `skills/devlog-record`. Writing needs consistency:
+an AI agent (Claude Code, Codex or another agent that reads skills) does it, guided by `skills/devlog-record`. Writing needs consistency:
 only the CLI writes, through one validated entry format (`schema/entry.schema.json`), in one transaction
 per entry. The agent never touches SQL, so the schema can evolve without retraining anyone, and every
 write path (CLI, web UI) shares the same code.
@@ -127,6 +127,33 @@ part of this: plain http over the tailnet stays, which is why copying uses a fal
 One language for CLI, server and UI. Node's type stripping runs the `.ts` files directly; `tsc` only
 type-checks in CI. Zero runtime dependencies (`node:sqlite`, `node:http`, `node:util` parseArgs, a
 small TOML subset parser). The UI is vanilla JS with native ES modules, served by the same process.
+
+## Skills for every agent: one shared copy, links where needed
+
+Agents look for skills in different places. `~/.agents/skills/<name>/` is the de facto shared location,
+read by Codex, Gemini CLI, Cursor, Copilot (CLI and VS Code), OpenCode, Amp, Goose, Windsurf/Devin, Cline,
+Kiro CLI 3.7.1+ and Factory Droid (sources: agentskills.io's client implementation guide, the Claude Code
+skills docs, vercel-labs/skills `src/agents/definitions.ts`). Claude Code reads only `~/.claude/skills`
+(or `$CLAUDE_CONFIG_DIR/skills`) and follows symlinks. Aider has no skills support.
+
+So devlog always writes one real copy to `~/.agents/skills/<name>/`, with a `.devlog-version` marker
+(version and source), even when no agent is detected yet, and links `<claude dir>/skills/<name>` to it
+when Claude Code is present (`claude` on PATH, `~/.claude` or `$CLAUDE_CONFIG_DIR`), copying if the
+symlink fails. One copy means one place to refresh: `devlog update` reinstalls the skills after moving the
+clone, wherever devlog had installed them. The agents are one table in `src/skills.ts` (id, name,
+detection markers, own skills folder, reads the shared folder or not), so supporting another agent is one
+row. `--agent`, `--skills-dir` and `--copy` are saved in the config, so updates install to the same places.
+
+Kiro IDE and the Cursor CLI also read `~/.agents/skills` (the Cursor CLI's skills menu had a bug listing
+them); the owner chose not to add per-agent links for them: one shared copy plus the Claude Code link,
+and any folder the owner adds, keeps the installer simple. An agent that reads both `~/.claude/skills`
+and `~/.agents/skills` may list each skill twice; both are the same files, and that is documented
+rather than worked around.
+
+devlog never overwrites or deletes a skill folder without its marker (or a symlink to its shared copy): it
+reports it, and `doctor` asks the human to move it. The one exception is a copy made by devlog 0.2.0 or
+older, from before the marker: a folder whose `SKILL.md` names the skill and devlog and holds no file devlog
+never shipped is replaced, since otherwise every existing install would have to be cleaned by hand.
 
 ## Copy buttons work on plain http
 

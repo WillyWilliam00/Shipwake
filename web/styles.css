@@ -282,6 +282,7 @@
   progress { inline-size: 100%; accent-color: var(--accent); }
   .status-ok { color: var(--ok); font-weight: 600; }
   .status-bad { color: var(--bad); font-weight: 600; }
+  .panel .error { color: var(--bad); overflow-wrap: anywhere; }
 
   @media (width >= 48rem) {
     .wizard { grid-template-columns: 13rem 1fr; align-items: start; }

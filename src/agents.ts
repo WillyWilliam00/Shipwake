@@ -1,10 +1,8 @@
-// Bundled agent skills, the `devlog` command on PATH, and where Claude Code and Codex look for skills.
-import { cpSync, existsSync, lstatSync, mkdirSync, readFileSync, readlinkSync, rmSync, symlinkSync } from "node:fs";
+// The `devlog` command on PATH (`devlog link`) and finding commands. Skills are in skills.ts.
+import { existsSync, lstatSync, mkdirSync, readlinkSync, rmSync, symlinkSync } from "node:fs";
 import { homedir } from "node:os";
 import { delimiter, join, resolve } from "node:path";
-import { LAUNCHER, SKILLS_DIR } from "./paths.ts";
-
-export const SKILLS = ["devlog-record", "devlog-recall"];
+import { LAUNCHER } from "./paths.ts";
 
 export function which(cmd: string): string | null {
   for (const dir of (process.env.PATH ?? "").split(delimiter)) {
@@ -13,42 +11,6 @@ export function which(cmd: string): string | null {
   }
   return null;
 }
-
-/** Skill folders of the agents present on this machine. */
-export function skillTargets(home = homedir()): Record<string, string> {
-  const out: Record<string, string> = {};
-  if (which("claude") || existsSync(join(home, ".claude"))) out.claude = join(home, ".claude", "skills");
-  if (which("codex") || existsSync(join(home, ".codex")) || existsSync(join(home, ".agents"))) out.codex = join(home, ".agents", "skills");
-  return out;
-}
-
-export function skillsInstalled(home = homedir()): Record<string, Record<string, boolean>> {
-  const out: Record<string, Record<string, boolean>> = {};
-  for (const [agent, dir] of Object.entries(skillTargets(home))) {
-    out[agent] = {};
-    for (const name of SKILLS) {
-      const dest = join(dir, name, "SKILL.md");
-      out[agent][name] = existsSync(dest) && readFileSync(dest, "utf8") === readFileSync(join(SKILLS_DIR, name, "SKILL.md"), "utf8");
-    }
-  }
-  return out;
-}
-
-export function installSkills(home = homedir()): Record<string, string[]> {
-  const done: Record<string, string[]> = {};
-  for (const [agent, dir] of Object.entries(skillTargets(home))) {
-    mkdirSync(dir, { recursive: true });
-    for (const name of SKILLS) {
-      const dest = join(dir, name);
-      rmSync(dest, { recursive: true, force: true });
-      cpSync(join(SKILLS_DIR, name), dest, { recursive: true });
-      (done[agent] ??= []).push(dest);
-    }
-  }
-  return done;
-}
-
-export const agentClis = () => ({ claude: which("claude"), codex: which("codex") });
 
 // ---- `devlog link`: ~/.local/bin/devlog -> <clone>/devlog
 

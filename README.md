@@ -46,7 +46,8 @@ On the phone:
 - **[GitHub CLI](https://cli.github.com/)** (`gh`), logged in to the account whose work you want logged
 - **[Tailscale](https://tailscale.com/download)** (optional), up on the machine and on the devices you browse
   from, to open devlog from your other devices. Without it devlog works on this machine only (see [Access](#access))
-- **[Claude Code](https://claude.com/claude-code)** or **[Codex](https://developers.openai.com/codex)** to do the extraction
+- **[Claude Code](https://claude.com/claude-code)**, **[Codex](https://developers.openai.com/codex)** or another
+  coding agent that reads [Agent Skills](https://agentskills.io) (Gemini CLI, Cursor, Copilot, OpenCode, …) to do the extraction
 - git, Linux or macOS
 
 ## Install
@@ -132,10 +133,29 @@ devlog has no passwords and never listens on all interfaces (`0.0.0.0`). It runs
 `network = "auto"` (the default) picks Tailscale when it is running. `network = "tailscale"` makes
 `./devlog start` refuse to run without it, if you would rather notice than fall back to local only.
 
+## Agent skills
+
+`devlog skills install` (or the wizard's skills step) installs the `devlog-record` and `devlog-recall`
+skills where your agents find them:
+
+- a copy in `~/.agents/skills/`, the shared folder read by Codex, Gemini CLI, Cursor, GitHub Copilot,
+  OpenCode, Amp, Goose, Windsurf, Cline, Kiro CLI, Factory Droid and others;
+- a symlink to that copy in `~/.claude/skills/` (or `$CLAUDE_CONFIG_DIR/skills`) if Claude Code is installed,
+  since it reads only its own folder.
+
+`--skills-dir PATH` adds a folder for an agent devlog does not know, `--agent claude` installs the link
+even before Claude Code is detected, and `--copy` writes copies instead of symlinks; all three are saved in
+the config. `devlog update` refreshes the skills, `devlog skills status` shows where they are and whether
+they are current, and `devlog skills uninstall` removes them. devlog never overwrites or deletes a skill
+folder it did not create (it marks its own with a `.devlog-version` file); it reports it instead.
+
+An agent that reads both `~/.claude/skills` and `~/.agents/skills` may list each devlog skill twice; both
+entries are the same files.
+
 ## Commands
 
 ```text
-devlog start [--local] | serve | init | doctor | link | skills install | update [--check]
+devlog start [--local] | serve | init | doctor | link | skills install|status|uninstall | update [--check]
 devlog collect [--since 6m] | repos [review|approve|exclude] | queue [--skip ID…] | add FILE|- | schema
 devlog search QUERY | show ID | task edit|split | learning edit|delete | tech list|review|merge|delete
 devlog report [--since 1d]

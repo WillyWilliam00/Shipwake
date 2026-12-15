@@ -20,6 +20,9 @@ export interface Config {
   setup_done: boolean;
   update_check: boolean;
   channel: "release" | "dev"; // release: follow vX.Y.Z tags; dev: stay on the branch (devlog itself never moves it)
+  skills_agents: string[]; // agents to install skills for even when not detected (devlog skills install --agent)
+  skills_dirs: string[]; // extra skills folders (devlog skills install --skills-dir)
+  skills_copy: boolean; // copies instead of symlinks (devlog skills install --copy)
   network: NetworkSetting; // auto: Tailscale when it runs, else local only; local: 127.0.0.1 only; tailscale: required
 }
 
@@ -27,6 +30,7 @@ export function defaultConfig(): Config {
   return {
     github_user: "", owner_login: "", others: "read", port: DEFAULT_PORT, branches: [...DEFAULT_BRANCHES],
     exclude_owners: [], exclude_repos: [], include_repos: [], setup_done: false, update_check: true, channel: "release", network: "auto",
+    skills_agents: [], skills_dirs: [], skills_copy: false,
   };
 }
 
@@ -58,3 +62,6 @@ export function saveConfig(cfg: Config, path = configPath()): string {
   renameSync(tmp, path);
   return path;
 }
+
+/** Skills install options saved in the config. */
+export const skillsOptions = (cfg: Config) => ({ agents: cfg.skills_agents, dirs: cfg.skills_dirs, copy: cfg.skills_copy });

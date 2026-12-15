@@ -23,7 +23,8 @@ Requirements: Node.js 22.16 or newer (`node:sqlite` with FTS5, type stripping).
 - `src/migrations/` SQL migrations, applied in order and recorded in `PRAGMA user_version`.
 - `web/` the UI: vanilla JS modules, CSS, i18n strings in `web/i18n/`.
 - `schema/entry.schema.json` the input of `devlog add`. `seed/aliases.toml` generic technology aliases.
-- `skills/` the agent skills installed by `devlog skills install`.
+- `skills/` the agent skills installed by `devlog skills install` (`src/skills.ts`; the `AGENTS` table lists
+  every known agent: adding one is one row).
 
 ## Rules
 

@@ -3,9 +3,10 @@ import { spawn, spawnSync } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
 import { createConnection } from "node:net";
 import { parseArgs } from "node:util";
-import { installSkills, link } from "./agents.ts";
+import { link } from "./agents.ts";
+import { agentById, AGENTS, expandDir, installSkills, skillsPresent, skillsStatus, uninstallSkills, type InstallResult } from "./skills.ts";
 import * as collect from "./collect.ts";
-import { configPath, dbPath, demoDbPath, loadConfig, saveConfig } from "./config.ts";
+import { configPath, dbPath, demoDbPath, loadConfig, saveConfig, skillsOptions } from "./config.ts";
 import { connect, migrate, schemaVersion, transaction } from "./db.ts";
 import { buildDemo } from "./demo.ts";
 import { doctor } from "./doctor.ts";
@@ -30,6 +31,7 @@ const OPTIONS = {
   note: { type: "string" }, kind: { type: "string" }, check: { type: "boolean" }, months: { type: "string" }, all: { type: "boolean" },
   "github-user": { type: "string" }, exclude: { type: "string", multiple: true }, include: { type: "string", multiple: true },
   branches: { type: "string" }, others: { type: "string" }, dev: { type: "boolean" }, local: { type: "boolean" }, network: { type: "string" },
+  agent: { type: "string", multiple: true }, "skills-dir": { type: "string", multiple: true }, copy: { type: "boolean" },
   title: { type: "string" }, summary: { type: "string" }, problem: { type: "string" }, solution: { type: "string" }, body: { type: "string" },
   keywords: { type: "string", multiple: true }, "add-keyword": { type: "string", multiple: true }, "remove-keyword": { type: "string", multiple: true },
   tech: { type: "string", multiple: true }, "add-tech": { type: "string", multiple: true }, "remove-tech": { type: "string", multiple: true },
@@ -66,7 +68,11 @@ Setup
                                      configure without the web wizard
   doctor                             check requirements and setup; says how to fix each problem and who must do it
   link                               put \`devlog\` on PATH (~/.local/bin/devlog -> this clone)
-  skills install                     install the devlog skills for Claude Code and Codex
+  skills install [--agent ID]... [--skills-dir PATH]... [--copy]
+                                     install the devlog skills: a copy in ~/.agents/skills (read by most agents) and a
+                                     link for Claude Code; --agent/--skills-dir add more (saved in the config), --copy
+                                     copies instead of linking. Agents: ${AGENTS.map((a) => a.id).join(", ")}
+  skills status | uninstall          where the skills are installed and whether they are current / remove devlog's copies
   update [--check]                   upgrade the clone to the latest release tag
   serve [--port N] [--local]         run the web server only (no config/DB creation, no setup URL)
 
@@ -459,12 +465,42 @@ const commands: Record<string, Command> = {
     return OK;
   },
 
-  skills(args, _o, out) {
-    if (args[0] !== "install") throw new UsageError("usage: devlog skills install");
-    const done = installSkills();
-    if (!Object.keys(done).length) return out.error("neither Claude Code nor Codex found; install one and run this again");
-    out.emit({ installed: done }, Object.entries(done).map(([a, p]) => `${a}: ${p.join(", ")}`).join("\n"));
-    return OK;
+  skills(args, o, out) {
+    const action = args[0];
+    let cfg = loadConfig();
+    if (action === "install") {
+      const unknown = (o.agent ?? []).filter((id) => !agentById(id));
+      if (unknown.length) throw new UsageError(`unknown agent ${unknown.join(", ")}; known: ${AGENTS.map((a) => a.id).join(", ")}`);
+      // --agent, --skills-dir and --copy are saved, so `devlog update` installs to the same places
+      const agents = [...new Set([...cfg.skills_agents, ...(o.agent ?? [])])];
+      const dirs = [...new Set([...cfg.skills_dirs, ...(o["skills-dir"] ?? []).map((d) => expandDir(d))])];
+      const copy = cfg.skills_copy || !!o.copy;
+      if (agents.length !== cfg.skills_agents.length || dirs.length !== cfg.skills_dirs.length || copy !== cfg.skills_copy) {
+        cfg = { ...cfg, skills_agents: agents, skills_dirs: dirs, skills_copy: copy };
+        saveConfig(cfg);
+      }
+      const r = installSkills(skillsOptions(cfg));
+      out.emit(r, installText(r));
+      return r.conflicts.length ? ATTENTION : OK;
+    }
+    if (action === "status") {
+      const s = skillsStatus(skillsOptions(cfg));
+      const lines = [
+        `agents: ${s.agents.map((a) => `${a.name} (${a.how})`).join("; ") || "none detected"}`,
+        ...s.targets.map((t) => `${t.dir}  [${t.kind === "agent" ? t.name : t.kind}, ${t.mode}]\n` +
+          Object.entries(t.skills).map(([n, st]) => `    ${n}: ${st === "foreign" ? "someone else's folder (left alone)" : st}`).join("\n")),
+      ];
+      if (s.conflicts.length) lines.push("", "Folders not made by devlog are never overwritten: move them away first.");
+      if (!s.ok) lines.push("", "Install or refresh: devlog skills install");
+      out.emit(s, lines.join("\n"));
+      return s.ok ? OK : ATTENTION;
+    }
+    if (action === "uninstall") {
+      const r = uninstallSkills(skillsOptions(cfg));
+      out.emit(r, [...r.removed.map((p) => `removed ${p}`), ...r.kept.map((k) => `kept ${k.path}: ${k.reason}`)].join("\n") || "nothing to remove");
+      return OK;
+    }
+    throw new UsageError("devlog skills install [--agent ID]... [--skills-dir PATH]... [--copy] | skills status | skills uninstall");
   },
 
   demo(_args, o, out) {
@@ -530,8 +566,15 @@ const commands: Record<string, Command> = {
     const m = spawnSync(LAUNCHER, ["migrate", "--json"], { encoding: "utf8" });
     if (m.status !== 0) return out.error(`checked out ${info.tag} but migrations failed: ${m.stdout || m.stderr}`);
     steps.push("devlog migrate");
+    // the skills of the new version: refreshed where devlog installed them before (its own code does it)
+    let skills: InstallResult | null = null;
+    if (skillsPresent(skillsOptions(loadConfig()))) {
+      const s = spawnSync(LAUNCHER, ["skills", "install", "--json"], { encoding: "utf8" });
+      try { skills = JSON.parse(s.stdout); } catch { /* reported below */ }
+      steps.push(skills ? "devlog skills install" : `devlog skills install failed: ${(s.stderr || s.stdout).trim()}`);
+    }
     const restart = "If `./devlog start` is running, stop it with Ctrl+C and start it again to use the new version.";
-    out.emit({ upgraded_to: info.latest, steps, migrate: JSON.parse(m.stdout), restart }, `${info.reason === "not-at-tag" ? "moved to the release" : "upgraded to"} ${info.latest}: ${steps.join(", ")}\n${restart}`);
+    out.emit({ upgraded_to: info.latest, steps, migrate: JSON.parse(m.stdout), skills, restart }, `${info.reason === "not-at-tag" ? "moved to the release" : "upgraded to"} ${info.latest}: ${steps.join(", ")}\n${restart}`);
     return OK;
   },
 };
@@ -542,6 +585,15 @@ commands.learnings = commands.learning;
 /** Values of a repeatable option; each may also hold a comma-separated list. */
 function list(...values: (string[] | undefined)[]): string[] {
   return values.flatMap((v) => v ?? []).flatMap((v) => v.split(",")).map((v) => v.trim()).filter(Boolean);
+}
+
+function installText(r: InstallResult): string {
+  const lines = [
+    `agents: ${r.agents.map((a) => `${a.name} (${a.how})`).join("; ") || "none detected (the copy in ~/.agents/skills is there for when you install one)"}`,
+    ...r.installed.map((i) => `${i.how === "link" ? "linked" : "copied"} ${i.path}${i.replaced ? " (replaced an older devlog copy)" : ""}`),
+    ...r.conflicts.map((c) => `skipped ${c.path}: ${c.reason}`),
+  ];
+  return lines.join("\n");
 }
 
 function requireChange(patch: Record<string, unknown>) {

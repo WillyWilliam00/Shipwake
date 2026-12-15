@@ -25,9 +25,13 @@ All screenshots use invented demo data (`devlog demo`).
 |---|---|
 | ![Search](docs/images/search-light.png) | ![Technology detail](docs/images/tech-dark.png) |
 
-| Setup wizard (also the Settings page) | Dark mode |
+| A task: one PR shared by two tickets, editable learnings | New repositories wait for Keep / Exclude (dark mode) |
 |---|---|
-| ![Setup wizard](docs/images/setup-light.png) | ![Dashboard in dark mode](docs/images/dashboard-dark.png) |
+| ![Task detail](docs/images/task-light.png) | ![Dashboard in dark mode with a repository awaiting approval](docs/images/dashboard-dark.png) |
+
+| Setup wizard (also the Settings page) |
+|---|
+| ![Setup wizard](docs/images/setup-light.png) |
 
 On the phone:
 
@@ -99,11 +103,15 @@ The web UI shows a small notice to the owner when a new version is out (checked 
 
 - **Collect.** Repositories are found with GitHub search (your merged PRs and authored commits), minus
   your exclusions, plus manual additions. For each, devlog queues your merged PRs and your direct commits
-  and merges on central branches. Re-running never duplicates anything.
-- **Record.** Your agent works through the queue with the `devlog-record` skill: one task per ticket,
-  learnings kept separate, canonical technology names, keywords with synonyms and error messages.
+  and merges on central branches. Re-running never duplicates anything. A repository seen for the first
+  time waits for your approval (a notice in the web UI, `devlog repos review`): Keep it and its work goes to
+  your agent, Exclude it and it is left out from then on.
+- **Record.** Your agent works through the queue with the `devlog-record` skill: one task per ticket (a PR
+  that closes three tickets becomes three tasks sharing that PR), learnings kept separate, canonical technology names, keywords with synonyms and error messages.
   The CLI validates every entry against [`schema/entry.schema.json`](schema/entry.schema.json).
 - **Find.** `devlog search`, the web UI, or your agent with the `devlog-recall` skill.
+- **Correct.** `devlog task edit` and `devlog learning edit|delete` (or Edit / Delete on a learning in the
+  web UI) fix what the agent got wrong; search follows every change.
 - **Daily.** Schedule [the daily update](docs/agents/daily-update.md) (collect, record, `devlog report`,
   send the summary) with your agent platform's scheduler or cron.
 
@@ -115,8 +123,9 @@ Access control has no passwords: the server listens only on localhost and your T
 
 ```text
 devlog start | serve | init | doctor | link | skills install | update [--check]
-devlog collect [--since 6m] | repos | queue [--skip ID…] | add FILE|- | schema
-devlog search QUERY | show ID | tech list|review|merge | report [--since 1d]
+devlog collect [--since 6m] | repos [review|approve|exclude] | queue [--skip ID…] | add FILE|- | schema
+devlog search QUERY | show ID | task edit|split | learning edit|delete | tech list|review|merge|delete
+devlog report [--since 1d]
 devlog demo | migrate
 ```
 

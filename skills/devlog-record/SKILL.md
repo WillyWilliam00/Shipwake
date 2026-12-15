@@ -16,10 +16,14 @@ writer**: never edit the SQLite file, never write SQL.
 
 1. `devlog queue --json --limit 20` gives `counts` and `pending` sources. Each source has `id`, `repo`,
    `kind` (pr/commit), `ref`, `title`, `url` and `read`: the exact `gh` commands to read it.
+   `counts.awaiting_approval` are sources of repositories devlog found for the first time: they are not
+   in `pending` and are not yours to record or skip. Tell the owner (`devlog repos review --json`) and let
+   them keep or exclude each repository; never run `devlog repos approve|exclude` on your own.
 2. Group pending sources by task: one **task per ticket**. Find the ticket key (e.g. `SHOP-123`) in the
    PR title, branch name, body or commit messages. Several PRs/commits with the same ticket in the same
-   repo are one entry with several `sources`. No ticket: one entry per PR (or per coherent group of
-   direct commits); devlog derives a stable key.
+   repo are one entry with several `sources`. **One PR with several tickets** (`SHOP-578, SHOP-580`) is
+   one entry per ticket, each listing that same PR in `sources`; never put several keys in one `ticket`.
+   No ticket: one entry per PR (or per coherent group of direct commits); devlog derives a stable key.
 3. Read each source with its `read` commands (PR body, commits, files, review comments, the diff).
    Skim large diffs: you need what changed and why, not every line.
 4. Before writing, check what exists: `devlog search "<ticket or key words>" --json`. If the task is
@@ -29,7 +33,22 @@ writer**: never edit the SQLite file, never write SQL.
 6. Sources not worth an entry (version bumps, lockfile-only, reverts of nothing, merges of
    develop into main with no own change): `devlog queue --skip <id> [<id>…] --note "dependency bump"`.
 7. Repeat until `counts.pending` is 0. Report progress every batch (done/pending) if the human is watching.
-8. Finish with `devlog tech review --json`: mention new technologies so the owner can keep or merge them.
+8. Finish with `devlog tech review --json`: mention new technologies so the owner can keep or merge them,
+   and unused ones (`unused`: no task, no learning) they may want to delete.
+
+## Fixing what is already recorded
+
+Entries upsert by `(repo, ticket)` and learnings by title, so a wrong title or a technology that should
+not be there cannot be fixed by adding again. Use the edit commands (`--json`, exit 2 on invalid input):
+
+- `devlog task edit ID [--title …] [--summary …] [--problem …] [--solution …] [--add-keyword K]… [--remove-keyword K]… [--add-tech NAME]… [--remove-tech NAME]…`
+- `devlog learning edit ID [--title …] [--body …] [--keywords K…] [--add-keyword K]… [--remove-keyword K]… [--tech NAME]… [--remove-tech NAME]…`
+- `devlog learning delete ID`; `devlog tech delete NAME` (only once nothing uses it)
+- `devlog task split` lists tasks recorded with several tickets in one (before devlog 0.2.0);
+  `devlog task split ID` makes one task per ticket with copied text: then refine each with `task edit`
+  and delete learnings that belong to another ticket.
+
+`devlog show ID --json` gives the ids of a task's learnings and, for each source, the other tasks it belongs to.
 
 ## Writing good entries
 

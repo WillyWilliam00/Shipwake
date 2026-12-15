@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "node:test";
 import { defaultConfig, loadConfig, saveConfig } from "../src/config.ts";
@@ -65,4 +65,14 @@ test("--json output larger than a pipe buffer reaches a pipe in full", () => {
   assert.equal(p.status, 0, p.stderr);
   assert.ok(p.stdout.length > 65536, `only ${p.stdout.length} bytes`);
   assert.doesNotThrow(() => JSON.parse(p.stdout));
+});
+
+test("every web UI module parses (the UI has no build step that would catch a syntax error)", () => {
+  const web = join(import.meta.dirname, "..", "web");
+  const files = [...readdirSync(web), ...readdirSync(join(web, "i18n")).map((f) => join("i18n", f))].filter((f) => f.endsWith(".js"));
+  assert.ok(files.length > 5);
+  for (const f of files) {
+    const p = spawnSync(process.execPath, ["--check", "--input-type=module"], { input: readFileSync(join(web, f)), encoding: "utf8" });
+    assert.equal(p.status, 0, `${f}: ${p.stderr}`);
+  }
 });

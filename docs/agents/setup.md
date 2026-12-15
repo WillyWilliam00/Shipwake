@@ -28,7 +28,7 @@ ID`, then refine each task).
 ## 2. Human-only fixes
 
 For every failed required check with `needs: "human"` (Node.js missing or too old, `gh` missing or not
-logged in, no Claude Code/Codex), send the human the exact `fix` command, explain in one sentence why
+logged in, no coding agent), send the human the exact `fix` command, explain in one sentence why
 devlog needs it, and wait for them to confirm. Then run `./devlog doctor --json` again.
 
 Tailscale is optional (`tailscale` is a warning, `required: false`): without it devlog runs in local-only
@@ -83,9 +83,13 @@ Then:
 
 ```sh
 ./devlog link             # ~/.local/bin/devlog -> this clone, so `devlog` works from any repo
-devlog skills install     # devlog-record and devlog-recall for Claude Code and Codex
+devlog skills install     # devlog-record and devlog-recall: a copy in ~/.agents/skills, a link for Claude Code
 devlog doctor --json      # should be ok now
 ```
+
+`skills install` exits 3 when a skill folder exists that devlog did not create (no `.devlog-version`): it
+is left alone; tell the human the path and let them move it. For an agent devlog does not know, ask for its
+skills folder and add `--skills-dir PATH`.
 
 If `link` reports that `~/.local/bin` is not on PATH, give the human the line to add to their shell
 profile. Send the human the web URLs (`devlog start --json` prints them, and exits right away if devlog

@@ -6,9 +6,10 @@ import { spawn } from "node:child_process";
 import { readFile } from "node:fs/promises";
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from "node:http";
 import { extname, join, normalize as normalizePath } from "node:path";
-import { installSkills, link, linkStatus, skillsInstalled } from "./agents.ts";
+import { link, linkStatus } from "./agents.ts";
+import { installSkills, skillsStatus } from "./skills.ts";
 import { ghAccounts, queueCounts, repoExcluded, type DiscoveredRepo } from "./collect.ts";
-import { configPath, defaultConfig, loadConfig, saveConfig, type Config } from "./config.ts";
+import { configPath, defaultConfig, loadConfig, saveConfig, skillsOptions, type Config } from "./config.ts";
 import { all, connect, transaction, type DB } from "./db.ts";
 import { deleteLearning, editLearning, EditError } from "./edit.ts";
 import { approveRepo, excludeRepo, listRepos, RepoError, syncRepos } from "./repos.ts";
@@ -31,8 +32,8 @@ export class ApiError extends Error {
   }
 }
 
-const CONFIG_FIELDS = new Set(["github_user", "others", "branches", "exclude_owners", "exclude_repos", "include_repos", "setup_done", "update_check", "owner_login"]);
-const LIST_FIELDS = ["branches", "exclude_owners", "exclude_repos", "include_repos"] as const;
+const CONFIG_FIELDS = new Set(["github_user", "others", "branches", "exclude_owners", "exclude_repos", "include_repos", "setup_done", "update_check", "owner_login", "skills_dirs"]);
+const LIST_FIELDS = ["branches", "exclude_owners", "exclude_repos", "include_repos", "skills_dirs"] as const;
 const CLI = join(ROOT, "src", "cli.ts");
 
 export interface Job { running: boolean; since?: string; repos_done: number; current: string | null; errors: { repo: string | null; error: string }[]; result: any }
@@ -147,7 +148,14 @@ const DEMO_SETUP = {
     { id: "agent", ok: false, detail: "neither Claude Code nor Codex found", fix: "install Claude Code (https://claude.com/claude-code) or Codex (https://developers.openai.com/codex)", needs: "human", required: true },
   ],
   accounts: [{ login: "alex-rivera", active: false, state: "success" }, { login: "alex-at-northwind", active: true, state: "success" }],
-  skills: { claude: { "devlog-record": true, "devlog-recall": true }, codex: { "devlog-record": false, "devlog-recall": false } },
+  skills: {
+    ok: false, shared_dir: "~/.agents/skills", conflicts: [],
+    agents: [{ id: "claude", name: "Claude Code", how: "link in ~/.claude/skills" }, { id: "codex", name: "Codex", how: "reads ~/.agents/skills" }],
+    targets: [
+      { kind: "shared", id: "shared", name: "shared (~/.agents/skills)", dir: "~/.agents/skills", mode: "copy", skills: { "devlog-record": "current", "devlog-recall": "current" } },
+      { kind: "agent", id: "claude", name: "Claude Code", dir: "~/.claude/skills", mode: "link", skills: { "devlog-record": "current", "devlog-recall": "missing" } },
+    ],
+  },
   link: { path: "~/.local/bin/devlog", linked: true, on_path: true, target: "~/devlog/devlog" },
   urls: ["http://devbox.tailnet-example.ts.net:8790/", "http://100.101.102.103:8790/"],
   network: "tailscale",
@@ -170,6 +178,9 @@ function applyConfig(cfg: Config, body: Record<string, unknown>): Config {
     if (key in body && !(Array.isArray(body[key]) && (body[key] as unknown[]).every((x) => typeof x === "string" && x.trim()))) {
       throw new ApiError(400, `${key} must be a list of non-empty strings`);
     }
+  }
+  if ("skills_dirs" in body && !(body.skills_dirs as string[]).every((d) => /^(~\/|\/)/.test(d.trim()))) {
+    throw new ApiError(400, "skills_dirs must be absolute paths (/… or ~/…)");
   }
   for (const [key, value] of Object.entries(body)) {
     if (typeof value !== typeof (cfg as any)[key]) throw new ApiError(400, `${key} has the wrong type`);
@@ -209,7 +220,7 @@ const api: Record<string, Handler> = {
     const base = app.opts.demo ? DEMO_SETUP : {
       requirements: requirements(app.config().network),
       accounts: ghAccounts(),
-      skills: skillsInstalled(),
+      skills: skillsStatus(skillsOptions(app.config())),
       link: linkStatus(),
       urls: app.opts.urls ?? [],
       network: app.opts.network ?? "tailscale",
@@ -268,7 +279,7 @@ const api: Record<string, Handler> = {
     return editLearning(app.db, id, { title: body.title, body: body.body, keywords: strings(body.keywords, "keywords"), add_techs: add, remove_techs: remove });
   },
   "DELETE /api/learning/:id": ({ app, params }) => deleteLearning(app.db, Number(params.id)),
-  "POST /api/skills/install": ({ app }) => (app.opts.demo ? { installed: { claude: ["~/.claude/skills/devlog-record"] } } : { installed: installSkills() }),
+  "POST /api/skills/install": ({ app }) => (app.opts.demo ? { installed: [], conflicts: [], agents: DEMO_SETUP.skills.agents } : installSkills(skillsOptions(app.config()))),
   "POST /api/link": ({ app }) => (app.opts.demo ? DEMO_SETUP.link : link()),
   "POST /api/collect": ({ app, body }) => {
     const months = Number(body.months) || 0;

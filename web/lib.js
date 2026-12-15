@@ -94,7 +94,7 @@ const copyTimers = new WeakMap();
 export function copyable(text) {
   const code = h("code", {}, text);
   const button = h("button", { type: "button", class: "small" }, t("copy.button"));
-  const status = h("p", { class: "copy-status", role: "status" });
+  const status = h("div", { class: "copy-status", role: "status" }); // not a <p>: `.panel p:empty` hides those, and a hidden live region is not announced
   button.addEventListener("click", async () => {
     clearTimeout(copyTimers.get(button));
     const ok = await copyText(text);

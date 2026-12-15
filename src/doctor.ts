@@ -1,9 +1,11 @@
 // Environment checks for `devlog doctor` and the setup wizard. Every failed check says how to fix it
 // and whether the fix needs the human (logins, installs) or an agent can run it.
 import { existsSync } from "node:fs";
-import { agentClis, linkStatus, skillsInstalled, which } from "./agents.ts";
+import { join } from "node:path";
+import { linkStatus, which } from "./agents.ts";
+import { detectAgents, skillsStatus } from "./skills.ts";
 import { ghAccounts } from "./collect.ts";
-import { configPath, dbPath, DEFAULT_PORT, loadConfig } from "./config.ts";
+import { configPath, dbPath, DEFAULT_PORT, loadConfig, skillsOptions } from "./config.ts";
 import { connect, schemaVersion } from "./db.ts";
 import { splitCandidates } from "./edit.ts";
 import { awaitingApproval } from "./repos.ts";
@@ -30,8 +32,8 @@ export function requirements(network: NetworkSetting = loadConfig().network): Ch
   const logged = gh ? ghAccounts().filter((a) => a.state === "success").map((a) => a.login) : [];
   out.push(check("gh_login", logged.length > 0, logged.join(", ") || "no GitHub account logged in", "gh auth login", "human"));
   out.push(tailscaleCheck(network));
-  const clis = Object.entries(agentClis()).filter(([, p]) => p).map(([name]) => name);
-  out.push(check("agent", clis.length > 0, clis.join(", ") || "neither Claude Code nor Codex found",
+  const clis = detectAgents(undefined, { cliOnly: true }).filter((a) => a.readsShared || a.skillsDir).map((a) => a.name);
+  out.push(check("agent", clis.length > 0, clis.join(", ") || "no coding agent with skills found (Claude Code, Codex, Gemini CLI, Cursor, …)",
     "install Claude Code (https://claude.com/claude-code) or Codex (https://developers.openai.com/codex)", "human"));
   return out;
 }
@@ -98,11 +100,12 @@ export function doctor(): { ok: boolean; version: VersionInfo; checks: Check[]; 
   checks.push(check("link", link.linked && link.on_path,
     link.linked ? (link.on_path ? `${link.path} -> clone` : `${link.path} linked, but ~/.local/bin is not on PATH`) : `${link.path} missing`,
     link.linked ? `add ~/.local/bin to PATH in your shell profile` : "./devlog link", link.linked ? "human" : "agent"));
-  const skills = skillsInstalled();
-  const missing = Object.entries(skills).flatMap(([agent, s]) => Object.entries(s).filter(([, ok]) => !ok).map(([n]) => `${agent}:${n}`));
-  checks.push(check("skills", Object.keys(skills).length > 0 && !missing.length,
-    missing.length ? `missing or outdated: ${missing.join(", ")}` : Object.keys(skills).length ? `installed for ${Object.keys(skills).join(", ")}` : "no agent found",
-    "devlog skills install", "agent"));
+  const skills = skillsStatus(cfg ? skillsOptions(cfg) : {});
+  const bad = skills.targets.flatMap((t) => Object.entries(t.skills).filter(([, s]) => s !== "current").map(([n, s]) => `${join(t.dir, n)} ${s === "foreign" ? "is not devlog's (left alone)" : s}`));
+  checks.push(check("skills", skills.ok,
+    skills.ok ? `current in ${skills.targets.map((t) => t.dir).join(", ")}; agents: ${skills.agents.map((a) => a.name).join(", ") || "none detected"}` : bad.join("; "),
+    skills.conflicts.length ? `move away ${skills.conflicts.map((c) => c.path).join(", ")} (not made by devlog), then devlog skills install` : "devlog skills install",
+    skills.conflicts.length ? "human" : "agent"));
   const failed = checks.filter((c) => !c.ok && c.required);
   // humans first: an agent cannot get past a missing login
   const next = failed.find((c) => c.needs === "human") ?? failed[0];

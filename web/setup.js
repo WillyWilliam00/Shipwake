@@ -141,18 +141,41 @@ const STEP_VIEWS = {
       chipEditor({ items: [...data.config.branches], label: t("setup.branches.add"), onChange: (items) => saveConfig({ branches: items }), placeholder: "release" }));
   },
 
-  skills({ data, go, step }) {
-    const rows = Object.entries(data.skills).map(([agent, skills]) => {
-      const ok = Object.values(skills).every(Boolean);
-      return h("li", {}, h("span", { class: ok ? "status-ok" : "status-bad" }, ok ? "✓ " : "✕ "),
-        t("setup.skills.status", { agent, state: t(ok ? "setup.skills.installed" : "setup.skills.missing") }));
+  skills({ data, saveConfig, go, step }) {
+    const mark = (ok) => h("span", { class: ok ? "status-ok" : "status-bad" }, ok ? "✓ " : "✕ ");
+    const agents = data.skills.agents.length
+      ? h("ul", { class: "repo-list" }, data.skills.agents.map((a) => h("li", {}, h("span", {}, a.name), h("span", { class: "counts" }, a.how))))
+      : h("p", { class: "hint" }, t("setup.skills.noAgents"));
+    const folders = data.skills.targets.map((tg) => {
+      const states = Object.entries(tg.skills);
+      const ok = states.every(([, s]) => s === "current");
+      return h("li", {}, h("span", {}, mark(ok), h("code", {}, tg.dir)),
+        h("span", { class: "counts" }, ok ? t("setup.skills.installed") : states.filter(([, s]) => s !== "current").map(([n, s]) => `${n}: ${t(`setup.skills.state.${s}`)}`).join(", ")));
     });
     const linkOk = data.link.linked && data.link.on_path;
+    const custom = chipEditor({
+      items: [...data.config.skills_dirs], label: t("setup.skills.custom"), hint: t("setup.skills.custom.hint"), placeholder: "~/my-agent/skills",
+      onChange: async (items) => { await saveConfig({ skills_dirs: items }); go(step); },
+    });
+    const status = h("p", { class: "hint", role: "status" });
     return panel("setup.step.skills", "setup.skills.lead",
-      h("ul", { class: "repo-list" }, rows,
-        h("li", {}, h("span", { class: linkOk ? "status-ok" : "status-bad" }, linkOk ? "✓ " : "✕ "), h("span", {}, h("code", {}, "devlog"), ` → ${data.link.path}`))),
+      h("h3", {}, t("setup.skills.agents")), agents,
+      h("h3", {}, t("setup.skills.folders")),
+      h("ul", { class: "repo-list" }, folders,
+        h("li", {}, h("span", {}, mark(linkOk), h("code", {}, "devlog"), ` → ${data.link.path}`))),
+      data.skills.conflicts.length ? h("p", { class: "error" }, t("setup.skills.conflicts", { paths: data.skills.conflicts.map((c) => c.path).join(", ") })) : null,
       h("p", { class: "choice" },
-        h("button", { type: "button", class: "primary", onclick: async () => { await api("skills/install", { method: "POST", body: {} }); await api("link", { method: "POST", body: {} }); go(step); } }, t("setup.skills.install"))));
+        h("button", { type: "button", class: "primary", onclick: async () => {
+          try {
+            await api("skills/install", { method: "POST", body: {} });
+            await api("link", { method: "POST", body: {} });
+            go(step);
+          } catch (e) {
+            status.textContent = e.message;
+          }
+        } }, t("setup.skills.install"))),
+      status,
+      custom);
   },
 
   history({ data }) {

@@ -1,8 +1,8 @@
 *.db
 *.db-wal
 *.db-shm
-.venv/
-__pycache__/
 .env
 config.toml
 !examples/config.example.toml
+node_modules/
+.DS_Store

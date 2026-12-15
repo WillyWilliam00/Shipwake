@@ -1,0 +1,12 @@
+# Example ~/.config/devlog/config.toml (invented values). The setup page or `devlog init` writes it for you.
+
+github_user = "alex-rivera"              # whose merged PRs and commits to read (a gh account on this machine)
+owner_login = "alex@example.com"         # Tailscale login with full access to the web UI
+others = "read"                          # other tailnet users: "read" or "none"
+port = 8790
+branches = ["main", "master", "staging", "develop", "production"]   # direct commits to these count too
+exclude_owners = ["some-oss"]            # skip every repo of these owners
+exclude_repos = ["northwind-shop/legacy-*"]   # glob patterns on owner/name
+include_repos = ["northwind-shop/infra"] # repos the GitHub search does not find
+setup_done = true
+update_check = true                      # web UI shows "new version available" (checked at most once a day)

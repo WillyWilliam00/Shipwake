@@ -1,0 +1,64 @@
+// Environment checks for `devlog doctor` and the setup wizard. Every failed check says how to fix it
+// and whether the fix needs the human (logins, installs) or an agent can run it.
+import { existsSync } from "node:fs";
+import { agentClis, linkStatus, skillsInstalled, which } from "./agents.ts";
+import { ghAccounts } from "./collect.ts";
+import { configPath, dbPath, loadConfig } from "./config.ts";
+import { compareVersions } from "./updates.ts";
+import { isInstalled, isRunning } from "./service.ts";
+import { ipv4, TailscaleError } from "./tailscale.ts";
+
+export const MIN_NODE = "22.16.0";
+
+export interface Check { id: string; ok: boolean; detail: string; fix: string | null; needs: "human" | "agent" | null; required: boolean }
+
+const check = (id: string, ok: boolean, detail: string, fix: string, needs: "human" | "agent", required = true): Check =>
+  ({ id, ok, detail, fix: ok ? null : fix, needs: ok ? null : needs, required });
+
+const mac = process.platform === "darwin";
+
+/** Machine requirements (setup wizard step 1). */
+export function requirements(): Check[] {
+  const node = process.versions.node;
+  const out = [check("node", compareVersions(node, MIN_NODE) >= 0, `Node.js ${node}`, `install Node.js ${MIN_NODE} or newer: https://nodejs.org/`, "human")];
+  const gh = which("gh");
+  out.push(check("gh", !!gh, gh ?? "GitHub CLI (gh) not found", mac ? "brew install gh" : "install gh: https://github.com/cli/cli#installation", "human"));
+  const logged = gh ? ghAccounts().filter((a) => a.state === "success").map((a) => a.login) : [];
+  out.push(check("gh_login", logged.length > 0, logged.join(", ") || "no GitHub account logged in", "gh auth login", "human"));
+  let ip: string | null = null;
+  let tsDetail = "";
+  try { ip = ipv4(); } catch (e) { tsDetail = (e as TailscaleError).message; }
+  out.push(check("tailscale", !!ip, ip ? `Tailscale IP ${ip}` : tsDetail,
+    which("tailscale") ? "sudo tailscale up   # then log in from the URL it prints" : "install Tailscale: https://tailscale.com/download", "human"));
+  const clis = Object.entries(agentClis()).filter(([, p]) => p).map(([name]) => name);
+  out.push(check("agent", clis.length > 0, clis.join(", ") || "neither Claude Code nor Codex found",
+    "install Claude Code (https://claude.com/claude-code) or Codex (https://developers.openai.com/codex)", "human"));
+  return out;
+}
+
+export function doctor(): { ok: boolean; checks: Check[]; next: { id: string; fix: string; needs: string } | null } {
+  const checks = requirements();
+  const cfgFile = configPath();
+  const cfg = existsSync(cfgFile) ? loadConfig(cfgFile) : null;
+  checks.push(check("config", !!cfg?.github_user && !!cfg?.setup_done,
+    cfg ? `${cfgFile}${cfg.github_user ? ` (GitHub user ${cfg.github_user})` : " (no GitHub user yet)"}${cfg.setup_done ? "" : ", setup not finished"}` : `${cfgFile} missing`,
+    "./devlog start and finish the setup page, or ask the human for the choices and run devlog init", "agent"));
+  const db = dbPath();
+  checks.push(check("db", existsSync(db), existsSync(db) ? db : `${db} does not exist yet`, "./devlog start (or devlog migrate)", "agent"));
+  const link = linkStatus();
+  checks.push(check("link", link.linked && link.on_path,
+    link.linked ? (link.on_path ? `${link.path} -> clone` : `${link.path} linked, but ~/.local/bin is not on PATH`) : `${link.path} missing`,
+    link.linked ? `add ~/.local/bin to PATH in your shell profile` : "./devlog link", link.linked ? "human" : "agent"));
+  const skills = skillsInstalled();
+  const missing = Object.entries(skills).flatMap(([agent, s]) => Object.entries(s).filter(([, ok]) => !ok).map(([n]) => `${agent}:${n}`));
+  checks.push(check("skills", Object.keys(skills).length > 0 && !missing.length,
+    missing.length ? `missing or outdated: ${missing.join(", ")}` : Object.keys(skills).length ? `installed for ${Object.keys(skills).join(", ")}` : "no agent found",
+    "devlog skills install", "agent"));
+  const running = isRunning();
+  checks.push(check("service", running, running ? "running" : isInstalled() ? "installed but not running" : "not installed",
+    isInstalled() ? (mac ? "launchctl kickstart -k gui/$UID/dev.devlog.server" : "systemctl --user restart devlog") : "devlog service install", "agent"));
+  const failed = checks.filter((c) => !c.ok && c.required);
+  // humans first: an agent cannot get past a missing login
+  const next = failed.find((c) => c.needs === "human") ?? failed[0];
+  return { ok: !failed.length, checks, next: next ? { id: next.id, fix: next.fix!, needs: next.needs! } : null };
+}

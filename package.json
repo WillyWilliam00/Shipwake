@@ -1,0 +1,24 @@
+{
+  "name": "devlog",
+  "version": "0.1.0",
+  "description": "A searchable log of your engineering work, built from GitHub by an AI agent and served over Tailscale.",
+  "license": "MIT",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22.16.0"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/WillyWilliam00/devlog.git"
+  },
+  "scripts": {
+    "start": "./devlog start",
+    "test": "node --experimental-strip-types --disable-warning=ExperimentalWarning --test \"tests/**/*.test.ts\"",
+    "typecheck": "tsc --noEmit -p ."
+  },
+  "devDependencies": {
+    "@types/node": "^22.16.0",
+    "typescript": "^5.9.0"
+  }
+}

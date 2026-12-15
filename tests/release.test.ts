@@ -120,9 +120,18 @@ async function startInClone(args: string[], tag: string | null) {
     let stdout = "";
     let stderr = "";
     const timer = setTimeout(() => child.kill("SIGKILL"), 60_000);
-    child.stdout.on("data", (d) => {
+    let stopped = false;
+    child.stdout.on("data", async (d) => {
       stdout += d;
-      if (/Press Ctrl\+C to stop/.test(stdout)) child.kill("SIGTERM");
+      if (stopped || !/Press Ctrl\+C to stop/.test(stdout)) return;
+      // once (a second signal means "stop now" and exits 1), and only once the server answers: on Node 22.16 a
+      // SIGTERM sent the instant the banner arrived sometimes ended the run with status 1 (seen only in this test)
+      stopped = true;
+      for (let i = 0; i < 100; i++) {
+        if (await fetch(`http://127.0.0.1:${port}/api/me`).then((r) => r.ok, () => false)) break;
+        await new Promise((ok) => setTimeout(ok, 50));
+      }
+      child.kill("SIGTERM");
     });
     child.stderr.on("data", (d) => (stderr += d));
     child.on("close", (status) => { clearTimeout(timer); done({ status, stdout, stderr }); });
@@ -140,7 +149,7 @@ test("./devlog start on a fresh clone switches to the latest release before sett
   // v0.0.1 is this very code: no Tailscale in this sandbox, so it runs local only and stops cleanly on SIGTERM
   assert.match(r.run.stdout, new RegExp(`http://localhost:${r.port}/setup`));
   assert.match(r.run.stdout, /Local only: Tailscale is not running/);
-  assert.equal(r.run.status, 0, r.run.stderr);
+  assert.equal(r.run.status, 0, r.run.stderr + "\n--stdout--\n" + r.run.stdout);
 });
 
 test("./devlog start --dev never moves the clone", async () => {

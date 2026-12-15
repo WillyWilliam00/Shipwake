@@ -126,3 +126,45 @@ test("./devlog start without any release warns and stays on main", () => {
   assert.match(r.config, /channel = "release"/);
 });
 
+
+test("devlog update compares the checkout with the release tag, not only the version", async () => {
+  const { check, checkout, migrationsAt } = await import("../src/updates.ts");
+  // main at the commit before the release commit: package.json already says 0.1.0, but HEAD is not v0.1.0
+  const dir = mkdtempSync(join(tmpdir(), "devlog-upd-"));
+  git(dir, "init", "-q");
+  mkdirSync(join(dir, "src", "migrations"), { recursive: true });
+  writeFileSync(join(dir, "src", "migrations", "0001_init.sql"), "");
+  writeFileSync(join(dir, "package.json"), JSON.stringify({ version: "0.1.0" }));
+  git(dir, "add", ".");
+  git(dir, "commit", "-q", "-m", "feat: work");
+  const before = git(dir, "rev-parse", "HEAD");
+  writeFileSync(join(dir, "CHANGELOG.md"), "# Changelog\n\n## 0.1.0\n\n* first\n");
+  git(dir, "add", ".");
+  git(dir, "commit", "-q", "-m", "chore(main): release 0.1.0");
+  git(dir, "tag", "v0.1.0");
+  git(dir, "checkout", "-q", "-B", "main", before);
+
+  const info = await check({ fetch: false, current: "0.1.0", cwd: dir });
+  assert.equal(info.available, true);
+  assert.equal(info.reason, "not-at-tag");
+  assert.equal(info.at_tag, false);
+  assert.equal(info.tag, "v0.1.0");
+  assert.equal(await migrationsAt("v0.1.0", dir), 1);
+
+  // a local change still blocks the move
+  writeFileSync(join(dir, "package.json"), JSON.stringify({ version: "0.1.0", edited: true }));
+  await assert.rejects(checkout("v0.1.0", dir), /local changes/);
+  git(dir, "checkout", "--", "package.json");
+
+  await checkout("v0.1.0", dir);
+  assert.equal(exactTag(dir), "v0.1.0");
+  const after = await check({ fetch: false, current: "0.1.0", cwd: dir });
+  assert.equal(after.available, false);
+  assert.equal(after.at_tag, true);
+
+  // an unreleased newer version is never moved back to an older release
+  git(dir, "checkout", "-q", "main");
+  assert.deepEqual((({ available, reason }) => ({ available, reason }))(await check({ fetch: false, current: "0.2.0", cwd: dir })), { available: false, reason: "ahead" });
+  // a newer release is offered as before
+  assert.equal((await check({ fetch: false, current: "0.0.9", cwd: dir })).reason, "newer-release");
+});

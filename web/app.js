@@ -95,7 +95,7 @@ async function showNotices() {
   try {
     const update = await api("update");
     if (update.available) {
-      box.replaceChildren(t("notice.update", { latest: update.latest, current: update.current }), " ", h("code", {}, "devlog update"));
+      box.replaceChildren(t(update.reason === "not-at-tag" ? "notice.update.tag" : "notice.update", { latest: update.latest, current: update.current }), " ", h("code", {}, "devlog update"));
       box.hidden = false;
     }
   } catch {

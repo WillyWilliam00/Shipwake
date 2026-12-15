@@ -12,13 +12,21 @@
     "type": "git",
     "url": "git+https://github.com/WillyWilliam00/devlog.git"
   },
+  "workspaces": [
+    "shared",
+    "backend",
+    "frontend"
+  ],
   "scripts": {
     "start": "./devlog start",
-    "test": "node --experimental-strip-types --disable-warning=ExperimentalWarning --test \"tests/**/*.test.ts\"",
-    "typecheck": "tsc --noEmit -p ."
+    "test": "npm run test:legacy && npm run test:workspaces",
+    "test:legacy": "node --experimental-strip-types --disable-warning=ExperimentalWarning --test \"tests/**/*.test.ts\"",
+    "test:workspaces": "npm run test --workspaces --if-present",
+    "typecheck": "npm run typecheck:legacy && npm run typecheck --workspaces --if-present",
+    "typecheck:legacy": "tsc --noEmit -p ."
   },
   "devDependencies": {
-    "@types/node": "^22.16.0",
-    "typescript": "^5.9.0"
+    "@types/node": "^22.20.8",
+    "typescript": "^6.0.3"
   }
 }

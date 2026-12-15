@@ -1,6 +1,14 @@
 # Extraction examples
 
-All examples are invented.
+All examples are invented. To record one, write it to a temporary file and pass the file to `devlog add`
+(no heredoc or pipe: agent permissions often block them), then delete the file, since it holds the owner's
+work data:
+
+```sh
+# file written with the agent's file tool: /tmp/devlog-entry-NW-482.json
+devlog add /tmp/devlog-entry-NW-482.json --json
+rm -f /tmp/devlog-entry-NW-482.json
+```
 
 ## 1. Task vs learning
 

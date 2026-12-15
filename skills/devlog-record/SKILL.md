@@ -66,7 +66,11 @@ not be there cannot be fixed by adding again. Use the edit commands (`--json`, e
 - **learnings** are separate from tasks: the reusable insight someone would want next year on a
   different project. Zero is fine; most tasks have zero or one. A learning states a fact ("X happens
   because Y; do Z"), not a diary ("I fixed X"). Body: enough to apply it without the task.
-- **technologies**: canonical product names, the most specific that applies, plus the platform
+- **technologies** are what the owner **wrote code for, configured or integrated in this change**. A system
+  that is only mentioned, involved, or the source of an error (the tax service that rejected an address,
+  the API whose outage triggered a fallback) is not a technology of the task: put its name in `keywords`,
+  so search still finds it. When unsure whether the owner worked with something, prefer `keywords`.
+  Use canonical product names, the most specific that applies, plus the platform
   (`SFRA` with `parent: "Salesforce Commerce Cloud"`). devlog normalizes aliases (SFCC, Demandware,
   B2C Commerce are one technology), so do not invent variants. Kinds: language, framework, platform,
   service, tool, library. Skip ubiquitous noise (Git, JSON) unless it is what the task was about.

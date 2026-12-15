@@ -18,6 +18,12 @@ key derived from the earliest source, so re-running an extraction updates instea
 Learnings are separate rows linked to the task: the reusable insight is what you search for a year
 later on another project, and most tasks have none.
 
+Technologies are what the owner wrote code for, configured or integrated in that change; a system that
+was only mentioned, involved or the source of an error goes into keywords. Tagging every system a PR
+names made technology pages list work the owner never did on them ("tasks with the tax service" showing
+a try/catch), while keywords keep such tasks findable. When unsure, the skill prefers keywords: a missed
+technology is one edit away, a wrong one pollutes the page and returns on the next extraction.
+
 ## One source, many tasks
 
 A pull request can close several tickets. Tasks and sources are many-to-many (`task_sources`): such a PR

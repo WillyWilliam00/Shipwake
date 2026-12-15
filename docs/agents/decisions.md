@@ -66,6 +66,18 @@ owner is choosing it explicitly. Unignoring restores the whole group of names bu
 which are gone with the technology; the next entry naming it creates it again. The ignore list is data,
 not config: it is about this log's content, like aliases.
 
+## "Where from?" shows the records, not a description
+
+A technology the agent created can be a name the owner does not recognize when reviewing it ("Vaul"). Every
+technology in the web UI (the review cards, the table of all technologies, the technology page) has a
+"Where from?" button that opens a native modal `<dialog>` with the tasks and learnings tagged with it, each
+with its pull requests and commits linked to GitHub; `devlog tech show NAME` prints the same, and both read
+`GET /api/tech/:id/sources`, which readers can use like the other read endpoints. The data is only what is
+already recorded (`task_tech`, `learning_tech`, `task_sources`); a learning's sources are its task's. There
+is deliberately no description of the technology or documentation link: the record skill would have to
+write them, and the records that brought the name in already say what it was used for. The dialog is
+loaded on open, one per page, and closes when a link inside it is followed.
+
 ## New repositories need approval
 
 Search finds every repository the user touched, including ones they would not want in their log (a

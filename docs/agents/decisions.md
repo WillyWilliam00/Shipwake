@@ -70,6 +70,15 @@ devlog runs from its clone through the `./devlog` launcher; `devlog link` puts i
 checking out the latest release tag (`devlog update`), backing up the database and running forward-only
 migrations. Configuration and data live outside the clone (XDG paths), so the clone stays pristine.
 
+## No automatic start (for now)
+
+devlog runs only while `./devlog start` runs in a terminal; Ctrl+C stops it cleanly (connections closed,
+database checkpointed). A background service (systemd user unit, launchd agent) was built and then
+deferred: it adds platform-specific code that CI cannot exercise on macOS, needs extra steps to survive
+logout (`loginctl enable-linger`), must be restarted after every `devlog update`, and hides where and
+whether devlog is running. While devlog is young, an explicit foreground process is simpler to
+understand, debug and update. Automatic start may come back later as an opt-in.
+
 ## Releases
 
 SemVer from Conventional Commits via release-please: the version lives only in `package.json`; the

@@ -36,11 +36,11 @@ in, Tailscale running; the app's bundled CLI is enough, `tailscale` does not nee
 1. `git clone https://github.com/WillyWilliam00/devlog && cd devlog` (or `git checkout` the release branch in an existing clone).
 2. `./devlog doctor` reports Node, gh, Tailscale and the agent as ok.
 3. `./devlog start` prints the Tailscale URLs; the setup page opens from another device on the tailnet.
-4. Walk the wizard: account, "Find my repos", branches, install skills (also links `~/.local/bin/devlog`).
-5. Install the service from the wizard (or `devlog service install`): `launchctl list dev.devlog.server`
-   shows it, the page still loads after stopping `./devlog start`, and it comes back after logging out and in.
-6. `devlog service uninstall` removes `~/Library/LaunchAgents/dev.devlog.server.plist` and stops the server.
-7. Optionally `./devlog demo && ./devlog start --demo --port 8791` for a quick look at the UI in Safari.
+4. Walk the wizard: account, "Find my repos", branches, install skills (also links `~/.local/bin/devlog`),
+   history; the last step lists the Tailscale addresses.
+5. Ctrl+C in the `./devlog start` terminal prints "stopping devlog…", returns to the prompt with exit code 0,
+   and the page no longer loads; `./devlog start` again brings it back with the same data.
+6. Optionally `./devlog demo && ./devlog start --demo --port 8791` for a quick look at the UI in Safari.
 
 ## Commit messages and releases
 

@@ -13,7 +13,6 @@ import { LAUNCHER, VERSION } from "./paths.ts";
 import * as queries from "./queries.ts";
 import { report, toMarkdown } from "./report.ts";
 import { HL_END, HL_START, search } from "./search.ts";
-import * as service from "./service.ts";
 import { ipv4, selfInfo, TailscaleError } from "./tailscale.ts";
 import { KINDS, listTechs, markReviewed, merge, TechError } from "./techs.ts";
 import * as updates from "./updates.ts";
@@ -49,15 +48,14 @@ const HELP = `devlog ${VERSION}: a searchable log of your engineering work, buil
 Usage: devlog <command> [options]      (every command accepts --json)
 
 Setup
-  start [--port N] [--owner LOGIN]   create config and DB if missing, start the web server, print the setup URL
+  start [--port N] [--owner LOGIN]   create config and DB if missing, run the web server in the foreground (Ctrl+C stops it)
   init --github-user LOGIN [--exclude OWNER|PATTERN]... [--include OWNER/NAME]... [--branches a,b] [--port N] [--others read|none]
                                      configure without the web wizard
   doctor                             check requirements and setup; says how to fix each problem and who must do it
   link                               put \`devlog\` on PATH (~/.local/bin/devlog -> this clone)
   skills install                     install the devlog skills for Claude Code and Codex
-  service install|uninstall          run the server in the background (systemd user unit / launchd agent)
   update [--check]                   upgrade the clone to the latest release tag
-  serve [--port N]                   run the web server in the foreground (used by the service)
+  serve [--port N]                   run the web server only (no config/DB creation, no setup URL)
 
 Daily use
   collect [--since 1d|2w|6m|DATE]    queue new merged PRs and central-branch commits (default: since last collect)
@@ -123,31 +121,32 @@ const commands: Record<string, Command> = {
     if (await portBusy(port)) {
       const info = selfInfo();
       const url = `http://${info.dns_name || info.ip}:${port}/${page}`;
-      out.emit({ running: true, urls: [url], created }, `devlog is already running (the service?): ${url}`);
+      out.emit({ running: true, urls: [url], created }, `devlog is already running (in another terminal?): ${url}`);
       return OK;
     }
     if (!cfg.owner_login && !o.demo) {
       console.error("warning: no owner Tailscale login detected (tagged device?). Only this machine has owner access; set owner_login in the config or use --owner.");
     }
-    const { urls } = await serve(o, port);
-    const lines = [`devlog ${VERSION} is running. Open:`, ...urls.map((u) => `  ${u}${page}`)];
+    const running = await serve(o, port);
+    const lines = [`devlog ${VERSION} is running. Open:`, ...running.urls.map((u) => `  ${u}${page}`)];
     if (created.length) lines.push(`created: ${created.join(", ")}`);
-    lines.push("Press Ctrl+C to stop. To keep it running, install the service (setup page or `devlog service install`).");
-    out.emit({ running: true, urls: urls.map((u) => u + page), created }, lines.join("\n"));
-    return new Promise<number>(() => {}); // serve until killed
+    lines.push("Press Ctrl+C to stop. devlog is reachable only while this keeps running.");
+    out.emit({ running: true, urls: running.urls.map((u) => u + page), created }, lines.join("\n"));
+    return untilStopped(running, out);
   },
 
   async serve(_args, o, out) {
     const cfg = loadConfig();
     const port = intOpt(o.port, "port") ?? cfg.port;
+    let running;
     try {
-      const { urls } = await serve(o, port);
-      out.emit({ urls }, `devlog ${VERSION} listening on ${urls.join(", ")}`);
+      running = await serve(o, port);
     } catch (e) {
       if (e instanceof TailscaleError) return out.error(`${e.message}. devlog only listens on Tailscale; run \`sudo tailscale up\`.`);
       return out.error(`cannot listen on port ${port}: ${(e as Error).message}`);
     }
-    return new Promise<number>(() => {});
+    out.emit({ urls: running.urls }, `devlog ${VERSION} listening on ${running.urls.join(", ")} (Ctrl+C stops it)`);
+    return untilStopped(running, out);
   },
 
   init(_args, o, out) {
@@ -333,22 +332,6 @@ const commands: Record<string, Command> = {
     return OK;
   },
 
-  service(args, _o, out) {
-    try {
-      if (args[0] === "install") {
-        const r = service.install();
-        out.emit(r, `installed ${r.installed}${r.hint ? `\n${r.hint}` : ""}`);
-      } else if (args[0] === "uninstall") {
-        const r = service.uninstall();
-        out.emit(r, r.removed ? `removed ${r.removed}` : "not installed");
-      } else throw new UsageError("usage: devlog service install|uninstall");
-    } catch (e) {
-      if (e instanceof service.ServiceError) return out.error(e.message);
-      throw e;
-    }
-    return OK;
-  },
-
   demo(_args, o, out) {
     const r = buildDemo(o.db ?? demoDbPath());
     out.emit(r, `demo database with ${r.tasks} invented tasks: ${r.db}\ntry: devlog --demo search webhook   or   devlog start --demo`);
@@ -388,13 +371,26 @@ const commands: Record<string, Command> = {
     const m = spawnSync(LAUNCHER, ["migrate", "--json"], { encoding: "utf8" });
     if (m.status !== 0) return out.error(`checked out ${info.tag} but migrations failed: ${m.stdout || m.stderr}`);
     steps.push("devlog migrate");
-    if (service.isInstalled()) {
-      try { service.restart(); steps.push("restarted the service"); } catch (e) { steps.push(`could not restart the service: ${(e as Error).message}`); }
-    }
-    out.emit({ upgraded_to: info.latest, steps, migrate: JSON.parse(m.stdout) }, `upgraded to ${info.latest}: ${steps.join(", ")}`);
+    const restart = "If `./devlog start` is running, stop it with Ctrl+C and start it again to use the new version.";
+    out.emit({ upgraded_to: info.latest, steps, migrate: JSON.parse(m.stdout), restart }, `upgraded to ${info.latest}: ${steps.join(", ")}\n${restart}`);
     return OK;
   },
 };
+
+/** Keep serving until Ctrl+C (SIGINT) or SIGTERM, then close connections and the database and exit 0. */
+function untilStopped(running: { stop: () => Promise<void> }, out: Out): Promise<number> {
+  return new Promise((resolveExit) => {
+    let stopping = false;
+    const onSignal = () => {
+      if (stopping) process.exit(ERROR); // second Ctrl+C: do not wait
+      stopping = true;
+      if (!out.json) console.error("\nstopping devlog…");
+      running.stop().then(() => resolveExit(OK), () => resolveExit(ERROR));
+    };
+    process.on("SIGINT", onSignal);
+    process.on("SIGTERM", onSignal);
+  });
+}
 
 async function serve(o: Opts, port: number) {
   const { serve: start } = await import("./server.ts");

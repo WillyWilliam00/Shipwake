@@ -5,7 +5,6 @@ import { agentClis, linkStatus, skillsInstalled, which } from "./agents.ts";
 import { ghAccounts } from "./collect.ts";
 import { configPath, dbPath, loadConfig } from "./config.ts";
 import { compareVersions } from "./updates.ts";
-import { isInstalled, isRunning } from "./service.ts";
 import { ipv4, tailscaleCli, TailscaleError } from "./tailscale.ts";
 
 export const MIN_NODE = "22.16.0";
@@ -54,9 +53,6 @@ export function doctor(): { ok: boolean; checks: Check[]; next: { id: string; fi
   checks.push(check("skills", Object.keys(skills).length > 0 && !missing.length,
     missing.length ? `missing or outdated: ${missing.join(", ")}` : Object.keys(skills).length ? `installed for ${Object.keys(skills).join(", ")}` : "no agent found",
     "devlog skills install", "agent"));
-  const running = isRunning();
-  checks.push(check("service", running, running ? "running" : isInstalled() ? "installed but not running" : "not installed",
-    isInstalled() ? (mac ? "launchctl kickstart -k gui/$UID/dev.devlog.server" : "systemctl --user restart devlog") : "devlog service install", "agent"));
   const failed = checks.filter((c) => !c.ok && c.required);
   // humans first: an agent cannot get past a missing login
   const next = failed.find((c) => c.needs === "human") ?? failed[0];

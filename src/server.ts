@@ -13,7 +13,6 @@ import { requirements } from "./doctor.ts";
 import { ROOT, VERSION, WEB_DIR } from "./paths.ts";
 import * as queries from "./queries.ts";
 import { search } from "./search.ts";
-import * as service from "./service.ts";
 import { cachedWhois, decide, ipv4, selfInfo, type Who } from "./tailscale.ts";
 import { KINDS, listTechs, markReviewed, merge, TechError } from "./techs.ts";
 import { cachedCheck } from "./updates.ts";
@@ -124,7 +123,6 @@ const DEMO_SETUP = {
   accounts: [{ login: "alex-rivera", active: false, state: "success" }, { login: "alex-at-northwind", active: true, state: "success" }],
   skills: { claude: { "devlog-record": true, "devlog-recall": true }, codex: { "devlog-record": false, "devlog-recall": false } },
   link: { path: "~/.local/bin/devlog", linked: true, on_path: true, target: "~/devlog/devlog" },
-  service: { installed: false, running: false },
   urls: ["http://devbox.tailnet-example.ts.net:8790/", "http://100.101.102.103:8790/"],
 };
 
@@ -186,7 +184,6 @@ const api: Record<string, Handler> = {
       accounts: ghAccounts(),
       skills: skillsInstalled(),
       link: linkStatus(),
-      service: { installed: service.isInstalled(), running: service.isRunning() },
       urls: app.opts.urls ?? [],
     };
     return { ...base, config: app.config(), queue: queueCounts(app.db), job: app.job };
@@ -208,14 +205,6 @@ const api: Record<string, Handler> = {
   },
   "POST /api/skills/install": ({ app }) => (app.opts.demo ? { installed: { claude: ["~/.claude/skills/devlog-record"] } } : { installed: installSkills() }),
   "POST /api/link": ({ app }) => (app.opts.demo ? DEMO_SETUP.link : link()),
-  "POST /api/service/install": ({ app }) => {
-    if (app.opts.demo) return { installed: "~/.config/systemd/user/devlog.service", hint: null };
-    try {
-      return service.install();
-    } catch (e) {
-      throw new ApiError(500, (e as Error).message);
-    }
-  },
   "POST /api/collect": ({ app, body }) => {
     const months = Number(body.months) || 0;
     if (app.opts.demo) return { ...app.job, result: { repos: 5, prs: 0, commits: 0, pending: 2, errors: [] } };
@@ -308,16 +297,39 @@ export function handler(app: App) {
 }
 
 /** Start listening on 127.0.0.1 and the Tailscale IPv4. Throws TailscaleError without Tailscale. */
-export async function serve(opts: { dbFile: string; cfgFile?: string; port: number; demo?: boolean }): Promise<{ urls: string[]; servers: Server[] }> {
+export interface Running { urls: string[]; servers: Server[]; stop: () => Promise<void> }
+
+export async function serve(opts: { dbFile: string; cfgFile?: string; port: number; demo?: boolean }): Promise<Running> {
   const ip = ipv4();
   const info = selfInfo();
   const hosts = new Set(["127.0.0.1", "localhost", ip, info.host.toLowerCase(), info.dns_name.toLowerCase(), info.dns_name.split(".")[0].toLowerCase()].filter(Boolean));
   const urls = [info.dns_name, ip].filter(Boolean).map((h) => `http://${h}:${opts.port}/`);
   const app = new App({ ...opts, hosts, urls });
-  const servers = await Promise.all(["127.0.0.1", ip].map((addr) => new Promise<Server>((ok, fail) => {
-    const s = createServer(handler(app));
-    s.once("error", fail);
-    s.listen(opts.port, addr, () => ok(s));
-  })));
-  return { urls, servers };
+  const { servers, stop } = await listen(app, ["127.0.0.1", ip], opts.port);
+  return { urls, servers, stop };
+}
+
+/** Listen on each address; `stop` closes every connection, then the database (checkpointing the WAL). */
+export async function listen(app: App, addresses: string[], port: number): Promise<{ servers: Server[]; stop: () => Promise<void> }> {
+  const servers: Server[] = [];
+  try {
+    for (const addr of addresses) {
+      servers.push(await new Promise<Server>((ok, fail) => {
+        const s = createServer(handler(app));
+        s.once("error", fail);
+        s.listen(port, addr, () => ok(s));
+      }));
+    }
+  } catch (e) {
+    servers.forEach((s) => s.close());
+    throw e;
+  }
+  const stop = async () => {
+    await Promise.all(servers.map((s) => new Promise<void>((done) => {
+      s.close(() => done());
+      s.closeAllConnections(); // keep-alive connections would otherwise hold close() open
+    })));
+    if (app.db.isOpen) app.db.close();
+  };
+  return { servers, stop };
 }

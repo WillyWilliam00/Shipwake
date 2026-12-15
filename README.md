@@ -52,11 +52,13 @@ cd devlog
 ./devlog start          # or tell your agent: "set up devlog" (AGENTS.md has the steps)
 ```
 
-`./devlog start` creates the config and the database, starts the server and prints the setup page URL
-(`http://<machine>.<tailnet>.ts.net:8790/setup`). The wizard checks the requirements, lets you pick the
-GitHub account, the repositories and the central branches, installs the agent skills, puts `devlog` on
-your PATH, installs the background service, and queues your history. Then paste the sentence it shows
-into Claude Code or Codex.
+`./devlog start` creates the config and the database, runs the server in the foreground and prints the
+setup page URL (`http://<machine>.<tailnet>.ts.net:8790/setup`). The wizard checks the requirements, lets
+you pick the GitHub account, the repositories and the central branches, installs the agent skills, puts
+`devlog` on your PATH, and queues your history. Then paste the sentence it shows into Claude Code or Codex.
+
+devlog is reachable while `./devlog start` runs; Ctrl+C stops it. There is no automatic start at login
+for now: keep it in a terminal (or tmux) on the machine.
 
 To pin a specific release instead of the latest code: `git checkout v0.1.0` (any tag from
 [Releases](https://github.com/WillyWilliam00/devlog/releases)) before `./devlog start`.
@@ -65,7 +67,7 @@ To pin a specific release instead of the latest code: `git checkout v0.1.0` (any
 
 ```sh
 devlog update --check   # what's new, without changing anything
-devlog update           # checks out the latest release tag, backs up the DB, migrates, restarts the service
+devlog update           # checks out the latest release tag, backs up the DB, migrates; then restart ./devlog start
 ```
 
 The web UI shows a small notice to the owner when a new version is out (checked at most once a day;
@@ -103,7 +105,7 @@ Access control has no passwords: the server listens only on localhost and your T
 ## Commands
 
 ```text
-devlog start | serve | init | doctor | link | skills install | service install|uninstall | update [--check]
+devlog start | serve | init | doctor | link | skills install | update [--check]
 devlog collect [--since 6m] | repos | queue [--skip ID…] | add FILE|- | schema
 devlog search QUERY | show ID | tech list|review|merge | report [--since 1d]
 devlog demo | migrate

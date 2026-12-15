@@ -7,7 +7,7 @@ import { join } from "node:path";
 import { after, before, test } from "node:test";
 import { saveConfig, defaultConfig } from "../src/config.ts";
 import { add } from "../src/entries.ts";
-import { App, handler } from "../src/server.ts";
+import { App, handler, listen } from "../src/server.ts";
 import { entry } from "./helpers.ts";
 
 let server: Server;
@@ -80,4 +80,14 @@ test("static files are served and paths cannot escape the web folder", async () 
   const html = await fetch(`${base}/task/1`);
   assert.match(await html.text(), /<main id="main"/);
   assert.match(html.headers.get("content-security-policy")!, /default-src 'self'/);
+});
+
+test("stopping closes the listeners and the database", async () => {
+  const other = new App({ dbFile: join(dir, "stop.db"), cfgFile: join(dir, "config.toml") });
+  const { servers, stop } = await listen(other, ["127.0.0.1"], 0);
+  const url = `http://127.0.0.1:${(servers[0].address() as AddressInfo).port}/api/me`;
+  assert.equal((await fetch(url)).status, 200); // leaves a keep-alive connection open
+  await stop();
+  assert.equal(other.db.isOpen, false);
+  await assert.rejects(fetch(url));
 });

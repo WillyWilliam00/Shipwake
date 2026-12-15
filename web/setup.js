@@ -2,7 +2,7 @@
 import { announce, api, h, t } from "./lib.js";
 import { navigate } from "./app.js";
 
-const STEPS = ["requirements", "account", "repos", "branches", "skills", "service", "history"];
+const STEPS = ["requirements", "account", "repos", "branches", "skills", "history"];
 
 export async function setupView({ query, url, session, signal }) {
   if (session.role !== "owner") return h("div", {}, h("h1", {}, t("error.notfound")));
@@ -165,25 +165,6 @@ const STEP_VIEWS = {
         h("button", { type: "button", class: "primary", onclick: async () => { await api("skills/install", { method: "POST", body: {} }); await api("link", { method: "POST", body: {} }); go(step); } }, t("setup.skills.install"))));
   },
 
-  service({ data, go, step }) {
-    const status = data.service.running ? h("p", { class: "status-ok" }, t("setup.service.installed")) : null;
-    const result = h("p", { class: "hint", role: "status" });
-    return panel("setup.step.service", "setup.service.lead",
-      status,
-      data.service.running ? null : h("p", {}, h("button", { type: "button", class: "primary", onclick: async () => {
-        try {
-          const r = await api("service/install", { method: "POST", body: {} });
-          result.textContent = r.hint ?? "";
-          go(step);
-        } catch (e) {
-          result.textContent = e.message;
-        }
-      } }, t("setup.service.install"))),
-      result,
-      h("p", {}, t("setup.service.urls")),
-      h("div", { class: "checks" }, data.urls.map((u) => copyable(u))));
-  },
-
   history({ data }) {
     let months = 6;
     const progress = h("progress", { max: 100, value: 0, hidden: true });
@@ -225,6 +206,9 @@ const STEP_VIEWS = {
       status,
       h("p", {}, t("setup.history.paste")),
       copyable(t("setup.history.prompt")),
-      counts, progress);
+      counts, progress,
+      h("h3", {}, t("setup.urls.title")),
+      h("p", { class: "hint" }, t("setup.urls.lead")),
+      h("div", { class: "checks" }, data.urls.map((u) => copyable(u))));
   },
 };

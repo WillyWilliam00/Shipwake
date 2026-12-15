@@ -17,7 +17,7 @@ cd devlog
 
 `doctor --json` returns `{ok, checks[], next}`. Each check has `id`, `ok`, `detail`, `fix`, `needs`
 (`"human"` or `"agent"`) and `required`. `next` is the single next step. Work through it until only
-`config`, `link`, `skills` and `service` remain (those are handled below).
+`config`, `link` and `skills` remain (those are handled below).
 
 ## 2. Human-only fixes
 
@@ -36,11 +36,13 @@ Typical messages:
 ./devlog start
 ```
 
-It creates the config and database if missing, starts the server and prints URLs such as
-`http://<machine>.<tailnet>.ts.net:8790/setup`. Keep it running (start it in a terminal that outlives
-your session, e.g. tmux, or skip ahead to installing the service). Send the human the URL. The wizard
-walks them through: requirements, GitHub account, repositories and exclusions, central branches,
-skills and `devlog` on PATH, the background service, and history.
+It creates the config and database if missing, runs the server in the foreground and prints URLs such
+as `http://<machine>.<tailnet>.ts.net:8790/setup`. devlog is reachable only while this process runs
+(there is no automatic start; Ctrl+C stops it). If you start it, do so in a terminal that outlives your
+session (e.g. tmux) and tell the human where it runs; better, let the human run `./devlog start` in a
+terminal of their own. Send the human the URL. The wizard walks them through: requirements, GitHub
+account, repositories and exclusions, central branches, skills and `devlog` on PATH, and history (with
+the addresses to open devlog from their other devices).
 
 ## 4. Configuring in chat (only if the human asks)
 
@@ -64,14 +66,12 @@ Then:
 ```sh
 ./devlog link             # ~/.local/bin/devlog -> this clone, so `devlog` works from any repo
 devlog skills install     # devlog-record and devlog-recall for Claude Code and Codex
-devlog service install    # systemd user unit (Linux) or launchd agent (macOS)
 devlog doctor --json      # should be ok now
 ```
 
 If `link` reports that `~/.local/bin` is not on PATH, give the human the line to add to their shell
-profile. On Linux, to keep the service running after logout the human may need
-`sudo loginctl enable-linger $USER`. Send the human the web URLs (`devlog start --json` prints them
-too and exits if the service is already running).
+profile. Send the human the web URLs (`devlog start --json` prints them, and exits right away if devlog
+is already running in another terminal).
 
 ## 6. History
 

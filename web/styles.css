@@ -216,7 +216,7 @@
   .wizard { display: grid; gap: 1.5rem; grid-template-columns: 1fr; }
   .steps { display: flex; gap: 0.35rem; overflow-x: auto; padding-block-end: 0.25rem; }
   .steps a {
-    flex: none; display: flex; align-items: center; gap: 0.4rem; padding: 0.35rem 0.7rem; border-radius: 999px;
+    flex: none; display: flex; align-items: center; gap: 0.4rem; padding: 0.35rem 0.7rem; border-radius: 999px; white-space: nowrap;
     text-decoration: none; color: var(--muted); font-size: 0.85rem; border: 1px solid var(--border); background: var(--surface);
     & .n { display: inline-grid; place-items: center; inline-size: 1.4rem; block-size: 1.4rem; border-radius: 50%; background: var(--surface-2); font-weight: 600; font-size: 0.75rem; }
     &[aria-current="step"] { color: var(--accent); border-color: var(--accent); }
@@ -229,7 +229,8 @@
   h1 + .hint { margin-block-start: 0.35rem; }
   .wizard { margin-block-start: 1.25rem; }
   .panel .lead { color: var(--muted); }
-  .checks { display: grid; gap: 0.5rem; }
+  .checks { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.5rem; }
+  .panel { grid-template-columns: minmax(0, 1fr); }
   .check {
     display: grid; grid-template-columns: 1.5rem 1fr; gap: 0.15rem 0.6rem; align-items: start;
     padding: 0.6rem 0.75rem; border: 1px solid var(--border); border-radius: var(--radius);
@@ -242,7 +243,7 @@
   }
   .copy {
     display: flex; align-items: center; gap: 0.5rem; background: var(--surface-2); border-radius: 0.4rem; padding: 0.3rem 0.3rem 0.3rem 0.7rem;
-    & code { flex: 1; overflow-x: auto; white-space: nowrap; }
+    & code { flex: 1; min-inline-size: 0; overflow-x: auto; white-space: nowrap; }
   }
   .wizard-nav { margin-block-start: 1rem; display: flex; justify-content: space-between; gap: 0.5rem; }
   .accounts { display: grid; gap: 0.5rem; }

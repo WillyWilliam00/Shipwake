@@ -10,3 +10,4 @@ exclude_repos = ["northwind-shop/legacy-*"]   # glob patterns on owner/name
 include_repos = ["northwind-shop/infra"] # repos the GitHub search does not find
 setup_done = true
 update_check = true                      # web UI shows "new version available" (checked at most once a day)
+channel = "release"                      # "release": follow vX.Y.Z tags; "dev": stay on main and update with git pull

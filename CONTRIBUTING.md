@@ -8,7 +8,12 @@ npm ci                 # dev tools only: TypeScript and Node types
 npm test               # node:test
 npm run typecheck      # tsc --noEmit
 ./devlog demo && ./devlog start --demo --port 8791   # try the UI with invented data
+./devlog start --dev   # your own instance from this checkout: stays on main (channel = "dev")
 ```
+
+`main` is the development branch; installs run the latest release tag. Without `--dev`, the first
+`./devlog start` of a clone switches it to the latest release (and refuses if you have local changes),
+so always use `--dev` when you develop. On the dev channel `devlog update` does nothing: use `git pull`.
 
 Requirements: Node.js 22.16 or newer (`node:sqlite` with FTS5, type stripping).
 

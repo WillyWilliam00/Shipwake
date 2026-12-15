@@ -5,6 +5,7 @@ import { agentClis, linkStatus, skillsInstalled, which } from "./agents.ts";
 import { ghAccounts } from "./collect.ts";
 import { configPath, dbPath, loadConfig } from "./config.ts";
 import { compareVersions } from "./updates.ts";
+import { latestTag, versionInfo, type VersionInfo } from "./release.ts";
 import { ipv4, tailscaleCli, TailscaleError } from "./tailscale.ts";
 
 export const MIN_NODE = "22.16.0";
@@ -35,13 +36,17 @@ export function requirements(): Check[] {
   return out;
 }
 
-export function doctor(): { ok: boolean; checks: Check[]; next: { id: string; fix: string; needs: string } | null } {
+export function doctor(): { ok: boolean; version: VersionInfo; checks: Check[]; next: { id: string; fix: string; needs: string } | null } {
   const checks = requirements();
   const cfgFile = configPath();
   const cfg = existsSync(cfgFile) ? loadConfig(cfgFile) : null;
   checks.push(check("config", !!cfg?.github_user && !!cfg?.setup_done,
     cfg ? `${cfgFile}${cfg.github_user ? ` (GitHub user ${cfg.github_user})` : " (no GitHub user yet)"}${cfg.setup_done ? "" : ", setup not finished"}` : `${cfgFile} missing`,
     "./devlog start and finish the setup page, or ask the human for the choices and run devlog init", "agent"));
+  const version = versionInfo(cfg?.channel ?? "release");
+  const latest = latestTag();
+  checks.push(check("version", true, `devlog ${version.label}, channel ${version.channel}; ` +
+    (latest ? `latest release known here: ${latest} (devlog update --check fetches newer ones)` : "no release yet"), "", "agent", false));
   const db = dbPath();
   checks.push(check("db", existsSync(db), existsSync(db) ? db : `${db} does not exist yet`, "./devlog start (or devlog migrate)", "agent"));
   const link = linkStatus();
@@ -56,5 +61,5 @@ export function doctor(): { ok: boolean; checks: Check[]; next: { id: string; fi
   const failed = checks.filter((c) => !c.ok && c.required);
   // humans first: an agent cannot get past a missing login
   const next = failed.find((c) => c.needs === "human") ?? failed[0];
-  return { ok: !failed.length, checks, next: next ? { id: next.id, fix: next.fix!, needs: next.needs! } : null };
+  return { ok: !failed.length, version, checks, next: next ? { id: next.id, fix: next.fix!, needs: next.needs! } : null };
 }

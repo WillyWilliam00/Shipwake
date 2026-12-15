@@ -5,8 +5,8 @@ import { translateDom } from "./i18n.js";
 import * as views from "./views.js";
 import { setupView } from "./setup.js";
 
-/** @type {{role: string, version: string, demo: boolean, setup_done: boolean, stats: Record<string, number>}} */
-export const session = { role: "reader", version: "", demo: false, setup_done: true, stats: {} };
+/** @type {{role: string, version: string, version_label: string, channel: string, demo: boolean, setup_done: boolean, stats: Record<string, number>}} */
+export const session = { role: "reader", version: "", version_label: "", channel: "release", demo: false, setup_done: true, stats: {} };
 
 const routes = [
   [/^\/$/, views.homeView, "home"],
@@ -82,7 +82,8 @@ async function boot() {
   }
   const owner = session.role === "owner";
   for (const el of document.querySelectorAll("[data-owner]")) el.hidden = !owner;
-  document.getElementById("version").textContent = `devlog ${session.version}`;
+  // e.g. "devlog 0.2.0 (release)" or "devlog 0.2.0 (dev, main)"
+  document.getElementById("version").textContent = `devlog ${session.version_label || session.version}`;
   document.getElementById("whoami").textContent = session.demo ? t("footer.demo") : t(owner ? "footer.owner" : "footer.reader");
   if (owner && !session.setup_done && !session.demo && location.pathname === "/") history.replaceState(null, "", "/setup");
   await render(new URL(location.href), { focus: false });

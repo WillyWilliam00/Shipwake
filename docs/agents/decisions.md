@@ -64,11 +64,25 @@ One language for CLI, server and UI. Node's type stripping runs the `.ts` files 
 type-checks in CI. Zero runtime dependencies (`node:sqlite`, `node:http`, `node:util` parseArgs, a
 small TOML subset parser). The UI is vanilla JS with native ES modules, served by the same process.
 
-## Installed from a git clone
+## Installed from a git clone, running the latest release
 
-devlog runs from its clone through the `./devlog` launcher; `devlog link` puts it on PATH. Updating is
-checking out the latest release tag (`devlog update`), backing up the database and running forward-only
-migrations. Configuration and data live outside the clone (XDG paths), so the clone stays pristine.
+devlog runs from its clone through the `./devlog` launcher; `devlog link` puts it on PATH. Configuration
+and data live outside the clone (XDG paths), so the clone stays pristine.
+
+`main` is the development branch: it can be ahead of the last release, half-migrated, or broken between
+commits. Users should run what was released, so a clone is moved to a release tag:
+
+- The first `./devlog start` of an unconfigured clone that sits on a branch runs `git fetch --tags`, picks
+  the highest `vX.Y.Z` tag in semver order, and checks it out (refusing if tracked files have local
+  changes, which it never touches). It then re-runs itself from the release's code to finish the setup.
+  With no release yet it stays on the branch and warns that the version is unreleased.
+- Afterwards the version never changes by itself. Only `devlog update` moves it, and only to the latest
+  release tag, backing up the database and running forward-only migrations first.
+- `./devlog start --dev` (config `channel = "dev"`) never moves the clone. It is for working on devlog;
+  such a clone is updated with `git pull`, and `devlog update` says so instead of acting.
+- `devlog doctor` and the web footer show the version and channel, so it is always clear what runs.
+
+release-please stays the only way releases are made (see Releases below).
 
 ## No automatic start (for now)
 

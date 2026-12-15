@@ -16,6 +16,7 @@ import { search } from "./search.ts";
 import { cachedWhois, decide, ipv4, selfInfo, type Who } from "./tailscale.ts";
 import { KINDS, listTechs, markReviewed, merge, TechError } from "./techs.ts";
 import { cachedCheck } from "./updates.ts";
+import { versionInfo, type VersionInfo } from "./release.ts";
 import type { Role } from "./types.ts";
 
 export class ApiError extends Error {
@@ -60,6 +61,7 @@ export class App {
   db: DB;
   opts: AppOptions;
   whois: (ip: string) => Who;
+  version: VersionInfo;
   job: Job = { running: false, repos_done: 0, current: null, errors: [], result: null };
   repoCache = new Map<string, { at: number; repos: DiscoveredRepo[] }>();
 
@@ -67,6 +69,8 @@ export class App {
     this.opts = { cfgFile: configPath(), ...opts };
     this.db = connect(opts.dbFile); // migrates (with a backup) after an upgrade
     this.whois = cachedWhois(60_000, opts.whois);
+    // what this process runs, read once: a later `devlog update` changes the files, not this process
+    this.version = opts.demo ? { version: VERSION, channel: "release", ref: `v${VERSION}`, release: true, label: `${VERSION} (release)` } : versionInfo(this.config().channel);
   }
 
   // demo mode never reads or writes the real config: it keeps an invented one in memory
@@ -154,7 +158,7 @@ function applyConfig(cfg: Config, body: Record<string, unknown>): Config {
 const api: Record<string, Handler> = {
   "GET /api/me": ({ app, role, who }) => {
     const cfg = app.config();
-    return { role, who, version: VERSION, demo: !!app.opts.demo, setup_done: cfg.setup_done, github_user: cfg.github_user, stats: queries.stats(app.db) };
+    return { role, who, version: VERSION, version_label: app.version.label, channel: app.version.channel, demo: !!app.opts.demo, setup_done: cfg.setup_done, github_user: cfg.github_user, stats: queries.stats(app.db) };
   },
   "GET /api/home": ({ app, query }) => ({
     ...queries.recent(app.db, { weeks: Number(query.get("weeks") || 6), before: query.get("before") || undefined }),
@@ -211,7 +215,11 @@ const api: Record<string, Handler> = {
     return app.startCollect(months ? `${Math.min(months, 60)}m` : "1d");
   },
   "GET /api/collect/status": ({ app }) => ({ job: app.job, queue: queueCounts(app.db) }),
-  "GET /api/update": async ({ app }) => (app.opts.demo || !app.config().update_check ? { current: VERSION, available: false } : cachedCheck()),
+  // the dev channel updates with git pull, so it gets no release notice
+  "GET /api/update": async ({ app }) => {
+    const cfg = app.config();
+    return app.opts.demo || !cfg.update_check || cfg.channel === "dev" ? { current: VERSION, available: false } : cachedCheck();
+  },
 };
 
 const OWNER_ONLY = new Set(Object.keys(api).filter((k) => !k.startsWith("GET /api/me") && !/^GET \/api\/(home|search|tech|task)/.test(k)));

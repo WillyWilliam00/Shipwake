@@ -18,12 +18,13 @@ export interface Config {
   include_repos: string[]; // owner/name, added to the discovered ones
   setup_done: boolean;
   update_check: boolean;
+  channel: "release" | "dev"; // release: follow vX.Y.Z tags; dev: stay on the branch (devlog itself never moves it)
 }
 
 export function defaultConfig(): Config {
   return {
     github_user: "", owner_login: "", others: "read", port: DEFAULT_PORT, branches: [...DEFAULT_BRANCHES],
-    exclude_owners: [], exclude_repos: [], include_repos: [], setup_done: false, update_check: true,
+    exclude_owners: [], exclude_repos: [], include_repos: [], setup_done: false, update_check: true, channel: "release",
   };
 }
 
@@ -41,6 +42,7 @@ export function loadConfig(path = configPath()): Config {
   for (const key of Object.keys(cfg) as (keyof Config)[]) {
     if (key in data && typeof data[key] === typeof cfg[key]) (cfg as any)[key] = data[key];
   }
+  if (cfg.channel !== "dev") cfg.channel = "release";
   return cfg;
 }
 

@@ -52,6 +52,11 @@ cd devlog
 ./devlog start          # or tell your agent: "set up devlog" (AGENTS.md has the steps)
 ```
 
+You get the **latest release**: on its first start, a fresh clone switches itself from `main` (the
+development branch) to the newest `vX.Y.Z` tag and prints `devlog X.Y.Z (latest release)`. It refuses if
+you have edited files in the clone, and if no release exists yet it stays on `main` with a warning that
+this is an unreleased version. After that the version only changes when you run `devlog update`.
+
 `./devlog start` creates the config and the database, runs the server in the foreground and prints the
 setup page URL (`http://<machine>.<tailnet>.ts.net:8790/setup`). The wizard checks the requirements, lets
 you pick the GitHub account, the repositories and the central branches, installs the agent skills, puts
@@ -60,8 +65,8 @@ you pick the GitHub account, the repositories and the central branches, installs
 devlog is reachable while `./devlog start` runs; Ctrl+C stops it. There is no automatic start at login
 for now: keep it in a terminal (or tmux) on the machine.
 
-To pin a specific release instead of the latest code: `git checkout v0.1.0` (any tag from
-[Releases](https://github.com/WillyWilliam00/devlog/releases)) before `./devlog start`.
+Working on devlog itself? Use `./devlog start --dev`: the clone stays on `main` (config
+`channel = "dev"`), and you update it with `git pull`. See [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## Upgrade
 
@@ -69,6 +74,10 @@ To pin a specific release instead of the latest code: `git checkout v0.1.0` (any
 devlog update --check   # what's new, without changing anything
 devlog update           # checks out the latest release tag, backs up the DB, migrates; then restart ./devlog start
 ```
+
+`devlog update` only ever moves to the latest release tag. On the dev channel it does nothing and tells
+you to `git pull` instead. `devlog doctor` and the web UI footer show the running version and channel,
+e.g. `0.2.0 (release)` or `0.2.0 (dev, main)`.
 
 The web UI shows a small notice to the owner when a new version is out (checked at most once a day;
 `update_check = false` in the config turns it off).

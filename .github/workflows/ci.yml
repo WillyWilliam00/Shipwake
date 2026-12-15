@@ -18,6 +18,8 @@ jobs:
         node: ["22.16", "22", "lts/*"]
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0 # tests clone this repository
       - uses: actions/setup-node@v4
         with:
           node-version: ${{ matrix.node }}

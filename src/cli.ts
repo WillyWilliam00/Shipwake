@@ -1,4 +1,5 @@
 // `devlog` command line. Every command supports --json. Exit codes: 0 ok, 1 error, 2 usage, 3 needs attention.
+import { spawn, spawnSync } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
 import { createConnection } from "node:net";
 import { parseArgs } from "node:util";
@@ -12,6 +13,7 @@ import { add, EntryError, schema } from "./entries.ts";
 import { LAUNCHER, VERSION } from "./paths.ts";
 import * as queries from "./queries.ts";
 import { report, toMarkdown } from "./report.ts";
+import { latestTag, pinToLatestRelease, versionInfo, type Channel } from "./release.ts";
 import { HL_END, HL_START, search } from "./search.ts";
 import { ipv4, selfInfo, TailscaleError } from "./tailscale.ts";
 import { KINDS, listTechs, markReviewed, merge, TechError } from "./techs.ts";
@@ -24,7 +26,7 @@ const OPTIONS = {
   port: { type: "string" }, owner: { type: "string" }, since: { type: "string" }, limit: { type: "string" }, skip: { type: "string", multiple: true },
   note: { type: "string" }, kind: { type: "string" }, check: { type: "boolean" }, months: { type: "string" }, all: { type: "boolean" },
   "github-user": { type: "string" }, exclude: { type: "string", multiple: true }, include: { type: "string", multiple: true },
-  branches: { type: "string" }, others: { type: "string" },
+  branches: { type: "string" }, others: { type: "string" }, dev: { type: "boolean" },
 } as const;
 
 type Opts = { [K in keyof typeof OPTIONS]?: (typeof OPTIONS)[K] extends { multiple: true } ? string[] : (typeof OPTIONS)[K]["type"] extends "boolean" ? boolean : string };
@@ -48,7 +50,9 @@ const HELP = `devlog ${VERSION}: a searchable log of your engineering work, buil
 Usage: devlog <command> [options]      (every command accepts --json)
 
 Setup
-  start [--port N] [--owner LOGIN]   create config and DB if missing, run the web server in the foreground (Ctrl+C stops it)
+  start [--port N] [--owner LOGIN] [--dev]
+                                     create config and DB if missing, run the web server in the foreground (Ctrl+C stops it);
+                                     the first start of a fresh clone switches it to the latest release unless --dev
   init --github-user LOGIN [--exclude OWNER|PATTERN]... [--include OWNER/NAME]... [--branches a,b] [--port N] [--others read|none]
                                      configure without the web wizard
   doctor                             check requirements and setup; says how to fix each problem and who must do it
@@ -104,10 +108,32 @@ const commands: Record<string, Command> = {
     const cfgFile = configPath();
     const created: string[] = [];
     if (!existsSync(cfgFile) && !o.demo) {
+      // First start of a fresh clone: installs follow the latest release, `main` is for development.
+      if (!o.dev) {
+        const pin = pinToLatestRelease();
+        if (pin.action === "dirty") {
+          return out.error(`this clone has local changes, so devlog will not switch it to the latest release (${pin.tag}):\n${pin.changes}\n` +
+            "Keep them with `git stash` (or drop them with `git checkout -- .`) and run `./devlog start` again, " +
+            "or run `./devlog start --dev` to use this checkout as a development version.");
+        }
+        if (pin.action === "checked-out") {
+          if (!out.json) console.error(`switched this clone to the latest release, ${pin.tag}`);
+          return relaunch(); // continue the setup with the release's own code
+        }
+        if (pin.action === "no-release") {
+          console.error("warning: devlog has no release yet, so this is an unreleased development version from " +
+            `${versionInfo("release").ref ?? "this checkout"}. It may change without notice; \`devlog update\` moves to the first release once it exists.` +
+            (pin.fetchError ? ` (could not fetch tags: ${pin.fetchError})` : ""));
+        }
+      }
       const cfg = loadConfig(cfgFile);
+      cfg.channel = o.dev ? "dev" : "release";
       try { cfg.owner_login = o.owner ?? selfInfo().login; } catch { cfg.owner_login = o.owner ?? ""; }
       saveConfig(cfg, cfgFile);
       created.push(cfgFile);
+    } else if (o.dev && !o.demo) {
+      const cfg = loadConfig(cfgFile);
+      if (cfg.channel !== "dev") saveConfig({ ...cfg, channel: "dev" }, cfgFile);
     }
     if (o.demo && !existsSync(demoDbPath()) && !o.db) buildDemo(demoDbPath());
     if (!existsSync(dbFile(o))) created.push(dbFile(o));
@@ -128,7 +154,7 @@ const commands: Record<string, Command> = {
       console.error("warning: no owner Tailscale login detected (tagged device?). Only this machine has owner access; set owner_login in the config or use --owner.");
     }
     const running = await serve(o, port);
-    const lines = [`devlog ${VERSION} is running. Open:`, ...running.urls.map((u) => `  ${u}${page}`)];
+    const lines = [`devlog ${describeVersion(cfg.channel)} is running. Open:`, ...running.urls.map((u) => `  ${u}${page}`)];
     if (created.length) lines.push(`created: ${created.join(", ")}`);
     lines.push("Press Ctrl+C to stop. devlog is reachable only while this keeps running.");
     out.emit({ running: true, urls: running.urls.map((u) => u + page), created }, lines.join("\n"));
@@ -347,6 +373,13 @@ const commands: Record<string, Command> = {
   },
 
   async update(_args, o, out) {
+    if (loadConfig().channel === "dev") {
+      const text = `This clone is on the dev channel (${versionInfo("dev").label}), so devlog update does not move it. ` +
+        `Update it with \`git pull\` in ${LAUNCHER.replace(/\/devlog$/, "")}, then restart ./devlog start. ` +
+        'To follow releases instead, set channel = "release" in the config and run devlog update.';
+      out.emit({ channel: "dev", updated: false, message: text }, text);
+      return OK;
+    }
     if (!updates.isGitClone()) return out.error("devlog is not running from a git clone; reinstall with `git clone https://github.com/WillyWilliam00/devlog`");
     const info = await updates.check();
     if (info.error) return out.error(`cannot check for updates: ${info.error}`);
@@ -367,7 +400,6 @@ const commands: Record<string, Command> = {
       return out.error((e as Error).message);
     }
     // the new version's code runs the migrations (and backs up the DB first)
-    const { spawnSync } = await import("node:child_process");
     const m = spawnSync(LAUNCHER, ["migrate", "--json"], { encoding: "utf8" });
     if (m.status !== 0) return out.error(`checked out ${info.tag} but migrations failed: ${m.stdout || m.stderr}`);
     steps.push("devlog migrate");
@@ -376,6 +408,23 @@ const commands: Record<string, Command> = {
     return OK;
   },
 };
+
+/** "0.2.0 (latest release)", "0.2.0 (release)", "0.2.0 (dev, main)" or "0.2.0 (unreleased, main)". */
+function describeVersion(channel: Channel): string {
+  const v = versionInfo(channel);
+  return v.release && channel === "release" && latestTag() === `v${v.version}` ? `${v.version} (latest release)` : v.label;
+}
+
+/** Run the same command again with the code now checked out, forwarding its exit code. */
+function relaunch(): Promise<number> {
+  return new Promise((done) => {
+    const child = spawn(LAUNCHER, process.argv.slice(2), { stdio: "inherit" });
+    // Ctrl+C reaches the child through the terminal; a SIGTERM sent to this process is passed on
+    process.on("SIGINT", () => {});
+    process.on("SIGTERM", () => child.kill("SIGTERM"));
+    child.on("exit", (code) => done(code ?? ERROR));
+  });
+}
 
 /** Keep serving until Ctrl+C (SIGINT) or SIGTERM, then close connections and the database and exit 0. */
 function untilStopped(running: { stop: () => Promise<void> }, out: Out): Promise<number> {

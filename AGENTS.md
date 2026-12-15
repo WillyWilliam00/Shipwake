@@ -10,6 +10,7 @@ bundled skills; the `devlog` CLI is the only thing that writes to the database.
 - Never write to the database except through the CLI (`devlog add`, `devlog tech merge`, …). No SQL, no editing the `.db` file.
 - Never log in or switch accounts for the human: no `gh auth login`, `gh auth switch`, `tailscale up`/`login`. Give them the exact command and wait.
 - Never commit or publish a database, a real config, or customer data (repository names, code, tickets of the owner's clients). Screenshots and examples use `devlog demo` data only.
+- Never check out branches or tags in the owner's clone or `git pull` it: installs follow the latest release (the first `./devlog start` moves a fresh clone there, then only `devlog update` changes it). `main` is the development branch, used only with `./devlog start --dev` (`channel = "dev"`).
 - Never edit files in the clone the owner runs devlog from: configuration and data live in `~/.config/devlog` and `~/.local/share/devlog`, and local changes block `devlog update`.
 
 ## Always

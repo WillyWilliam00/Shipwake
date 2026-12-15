@@ -15,7 +15,10 @@ cd devlog
 ./devlog doctor --json
 ```
 
-`doctor --json` returns `{ok, checks[], next}`. Each check has `id`, `ok`, `detail`, `fix`, `needs`
+Do not check out a branch or tag yourself: the first `./devlog start` moves the clone to the latest
+release (step 3). Use `--dev` only if the human says they are developing devlog.
+
+`doctor --json` returns `{ok, version, checks[], next}`; `version` has the running version and channel. Each check has `id`, `ok`, `detail`, `fix`, `needs`
 (`"human"` or `"agent"`) and `required`. `next` is the single next step. Work through it until only
 `config`, `link` and `skills` remain (those are handled below).
 
@@ -35,6 +38,11 @@ Typical messages:
 ```sh
 ./devlog start
 ```
+
+On the first start of a fresh clone it fetches the release tags and checks out the latest `vX.Y.Z`
+(printing `devlog X.Y.Z (latest release)`). If it says the clone has local changes, tell the human and
+do not discard them yourself. If no release exists yet it stays on `main` and warns that this is an
+unreleased version; that is fine, mention it to the human.
 
 It creates the config and database if missing, runs the server in the foreground and prints URLs such
 as `http://<machine>.<tailnet>.ts.net:8790/setup`. devlog is reachable only while this process runs

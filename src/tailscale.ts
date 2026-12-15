@@ -1,12 +1,28 @@
 // Tailscale helpers and the web authorization decision. No tokens: callers are identified with `tailscale whois`.
 import { spawnSync } from "node:child_process";
+import { existsSync } from "node:fs";
 import { isIP } from "node:net";
+import { which } from "./agents.ts";
 import type { Role } from "./types.ts";
 
 export class TailscaleError extends Error {}
 
+/** The CLI inside the macOS app (App Store and standalone builds), used when `tailscale` is not on PATH. */
+export const MAC_APP_CLI = "/Applications/Tailscale.app/Contents/MacOS/Tailscale";
+
+/** Path of the tailscale CLI, or null when it cannot be found. */
+export function tailscaleCli(env: { platform?: string; which?: (cmd: string) => string | null; exists?: (path: string) => boolean } = {}): string | null {
+  const { platform = process.platform, which: find = which, exists = existsSync } = env;
+  const onPath = find("tailscale");
+  if (onPath) return onPath;
+  if (platform === "darwin" && exists(MAC_APP_CLI)) return MAC_APP_CLI;
+  return null;
+}
+
 function ts(args: string[]): string {
-  const p = spawnSync("tailscale", args, { encoding: "utf8", timeout: 5000 });
+  const cli = tailscaleCli();
+  if (!cli) throw new TailscaleError("tailscale is not installed");
+  const p = spawnSync(cli, args, { encoding: "utf8", timeout: 5000 });
   if (p.error) throw new TailscaleError((p.error as any).code === "ENOENT" ? "tailscale is not installed" : `tailscale ${args[0]}: ${p.error.message}`);
   if (p.status !== 0) throw new TailscaleError(p.stderr.trim() || `tailscale ${args[0]} failed`);
   return p.stdout;

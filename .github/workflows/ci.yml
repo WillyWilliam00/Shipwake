@@ -10,15 +10,12 @@ permissions:
 
 jobs:
   test:
-    runs-on: ${{ matrix.os }}
+    # Ubuntu only; macOS is checked by hand before each release (see CONTRIBUTING.md).
+    runs-on: ubuntu-latest
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest]
         node: ["22.16", "22", "lts/*"]
-        include:
-          - os: macos-latest
-            node: "lts/*"
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4

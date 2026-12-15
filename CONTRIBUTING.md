@@ -28,6 +28,20 @@ Requirements: Node.js 22.16 or newer (`node:sqlite` with FTS5, type stripping).
 - Every database write goes through the same functions as the CLI; the web API reuses them.
 - Tests use invented data only. Never commit a database, a real config, or anything from a client repository.
 
+## Manual macOS check before a release
+
+CI runs on Ubuntu only. Before merging a release pull request, check on a Mac (Node 22.16+, gh logged
+in, Tailscale running; the app's bundled CLI is enough, `tailscale` does not need to be on PATH):
+
+1. `git clone https://github.com/WillyWilliam00/devlog && cd devlog` (or `git checkout` the release branch in an existing clone).
+2. `./devlog doctor` reports Node, gh, Tailscale and the agent as ok.
+3. `./devlog start` prints the Tailscale URLs; the setup page opens from another device on the tailnet.
+4. Walk the wizard: account, "Find my repos", branches, install skills (also links `~/.local/bin/devlog`).
+5. Install the service from the wizard (or `devlog service install`): `launchctl list dev.devlog.server`
+   shows it, the page still loads after stopping `./devlog start`, and it comes back after logging out and in.
+6. `devlog service uninstall` removes `~/Library/LaunchAgents/dev.devlog.server.plist` and stops the server.
+7. Optionally `./devlog demo && ./devlog start --demo --port 8791` for a quick look at the UI in Safari.
+
 ## Commit messages and releases
 
 Use [Conventional Commits](https://www.conventionalcommits.org/):

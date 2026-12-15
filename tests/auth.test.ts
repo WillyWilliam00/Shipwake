@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { cachedWhois, decide, isLoopback, type Who } from "../src/tailscale.ts";
+import { cachedWhois, decide, isLoopback, MAC_APP_CLI, tailscaleCli, type Who } from "../src/tailscale.ts";
 
 const people: Record<string, Who> = {
   "100.64.0.1": { login: "owner@example.com", name: "Owner", node: "laptop", tags: [] },
@@ -51,4 +51,14 @@ test("whois results are cached", () => {
   cached("100.64.0.1");
   cached("100.64.0.1");
   assert.equal(n, 1);
+});
+
+test("the tailscale CLI is found on PATH, or inside the macOS app", () => {
+  const noPath = () => null;
+  const appExists = (p: string) => p === MAC_APP_CLI;
+  assert.equal(tailscaleCli({ platform: "linux", which: () => "/usr/bin/tailscale", exists: appExists }), "/usr/bin/tailscale");
+  assert.equal(tailscaleCli({ platform: "darwin", which: () => "/opt/homebrew/bin/tailscale", exists: appExists }), "/opt/homebrew/bin/tailscale");
+  assert.equal(tailscaleCli({ platform: "darwin", which: noPath, exists: appExists }), MAC_APP_CLI);
+  assert.equal(tailscaleCli({ platform: "darwin", which: noPath, exists: () => false }), null);
+  assert.equal(tailscaleCli({ platform: "linux", which: noPath, exists: appExists }), null);
 });

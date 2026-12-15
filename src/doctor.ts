@@ -6,7 +6,7 @@ import { ghAccounts } from "./collect.ts";
 import { configPath, dbPath, loadConfig } from "./config.ts";
 import { compareVersions } from "./updates.ts";
 import { isInstalled, isRunning } from "./service.ts";
-import { ipv4, TailscaleError } from "./tailscale.ts";
+import { ipv4, tailscaleCli, TailscaleError } from "./tailscale.ts";
 
 export const MIN_NODE = "22.16.0";
 
@@ -29,7 +29,7 @@ export function requirements(): Check[] {
   let tsDetail = "";
   try { ip = ipv4(); } catch (e) { tsDetail = (e as TailscaleError).message; }
   out.push(check("tailscale", !!ip, ip ? `Tailscale IP ${ip}` : tsDetail,
-    which("tailscale") ? "sudo tailscale up   # then log in from the URL it prints" : "install Tailscale: https://tailscale.com/download", "human"));
+    tailscaleCli() ? "sudo tailscale up   # then log in from the URL it prints" : "install Tailscale: https://tailscale.com/download", "human"));
   const clis = Object.entries(agentClis()).filter(([, p]) => p).map(([name]) => name);
   out.push(check("agent", clis.length > 0, clis.join(", ") || "neither Claude Code nor Codex found",
     "install Claude Code (https://claude.com/claude-code) or Codex (https://developers.openai.com/codex)", "human"));

@@ -1,19 +1,19 @@
 import assert from "node:assert/strict";
 import { execFileSync, spawn, spawnSync } from "node:child_process";
-import { mkdirSync, mkdtempSync, readFileSync, symlinkSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, symlinkSync, writeFileSync } from "node:fs";
 import { createServer, type AddressInfo } from "node:net";
-import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
 import { ROOT } from "../src/paths.ts";
 import { compareTags, currentBranch, exactTag, latestTag, pinToLatestRelease, versionInfo } from "../src/release.ts";
+import { tempDir } from "./helpers.ts";
 
 const git = (cwd: string, ...args: string[]) =>
   execFileSync("git", ["-c", "user.name=t", "-c", "user.email=t@example.com", "-c", "init.defaultBranch=main", ...args], { cwd, encoding: "utf8" }).trim();
 
 /** A repo on main with commits tagged v0.2.0, v0.10.0 (higher, but older), v0.9.1 and an untagged tip. */
 function repo(tags = ["v0.2.0", "v0.10.0", "v0.9.1", "not-a-release"]): string {
-  const dir = mkdtempSync(join(tmpdir(), "devlog-git-"));
+  const dir = tempDir("devlog-git-");
   git(dir, "init", "-q");
   tags.forEach((tag, i) => {
     writeFileSync(join(dir, "file.txt"), `version ${i}\n`);
@@ -78,7 +78,7 @@ test("version info says whether this is a release, a dev checkout or unreleased"
   assert.equal(versionInfo("dev", dir, "0.10.0").label, "0.10.0 (dev, main)");
   git(dir, "checkout", "-q", "v0.10.0");
   assert.deepEqual(versionInfo("release", dir, "0.10.0"), { version: "0.10.0", channel: "release", ref: "v0.10.0", release: true, label: "0.10.0 (release)" });
-  const notGit = mkdtempSync(join(tmpdir(), "devlog-nogit-"));
+  const notGit = tempDir("devlog-nogit-");
   assert.equal(versionInfo("release", notGit, "1.0.0").label, "1.0.0 (unreleased)");
 });
 
@@ -94,19 +94,19 @@ function freePort(): Promise<number> {
  * Without Tailscale `start` serves in local-only mode: once it says it is running, it is stopped with SIGTERM.
  */
 async function startInClone(args: string[], tag: string | null) {
-  const clone = mkdtempSync(join(tmpdir(), "devlog-clone-"));
+  const clone = tempDir("devlog-clone-");
   execFileSync("git", ["clone", "-q", ROOT, clone]);
   git(clone, "checkout", "-q", "-B", "main");
   // this repository has real release tags: drop the inherited ones and point origin at an empty repository
   // (start fetches tags from origin), so the test alone decides which releases exist
   for (const t of git(clone, "tag", "--list").split("\n").filter(Boolean)) git(clone, "tag", "-d", t);
-  const origin = mkdtempSync(join(tmpdir(), "devlog-origin-"));
+  const origin = tempDir("devlog-origin-");
   git(origin, "init", "-q", "--bare");
   git(clone, "remote", "set-url", "origin", origin);
   if (tag) git(clone, "tag", tag);
   writeFileSync(join(clone, "README.md"), "untagged change on main\n");
   git(clone, "commit", "-q", "-am", "work after the release");
-  const bin = mkdtempSync(join(tmpdir(), "devlog-bin-"));
+  const bin = tempDir("devlog-bin-");
   for (const tool of ["node", "git", "bash", "sort", "head", "grep", "dirname", "readlink"]) {
     const found = spawnSync("bash", ["-c", `command -v ${tool}`], { encoding: "utf8" }).stdout.trim();
     if (found) symlinkSync(found, join(bin, tool));
@@ -128,7 +128,7 @@ async function startInClone(args: string[], tag: string | null) {
     child.on("close", (status) => { clearTimeout(timer); done({ status, stdout, stderr }); });
   });
   const config = (() => { try { return readFileSync(env.DEVLOG_CONFIG, "utf8"); } catch { return ""; } })();
-  return { clone, run, config, port, branch: currentBranch(clone), tag: exactTag(clone), dirs: [clone, origin, bin] };
+  return { clone, run, config, port, branch: currentBranch(clone), tag: exactTag(clone) };
 }
 
 test("./devlog start on a fresh clone switches to the latest release before setting up", async () => {
@@ -161,7 +161,7 @@ test("./devlog start without any release warns and stays on main", async () => {
 test("devlog update compares the checkout with the release tag, not only the version", async () => {
   const { check, checkout, migrationsAt } = await import("../src/updates.ts");
   // main at the commit before the release commit: package.json already says 0.1.0, but HEAD is not v0.1.0
-  const dir = mkdtempSync(join(tmpdir(), "devlog-upd-"));
+  const dir = tempDir("devlog-upd-");
   git(dir, "init", "-q");
   mkdirSync(join(dir, "src", "migrations"), { recursive: true });
   writeFileSync(join(dir, "src", "migrations", "0001_init.sql"), "");

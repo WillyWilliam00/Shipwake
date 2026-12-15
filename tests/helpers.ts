@@ -1,3 +1,7 @@
+import { mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { after } from "node:test";
 import { connect } from "../src/db.ts";
 import type { Entry } from "../src/types.ts";
 
@@ -11,4 +15,17 @@ export function entry(overrides: Partial<Entry["task"]> = {}, extra: Partial<Ent
     learnings: [{ title: "Shipping discounts apply after tax", body: "The order calculate hook applies shipping promotions after taxes, so totals must be read after calculate.", technologies: ["SFCC"], keywords: ["calculate hook"] }],
     ...extra,
   };
+}
+
+const made: string[] = [];
+// every test file runs in its own process: this removes that file's folders once its tests are done
+after(() => {
+  for (const dir of made.splice(0)) rmSync(dir, { recursive: true, force: true });
+});
+
+/** A new folder under the OS temp dir, deleted when the test file finishes (CI checks that none are left). */
+export function tempDir(prefix = "devlog-test-"): string {
+  const dir = mkdtempSync(join(tmpdir(), prefix));
+  made.push(dir);
+  return dir;
 }

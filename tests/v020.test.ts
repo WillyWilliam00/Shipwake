@@ -1,7 +1,6 @@
 // devlog 0.2.0: many-to-many sources, split of multi-ticket tasks, learning and task edits, repository approval.
 import assert from "node:assert/strict";
-import { existsSync, mkdtempSync, readdirSync, readFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { test } from "node:test";
@@ -17,9 +16,9 @@ import { approveRepo, awaitingApproval, excludeRepo, listRepos, syncRepos } from
 import { report, toMarkdown } from "../src/report.ts";
 import { search } from "../src/search.ts";
 import { listTechs } from "../src/techs.ts";
-import { entry, memoryDb } from "./helpers.ts";
+import { entry, memoryDb, tempDir } from "./helpers.ts";
 
-const tmp = () => mkdtempSync(join(tmpdir(), "devlog-020-"));
+const tmp = () => tempDir("devlog-020-");
 
 /** A database exactly as devlog 0.1.0 left it: schema 1, one task recorded with three tickets in one. */
 function v010Database(path: string) {

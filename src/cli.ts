@@ -472,5 +472,9 @@ export async function main(argv = process.argv.slice(2)): Promise<number> {
 }
 
 if (process.argv[1]?.endsWith("cli.ts")) {
-  main().then((code) => process.exit(code));
+  // process.exit() drops what a pipe has not taken yet (64 KiB): exit only once stdout and stderr are flushed
+  main().then((code) => {
+    process.exitCode = code;
+    process.stdout.write("", () => process.stderr.write("", () => process.exit(code)));
+  });
 }

@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { spawnSync } from "node:child_process";
 import { mkdtempSync, readFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -9,6 +10,8 @@ import { parseToml } from "../src/toml.ts";
 import { changelogSince, compareVersions } from "../src/updates.ts";
 import { buildDemo } from "../src/demo.ts";
 import { report, toMarkdown } from "../src/report.ts";
+import { add } from "../src/entries.ts";
+import { entry } from "./helpers.ts";
 
 test("config round-trips through TOML", () => {
   const path = join(mkdtempSync(join(tmpdir(), "devlog-")), "config.toml");
@@ -49,4 +52,18 @@ test("the demo database builds and the report is deterministic", () => {
 test("package.json is the single source of the version", () => {
   const pkg = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8"));
   assert.match(pkg.version, /^\d+\.\d+\.\d+$/);
+});
+
+test("--json output larger than a pipe buffer reaches a pipe in full", () => {
+  const path = join(mkdtempSync(join(tmpdir(), "devlog-")), "demo.db");
+  buildDemo(path);
+  const db = connect(path);
+  for (let i = 0; i < 60; i++) {
+    add(db, entry({ ticket: `BIG-${i}`, summary: `Invented filler task ${i}. `.repeat(80) }, { sources: [{ repo: "acme/shop", kind: "pr", ref: String(1000 + i), merged_at: new Date().toISOString() }] }));
+  }
+  db.close();
+  const p = spawnSync(join(import.meta.dirname, "..", "devlog"), ["--db", path, "report", "--since", "1y", "--json"], { encoding: "utf8", maxBuffer: 64 * 1024 * 1024 });
+  assert.equal(p.status, 0, p.stderr);
+  assert.ok(p.stdout.length > 65536, `only ${p.stdout.length} bytes`);
+  assert.doesNotThrow(() => JSON.parse(p.stdout));
 });

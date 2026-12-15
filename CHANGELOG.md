@@ -1,5 +1,20 @@
 # Changelog
 
+## [0.2.0](https://github.com/WillyWilliam00/devlog/compare/v0.1.0...v0.2.0) (2026-12-15)
+
+
+### Features
+
+* a PR or commit can belong to several tasks (task_sources), with devlog task split ([c37734d](https://github.com/WillyWilliam00/devlog/commit/c37734dabe22938f6ed35d36bd18e0852cdc5094))
+* edit a task and remove its keywords and technologies (devlog task edit); tech review lists unused technologies and devlog tech delete removes them ([c37734d](https://github.com/WillyWilliam00/devlog/commit/c37734dabe22938f6ed35d36bd18e0852cdc5094))
+* edit or delete a learning (devlog learning edit|delete, owner-only in the web UI) ([c37734d](https://github.com/WillyWilliam00/devlog/commit/c37734dabe22938f6ed35d36bd18e0852cdc5094))
+* new repositories wait for the owner's approval (devlog repos review|approve|exclude, web notice) ([c37734d](https://github.com/WillyWilliam00/devlog/commit/c37734dabe22938f6ed35d36bd18e0852cdc5094))
+
+
+### Bug Fixes
+
+* devlog update moves a clone that is not exactly at the latest release tag ([93d3b3e](https://github.com/WillyWilliam00/devlog/commit/93d3b3e8d83fb390ceb71ba7fcdeb720c3c759ec))
+
 ## 0.1.0 (2026-12-15)
 
 

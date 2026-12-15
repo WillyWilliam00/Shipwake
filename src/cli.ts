@@ -384,10 +384,28 @@ const commands: Record<string, Command> = {
     const info = await updates.check();
     if (info.error) return out.error(`cannot check for updates: ${info.error}`);
     if (!info.available) {
-      out.emit(info, `devlog ${info.current} is up to date${info.latest ? ` (latest release ${info.latest})` : ""}`);
+      const text = info.reason === "ahead"
+        ? `devlog ${info.current} is newer than the latest release (${info.latest}), so devlog update does not move it back; it moves once a newer release exists`
+        : `devlog ${info.current} is up to date${info.latest ? ` (latest release ${info.latest})` : ""}`;
+      out.emit(info, text);
       return OK;
     }
-    const notes = [`devlog ${info.latest} is available (you have ${info.current})`, "", ...info.changes.flatMap((c) => [`## ${c.version}`, c.notes, ""])].join("\n");
+    const head = info.reason === "not-at-tag"
+      ? `this clone is at ${versionInfo("release").ref ?? "a commit"}, not at the ${info.tag} release; devlog update moves it there`
+      : `devlog ${info.latest} is available (you have ${info.current})`;
+    const notes = [head, "", ...info.changes.flatMap((c) => [`## ${c.version}`, c.notes, ""])].join("\n").trimEnd() + "\n";
+    // forward-only migrations: never check out code older than the database it would open
+    const schemaAtTag = await updates.migrationsAt(info.tag!);
+    let dbSchema = 0;
+    if (existsSync(dbFile(o))) {
+      const db = connect(dbFile(o), { migrateNow: false });
+      dbSchema = schemaVersion(db);
+      db.close();
+    }
+    if (schemaAtTag && dbSchema > schemaAtTag) {
+      return out.error(`the database uses schema ${dbSchema}, newer than ${info.tag} knows (${schemaAtTag}); ` +
+        `this clone ran unreleased code. Stay on it with channel = "dev" in the config, or wait for the next release.`);
+    }
     if (o.check) {
       out.emit(info, `${notes}\nUpgrade with: devlog update`);
       return ATTENTION;
@@ -404,7 +422,7 @@ const commands: Record<string, Command> = {
     if (m.status !== 0) return out.error(`checked out ${info.tag} but migrations failed: ${m.stdout || m.stderr}`);
     steps.push("devlog migrate");
     const restart = "If `./devlog start` is running, stop it with Ctrl+C and start it again to use the new version.";
-    out.emit({ upgraded_to: info.latest, steps, migrate: JSON.parse(m.stdout), restart }, `upgraded to ${info.latest}: ${steps.join(", ")}\n${restart}`);
+    out.emit({ upgraded_to: info.latest, steps, migrate: JSON.parse(m.stdout), restart }, `${info.reason === "not-at-tag" ? "moved to the release" : "upgraded to"} ${info.latest}: ${steps.join(", ")}\n${restart}`);
     return OK;
   },
 };

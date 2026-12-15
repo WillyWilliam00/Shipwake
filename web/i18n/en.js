@@ -9,6 +9,7 @@ export default {
   "footer.reader": "read-only",
   "footer.demo": "demo data",
   "notice.update": "devlog {latest} is available (you have {current}).",
+  "notice.update.tag": "This clone is not on the devlog {latest} release.",
   "notice.update.how": "Run `devlog update` on the server.",
   "notice.pending": "{n} PRs/commits are waiting for your agent.",
   "error.load": "Could not load this page: {message}",

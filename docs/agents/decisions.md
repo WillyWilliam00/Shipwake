@@ -88,7 +88,11 @@ commits. Users should run what was released, so a clone is moved to a release ta
   changes, which it never touches). It then re-runs itself from the release's code to finish the setup.
   With no release yet it stays on the branch and warns that the version is unreleased.
 - Afterwards the version never changes by itself. Only `devlog update` moves it, and only to the latest
-  release tag, backing up the database and running forward-only migrations first.
+  release tag, backing up the database and running forward-only migrations first. It compares the checked-out
+  commit with the tag's commit, not only the version string: a clone on `main` just before the release commit
+  already says that version in `package.json` but is not the release, so it is moved to the tag. A clone whose
+  version is newer than every release is never moved back, and neither is one whose database schema is newer
+  than the tag's migrations.
 - `./devlog start --dev` (config `channel = "dev"`) never moves the clone. It is for working on devlog;
   such a clone is updated with `git pull`, and `devlog update` says so instead of acting.
 - `devlog doctor` and the web footer show the version and channel, so it is always clear what runs.

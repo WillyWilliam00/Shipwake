@@ -206,6 +206,7 @@
   .body-text { white-space: pre-line; color: var(--text) !important; }
   .card-head { display: flex; flex-wrap: wrap; align-items: start; justify-content: space-between; gap: 0.25rem 0.75rem; }
   .card-actions { display: flex; gap: 0.4rem; }
+  .wizard + .panel { margin-block-start: 1.5rem; }
   .sources li { display: flex; flex-wrap: wrap; gap: 0.25rem 0.75rem; padding-block: 0.4rem; border-block-end: 1px solid var(--border); font-size: 0.9rem; }
   .sources .also { color: var(--muted); }
   .sources .diff { font-family: var(--mono); font-size: 0.8rem; }

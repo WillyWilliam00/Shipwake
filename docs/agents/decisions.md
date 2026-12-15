@@ -45,6 +45,21 @@ A technology left without tasks and learnings is listed by `devlog tech review` 
 on request (`devlog tech delete`, which refuses while it is still linked): an empty technology may be about
 to be used again, and its aliases are worth keeping until the owner decides.
 
+## "Not a technology" is remembered
+
+Some names the agent tags are not technologies for the owner (an internal service that was only involved,
+a team name). Removing one used to take an edit per task and learning plus `devlog tech delete`, and the
+next extraction created it again. `devlog tech ignore NAME` (the "Not a technology" button on the review
+card and the technology page) does it in one transaction: unlinks it from every task and learning,
+deletes it, and stores its normalized name and aliases in `ignored_techs` (migration 0003). `devlog add`
+then drops those names, also as a parent or in a learning, and reports them in `ignored_technologies`:
+not an error, because rejecting the whole entry over one tag would stop the agent's run for nothing. The
+skill tells the agent not to re-add them under another spelling. Edits (`task edit --add-tech`, the
+learning editor) refuse an ignored name with a message pointing to `devlog tech unignore`, since there the
+owner is choosing it explicitly. Unignoring restores the whole group of names but not the links removed,
+which are gone with the technology; the next entry naming it creates it again. The ignore list is data,
+not config: it is about this log's content, like aliases.
+
 ## New repositories need approval
 
 Search finds every repository the user touched, including ones they would not want in their log (a

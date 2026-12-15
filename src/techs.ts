@@ -51,6 +51,7 @@ function create(db: DB, name: string, kind: string, parentId: number | null, isN
 export function resolve(db: DB, name: string, kind?: string | null, parent?: string | null): number {
   name = name.trim();
   if (!normalize(name)) throw new TechError(`invalid technology name: ${JSON.stringify(name)}`);
+  if (isIgnored(db, name)) throw new TechError(`${name} is not a technology for the owner (ignored); devlog tech unignore ${JSON.stringify(name)} to use it again`);
   const row = lookup(db, name);
   if (row) return row.id;
   const seeded = seed().get(normalize(name));
@@ -138,4 +139,59 @@ export function expansions(db: DB, name: string): string[] {
   const names = [row.name, ...all(db, "SELECT alias FROM tech_aliases WHERE tech_id = ?", [row.id]).map((r) => r.alias)];
   const seen = new Set<string>();
   return names.filter((n) => !seen.has(n.toLowerCase()) && seen.add(n.toLowerCase()));
+}
+
+// ---------------------------------------------------------------- not a technology
+
+/** True when the owner marked this name as not a technology (`devlog tech ignore`). */
+export function isIgnored(db: DB, name: string): boolean {
+  return !!get(db, "SELECT 1 FROM ignored_techs WHERE name_norm = ?", [normalize(name)]);
+}
+
+/**
+ * "Not a technology": unlink the technology from every task and learning, delete it, and remember its names
+ * (canonical and aliases) so `devlog add` drops them from then on. A name devlog does not know yet is only
+ * remembered. Children of the technology lose their parent. Call inside a transaction.
+ */
+export function ignoreTech(db: DB, name: string): { ignored: string; names: string[]; tasks: number; learnings: number } {
+  name = name.trim();
+  if (!normalize(name)) throw new TechError(`invalid technology name: ${JSON.stringify(name)}`);
+  const row = lookup(db, name);
+  const canonical: string = row?.name ?? name;
+  let names = [canonical];
+  let tasks: number[] = [];
+  let learnings: number[] = [];
+  if (row) {
+    names = expansions(db, canonical);
+    tasks = all(db, "SELECT task_id FROM task_tech WHERE tech_id = ?", [row.id]).map((r) => r.task_id);
+    learnings = all(db, "SELECT learning_id FROM learning_tech WHERE tech_id = ?", [row.id]).map((r) => r.learning_id);
+    run(db, "UPDATE technologies SET parent_id = NULL WHERE parent_id = ?", [row.id]);
+    run(db, "DELETE FROM technologies WHERE id = ?", [row.id]); // links and aliases cascade
+    refreshDenormalized(db, tasks, learnings);
+  }
+  for (const n of names) {
+    run(db, "INSERT INTO ignored_techs(name_norm, name, tech) VALUES (?, ?, ?) ON CONFLICT(name_norm) DO UPDATE SET tech = excluded.tech", [normalize(n), n, canonical]);
+  }
+  return { ignored: canonical, names, tasks: tasks.length, learnings: learnings.length };
+}
+
+/** Undo `ignoreTech` for the group `name` belongs to. The technology itself comes back when an entry names it again. */
+export function unignoreTech(db: DB, name: string): { unignored: string; names: string[] } {
+  const row = get(db, "SELECT tech FROM ignored_techs WHERE name_norm = ?", [normalize(name)]);
+  if (!row) throw new TechError(`${name} is not ignored`);
+  const names = all(db, "SELECT name FROM ignored_techs WHERE tech = ? ORDER BY name COLLATE NOCASE", [row.tech]).map((r) => r.name);
+  run(db, "DELETE FROM ignored_techs WHERE tech = ?", [row.tech]);
+  return { unignored: row.tech, names };
+}
+
+export interface IgnoredTech { name: string; aliases: string[]; ignored_at: string }
+
+export function listIgnored(db: DB): IgnoredTech[] {
+  const groups = new Map<string, IgnoredTech>();
+  for (const r of all(db, "SELECT name, tech, ignored_at FROM ignored_techs ORDER BY ignored_at DESC, name COLLATE NOCASE")) {
+    const g: IgnoredTech = groups.get(r.tech) ?? { name: r.tech, aliases: [], ignored_at: r.ignored_at };
+    if (normalize(r.name) !== normalize(r.tech)) g.aliases.push(r.name);
+    groups.set(r.tech, g);
+  }
+  return [...groups.values()];
 }

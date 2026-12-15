@@ -1,7 +1,7 @@
 // Read views: recent work, search, technologies, technology detail, task detail.
 import { announce, api, debounce, fmtDate, h, highlighted, pageHead, t, techChips, time } from "./lib.js";
 import { navigate } from "./app.js";
-import { learningActions } from "./owner.js";
+import { learningActions, notTechAction } from "./owner.js";
 
 function stats(s) {
   const item = (n, key) => h("span", {}, h("b", {}, n), " ", t(key));
@@ -108,7 +108,8 @@ export async function techListView({ session, signal }) {
       h("div", {}, h("h3", {}, h("a", { href: `/tech/${x.id}` }, x.name)), h("div", { class: "meta" }, x.kind, " · ", t("task.learnings", { n: x.learnings }))),
       h("div", { class: "actions" },
         h("button", { type: "button", class: "small", onclick: () => keep(x.name) }, t("tech.keep")),
-        h("button", { type: "button", class: "small", onclick: () => dialog.open(x.name) }, t("tech.merge"))))))) : null;
+        h("button", { type: "button", class: "small", onclick: () => dialog.open(x.name) }, t("tech.merge")),
+        notTechAction(x, () => navigate("/tech", { replace: true }))))))) : null;
 
   async function keep(name) {
     await api("tech/review", { method: "POST", body: { name } });
@@ -172,7 +173,8 @@ export async function techView({ params, query, signal, session }) {
     h("a", { href: `/tech/${x.id}`, "aria-current": year ? "false" : "true" }, t("tech.year.all")),
     x.years.map((y) => h("a", { href: `/tech/${x.id}?year=${y}`, "aria-current": String(y) === year ? "true" : "false" }, y))) : null;
   return h("div", {},
-    pageHead(x.name, h("p", {}, [x.kind, x.parent ? t("tech.parent", { parent: x.parent }) : null, x.aliases.length ? t("tech.aka", { aliases: x.aliases.join(", ") }) : null].filter(Boolean).join(" · "))),
+    pageHead(x.name, h("p", {}, [x.kind, x.parent ? t("tech.parent", { parent: x.parent }) : null, x.aliases.length ? t("tech.aka", { aliases: x.aliases.join(", ") }) : null].filter(Boolean).join(" · ")),
+      owner ? h("div", { class: "card-actions" }, notTechAction({ name: x.name, ...x.counts }, () => navigate("/tech", { replace: true }))) : null),
     filters,
     h("section", { "aria-labelledby": "l-h" }, h("h2", { id: "l-h" }, t("tech.detail.learnings")),
       x.learnings.length ? h("div", { class: "cards" }, x.learnings.map((l) => learningCard(l, { owner, onChange: rerender }))) : h("p", { class: "hint" }, t("tech.detail.none.learnings"))),

@@ -114,7 +114,9 @@ The web UI shows a small notice to the owner when a new version is out (checked 
   The CLI validates every entry against [`schema/entry.schema.json`](schema/entry.schema.json).
 - **Find.** `devlog search`, the web UI, or your agent with the `devlog-recall` skill.
 - **Correct.** `devlog task edit` and `devlog learning edit|delete` (or Edit / Delete on a learning in the
-  web UI) fix what the agent got wrong; search follows every change.
+  web UI) fix what the agent got wrong; search follows every change. A name that is not a technology for
+  you ("Not a technology" in the web UI, `devlog tech ignore NAME`) is removed everywhere and dropped from
+  every later entry; Settings lists those names with an Undo.
 - **Daily.** Schedule [the daily update](docs/agents/daily-update.md) (collect, record, `devlog report`,
   send the summary) with your agent platform's scheduler or cron.
 

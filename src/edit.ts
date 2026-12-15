@@ -134,7 +134,7 @@ export function deleteTech(db: DB, name: string): { deleted: string; aliases: nu
     const tasks = Number(get(db, "SELECT count(*) AS n FROM task_tech WHERE tech_id = ?", [row.id])!.n);
     const learnings = Number(get(db, "SELECT count(*) AS n FROM learning_tech WHERE tech_id = ?", [row.id])!.n);
     if (tasks || learnings) {
-      throw new EditError(`${row.name} is still linked to ${tasks} task(s) and ${learnings} learning(s); remove it with devlog task edit --remove-tech or devlog learning edit --remove-tech, or merge it with devlog tech merge`);
+      throw new EditError(`${row.name} is still linked to ${tasks} task(s) and ${learnings} learning(s); remove it with devlog task edit --remove-tech or devlog learning edit --remove-tech, merge it with devlog tech merge, or drop it everywhere with devlog tech ignore`);
     }
     const aliases = Number(get(db, "SELECT count(*) AS n FROM tech_aliases WHERE tech_id = ?", [row.id])!.n);
     run(db, "UPDATE technologies SET parent_id = NULL WHERE parent_id = ?", [row.id]);

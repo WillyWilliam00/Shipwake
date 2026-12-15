@@ -100,6 +100,11 @@ export function tech(db: DB, id: number, year?: number) {
     is_new: Boolean(row.is_new),
     aliases: all(db, "SELECT alias FROM tech_aliases WHERE tech_id = ? AND alias != ? ORDER BY alias COLLATE NOCASE", [id, row.name]).map((r) => r.alias),
     children: all(db, "SELECT id, name FROM technologies WHERE parent_id = ? ORDER BY name COLLATE NOCASE", [id]),
+    // over every year, whatever `year` filters below (the "Not a technology" confirmation says how many lose it)
+    counts: {
+      tasks: Number(get(db, "SELECT count(*) AS n FROM task_tech WHERE tech_id = ?", [id])!.n),
+      learnings: Number(get(db, "SELECT count(*) AS n FROM learning_tech WHERE tech_id = ?", [id])!.n),
+    },
     learnings: learningsWhere(db, `l.id IN (SELECT learning_id FROM learning_tech WHERE tech_id = :tech) ${byYear("l.learned_at")}`, params),
     tasks: all(db, `SELECT t.id, t.repo, t.ticket, t.title, t.summary, t.last_at FROM tasks t
                     WHERE t.id IN (SELECT task_id FROM task_tech WHERE tech_id = :tech) ${byYear("t.last_at")}

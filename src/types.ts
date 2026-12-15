@@ -19,7 +19,7 @@ export interface Entry {
   learnings?: { title: string; body: string; technologies?: string[]; keywords?: string[]; learned_at?: string | null }[];
 }
 
-export interface AddResult { task_id: number; key: string; action: "created" | "updated" | "unchanged"; learnings: number[]; new_technologies: string[] }
+export interface AddResult { task_id: number; key: string; action: "created" | "updated" | "unchanged"; learnings: number[]; new_technologies: string[]; ignored_technologies: string[] }
 
 export interface SearchResult {
   type: "task" | "learning";

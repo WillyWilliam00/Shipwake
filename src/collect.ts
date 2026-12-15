@@ -78,6 +78,23 @@ export function discover(gh: Gh, cfg: Config, since: Date): DiscoveredRepo[] {
   return [...repos.values()].sort((a, b) => Number(a.excluded) - Number(b.excluded) || b.prs + b.commits - (a.prs + a.commits) || a.name.localeCompare(b.name));
 }
 
+/**
+ * Why a central-branch commit by the user is not a direct commit, or null if it is one.
+ * Only the user's own PRs and their truly direct commits are recorded: a commit that reached the branch
+ * inside a merged PR is work of that PR, so it is the user's PR (already queued) or someone else's
+ * (e.g. a release back-merge), which is not queued.
+ */
+function commitExclusion(gh: Gh, repo: string, user: string, sha: string, isPrCommit: (sha: string) => boolean): string | null {
+  if (isPrCommit(sha)) return "commit of one of your PRs";
+  // commits rebased in from a PR get new SHAs: ask GitHub which merged PRs contain them
+  const merged = (gh(["api", `repos/${repo}/commits/${sha}/pulls`]) as any[]).filter((p) => p.merged_at);
+  const author = (p: any) => String(p.user?.login ?? "").toLowerCase();
+  if (merged.some((p) => author(p) === user.toLowerCase())) return "commit of one of your PRs";
+  const other = merged[0];
+  if (other) return `reached the branch through PR #${other.number} by ${other.user?.login ?? "someone else"}, not a direct commit`;
+  return null;
+}
+
 interface QueuedSource { repo: string; kind: "pr" | "commit"; ref: string; branch: string | null; url: string | null; title: string | null; merged_at: string | null; additions: number | null; deletions: number | null }
 
 const queueSource = (db: DB, s: QueuedSource) => Number(run(db, `
@@ -104,22 +121,35 @@ export function collectRepo(gh: Gh, db: DB, cfg: Config, repo: string, since: Da
   };
   const branches = new Set((gh(["api", `repos/${repo}/branches?per_page=100`, "--paginate"]) as any[]).map((b) => b.name));
   const commits = new Map<string, QueuedSource>();
+  // Pending commit sources from an earlier collect that the rules below now exclude: skipped, not deleted.
+  const excluded = new Map<number, string>();
+  const checked = new Set<string>();
   for (const branch of cfg.branches.filter((b) => branches.has(b))) {
     const list: any[] = gh(["api", `repos/${repo}/commits?sha=${encodeURIComponent(branch)}&author=${encodeURIComponent(user)}&since=${since.toISOString()}&per_page=100`, "--paginate"]);
     for (const c of list) {
-      if (commits.has(c.sha)) continue;
+      if (checked.has(c.sha)) continue;
+      checked.add(c.sha);
       const message: string = c.commit?.message ?? "";
       if (message.startsWith("Merge pull request #")) continue; // a PR merge belongs to that PR
-      if (get(db, "SELECT 1 AS x FROM sources WHERE repo = ? AND kind = 'commit' AND ref = ?", [repo, c.sha])) continue;
-      if (isPrCommit(c.sha)) continue;
-      // commits rebased in from one of the user's PRs get new SHAs: ask GitHub which PR they belong to
-      const pulls: any[] = gh(["api", `repos/${repo}/commits/${c.sha}/pulls`]);
-      if (pulls.some((p) => p.merged_at && String(p.user?.login ?? "").toLowerCase() === user.toLowerCase())) continue;
+      const existing = get(db, "SELECT id, state FROM sources WHERE repo = ? AND kind = 'commit' AND ref = ?", [repo, c.sha]);
+      if (existing && existing.state !== "pending") continue; // recorded or skipped: never touched again
+      const reason = commitExclusion(gh, repo, user, c.sha, isPrCommit);
+      if (reason) {
+        if (existing) excluded.set(Number(existing.id), reason);
+        continue;
+      }
+      if (existing) continue;
       commits.set(c.sha, {
         repo, kind: "commit", ref: c.sha, branch, url: c.html_url ?? null, title: message.split("\n")[0].slice(0, 200),
         merged_at: c.commit?.committer?.date ?? null, additions: null, deletions: null,
       });
     }
+  }
+  // queued by an earlier collect (perhaps with a longer --since) and not listed above: check them too
+  for (const row of all(db, "SELECT id, ref FROM sources WHERE repo = ? AND kind = 'commit' AND state = 'pending'", [repo])) {
+    if (checked.has(row.ref)) continue;
+    const reason = commitExclusion(gh, repo, user, row.ref, isPrCommit);
+    if (reason) excluded.set(Number(row.id), reason);
   }
   return transaction(db, () => {
     let newPrs = 0;
@@ -131,21 +161,26 @@ export function collectRepo(gh: Gh, db: DB, cfg: Config, repo: string, since: Da
       }));
     }
     for (const c of commits.values()) newCommits += Number(queueSource(db, c));
-    return { prs: newPrs, commits: newCommits };
+    let skipped = 0;
+    for (const [id, note] of excluded) {
+      skipped += Number(run(db, "UPDATE sources SET state = 'skipped', note = ? WHERE id = ? AND state = 'pending'", [note, id]).changes);
+    }
+    return { prs: newPrs, commits: newCommits, skipped };
   });
 }
 
-export interface CollectResult { repos: number; prs: number; commits: number; pending: number; errors: { repo: string | null; error: string }[] }
+export interface CollectResult { repos: number; prs: number; commits: number; skipped: number; pending: number; errors: { repo: string | null; error: string }[] }
 
-export function collect(gh: Gh, db: DB, cfg: Config, since: Date, progress?: (repo: string, added: { prs: number; commits: number }) => void): CollectResult {
+export function collect(gh: Gh, db: DB, cfg: Config, since: Date, progress?: (repo: string, added: { prs: number; commits: number; skipped: number }) => void): CollectResult {
   if (!cfg.github_user) throw new GhError("no GitHub user configured: run the setup (devlog start) or `devlog init --github-user <login>`");
   const repos = discover(gh, cfg, since).filter((r) => !r.excluded);
-  const result: CollectResult = { repos: repos.length, prs: 0, commits: 0, pending: 0, errors: [] };
+  const result: CollectResult = { repos: repos.length, prs: 0, commits: 0, skipped: 0, pending: 0, errors: [] };
   for (const r of repos) {
     try {
       const added = collectRepo(gh, db, cfg, r.name, since);
       result.prs += added.prs;
       result.commits += added.commits;
+      result.skipped += added.skipped;
       progress?.(r.name, added);
     } catch (e) {
       result.errors.push({ repo: r.name, error: (e as Error).message });

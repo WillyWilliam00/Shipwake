@@ -225,8 +225,8 @@ const commands: Record<string, Command> = {
     const last = collect.lastCollect(db);
     const since = o.since ? collect.parseSince(o.since) : last ? new Date(Date.parse(last) - 86400_000) : collect.parseSince("30d");
     // progress always goes to stderr (the web UI reads it)
-    const result = collect.collect(collect.makeGh(cfg.github_user), db, cfg, since, (repo, a) => console.error(`  ${repo}: +${a.prs} PRs, +${a.commits} commits`));
-    const text = [`collected since ${since.toISOString().slice(0, 10)} from ${result.repos} repos: ${result.prs} new PRs, ${result.commits} new commits; ${result.pending} pending in the queue`,
+    const result = collect.collect(collect.makeGh(cfg.github_user), db, cfg, since, (repo, a) => console.error(`  ${repo}: +${a.prs} PRs, +${a.commits} commits${a.skipped ? `, ${a.skipped} queued commits skipped` : ""}`));
+    const text = [`collected since ${since.toISOString().slice(0, 10)} from ${result.repos} repos: ${result.prs} new PRs, ${result.commits} new commits${result.skipped ? `, ${result.skipped} queued commits skipped (not direct)` : ""}; ${result.pending} pending in the queue`,
       ...result.errors.map((e) => `  error in ${e.repo}: ${e.error}`)].join("\n");
     out.emit(result, text);
     return result.errors.length ? ATTENTION : OK;

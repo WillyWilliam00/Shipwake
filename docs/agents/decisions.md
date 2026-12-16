@@ -178,6 +178,18 @@ only, behind Vite's proxy, which forwards the browser's Host.
   `--others`/`--network` value up front; the config is validated when saved. `start`, `update` and `link` stay in the
   old code until phase 3; `devlog serve` runs the new server.
 
+- **Live progress by adaptive polling, not Server-Sent Events**: `GET /api/activity` (readers too) returns the queue
+  progress (counts, last recorded task, time left from the pace of the latest recordings, kept in
+  `sources.recorded_at`), the latest collection (written to `collect_runs` by the collect service as it runs, so one
+  started from the CLI shows too), a counter per area (tasks, techs, learnings, repos, queue, collect) that triggers
+  bump on every write (custom migration), and `active`: true while a collection runs or something was recorded in the
+  last 60 seconds. A running collection counts only while it wrote progress (`collect_runs.updated_at`) in the last
+  2 minutes, so one whose process was killed does not keep the UI polling forever; the next collection marks it
+  interrupted. The web UI (phase 2) polls it every second while `active`, every 15 seconds otherwise and on window
+  focus, and invalidates only the queries of the areas whose counter changed. Chosen over Server-Sent Events before
+  phase 1 was merged: polling is simpler (no long-lived connections, listeners, heartbeats or `PRAGMA data_version` poller to
+  manage) and devlog has one local user, for whom a few small queries a second cost nothing.
+
 ## An agent extracts, the CLI writes
 
 Reading a PR and deciding what was done, which technologies and what is worth remembering needs judgment:

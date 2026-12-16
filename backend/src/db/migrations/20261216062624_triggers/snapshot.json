@@ -1,9 +1,17 @@
 {
-  "id": "b169a038-e638-4cd7-ae59-587a548f63cf",
-  "prevIds": ["bc3a3eb7-013f-4e3c-9afe-ed35a340bff5"],
+  "id": "91fa4be6-ec2d-48a9-b519-2322fe368373",
+  "prevIds": ["ce016e44-9c52-4c2b-a002-a6eac5d87b88"],
   "version": "7",
   "dialect": "sqlite",
   "ddl": [
+    {
+      "name": "change_counters",
+      "entityType": "tables"
+    },
+    {
+      "name": "collect_runs",
+      "entityType": "tables"
+    },
     {
       "name": "ignored_techs",
       "entityType": "tables"
@@ -47,6 +55,166 @@
     {
       "name": "technologies",
       "entityType": "tables"
+    },
+    {
+      "table": "change_counters",
+      "name": "area",
+      "type": "text",
+      "notNull": false,
+      "autoincrement": false,
+      "default": null,
+      "generated": null,
+      "entityType": "columns"
+    },
+    {
+      "table": "change_counters",
+      "name": "version",
+      "type": "integer",
+      "notNull": true,
+      "autoincrement": false,
+      "default": "0",
+      "generated": null,
+      "entityType": "columns"
+    },
+    {
+      "table": "collect_runs",
+      "name": "id",
+      "type": "integer",
+      "notNull": false,
+      "autoincrement": false,
+      "default": null,
+      "generated": null,
+      "entityType": "columns"
+    },
+    {
+      "table": "collect_runs",
+      "name": "status",
+      "type": "text",
+      "notNull": true,
+      "autoincrement": false,
+      "default": "'running'",
+      "generated": null,
+      "entityType": "columns"
+    },
+    {
+      "table": "collect_runs",
+      "name": "since",
+      "type": "text",
+      "notNull": true,
+      "autoincrement": false,
+      "default": null,
+      "generated": null,
+      "entityType": "columns"
+    },
+    {
+      "table": "collect_runs",
+      "name": "started_at",
+      "type": "text",
+      "notNull": true,
+      "autoincrement": false,
+      "default": "(strftime('%Y-%m-%dT%H:%M:%SZ','now'))",
+      "generated": null,
+      "entityType": "columns"
+    },
+    {
+      "table": "collect_runs",
+      "name": "finished_at",
+      "type": "text",
+      "notNull": false,
+      "autoincrement": false,
+      "default": null,
+      "generated": null,
+      "entityType": "columns"
+    },
+    {
+      "table": "collect_runs",
+      "name": "updated_at",
+      "type": "text",
+      "notNull": true,
+      "autoincrement": false,
+      "default": "(strftime('%Y-%m-%dT%H:%M:%SZ','now'))",
+      "generated": null,
+      "entityType": "columns"
+    },
+    {
+      "table": "collect_runs",
+      "name": "current",
+      "type": "text",
+      "notNull": false,
+      "autoincrement": false,
+      "default": null,
+      "generated": null,
+      "entityType": "columns"
+    },
+    {
+      "table": "collect_runs",
+      "name": "repos_done",
+      "type": "integer",
+      "notNull": true,
+      "autoincrement": false,
+      "default": "0",
+      "generated": null,
+      "entityType": "columns"
+    },
+    {
+      "table": "collect_runs",
+      "name": "repos_total",
+      "type": "integer",
+      "notNull": true,
+      "autoincrement": false,
+      "default": "0",
+      "generated": null,
+      "entityType": "columns"
+    },
+    {
+      "table": "collect_runs",
+      "name": "prs",
+      "type": "integer",
+      "notNull": true,
+      "autoincrement": false,
+      "default": "0",
+      "generated": null,
+      "entityType": "columns"
+    },
+    {
+      "table": "collect_runs",
+      "name": "commits",
+      "type": "integer",
+      "notNull": true,
+      "autoincrement": false,
+      "default": "0",
+      "generated": null,
+      "entityType": "columns"
+    },
+    {
+      "table": "collect_runs",
+      "name": "skipped",
+      "type": "integer",
+      "notNull": true,
+      "autoincrement": false,
+      "default": "0",
+      "generated": null,
+      "entityType": "columns"
+    },
+    {
+      "table": "collect_runs",
+      "name": "errors",
+      "type": "integer",
+      "notNull": true,
+      "autoincrement": false,
+      "default": "0",
+      "generated": null,
+      "entityType": "columns"
+    },
+    {
+      "table": "collect_runs",
+      "name": "error",
+      "type": "text",
+      "notNull": false,
+      "autoincrement": false,
+      "default": null,
+      "generated": null,
+      "entityType": "columns"
     },
     {
       "table": "ignored_techs",
@@ -379,6 +547,16 @@
       "entityType": "columns"
     },
     {
+      "table": "sources",
+      "name": "recorded_at",
+      "type": "text",
+      "notNull": false,
+      "autoincrement": false,
+      "default": null,
+      "generated": null,
+      "entityType": "columns"
+    },
+    {
       "table": "task_sources",
       "name": "task_id",
       "type": "integer",
@@ -705,6 +883,20 @@
       "entityType": "indexes"
     },
     {
+      "table": "sources",
+      "name": "sources_recorded_at",
+      "columns": [
+        {
+          "value": "recorded_at",
+          "isExpression": false
+        }
+      ],
+      "isUnique": false,
+      "where": null,
+      "origin": "manual",
+      "entityType": "indexes"
+    },
+    {
       "table": "task_sources",
       "name": "task_sources_source",
       "columns": [
@@ -881,6 +1073,20 @@
       "entityType": "pks"
     },
     {
+      "table": "change_counters",
+      "name": "change_counters_pk",
+      "columns": ["area"],
+      "nameExplicit": false,
+      "entityType": "pks"
+    },
+    {
+      "table": "collect_runs",
+      "name": "collect_runs_pk",
+      "columns": ["id"],
+      "nameExplicit": false,
+      "entityType": "pks"
+    },
+    {
       "table": "ignored_techs",
       "name": "ignored_techs_pk",
       "columns": ["name_norm"],
@@ -963,6 +1169,12 @@
       "columns": ["name"],
       "nameExplicit": false,
       "entityType": "uniques"
+    },
+    {
+      "table": "collect_runs",
+      "name": "collect_runs_status",
+      "value": "\"status\" IN ('running','finished','failed')",
+      "entityType": "checks"
     },
     {
       "table": "repos",

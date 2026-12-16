@@ -103,10 +103,13 @@ export const sources = sqliteTable(
       .default("pending"),
     note: text(),
     collectedAt: text("collected_at").notNull().default(now),
+    /** When an agent recorded it (state done), to estimate the time the rest of the queue needs. */
+    recordedAt: text("recorded_at"),
   },
   (t) => [
     unique("sources_repo_kind_ref").on(t.repo, t.kind, t.ref),
     index("sources_state").on(t.state),
+    index("sources_recorded_at").on(t.recordedAt),
     check("sources_kind", sql`${t.kind} IN ('pr','commit')`),
     check("sources_state", sql`${t.state} IN ('pending','done','skipped')`),
   ],
@@ -191,3 +194,40 @@ export const ignoredTechs = sqliteTable(
   },
   (t) => [index("ignored_techs_tech").on(t.tech)],
 );
+
+/** Collections and their progress, written while `devlog collect` runs, so the server can follow one from any process. */
+export const collectRuns = sqliteTable(
+  "collect_runs",
+  {
+    id: integer().primaryKey(),
+    status: text({ enum: ["running", "finished", "failed"] })
+      .notNull()
+      .default("running"),
+    since: text().notNull(),
+    startedAt: text("started_at").notNull().default(now),
+    finishedAt: text("finished_at"),
+    /** Set on every progress write: a running collection that stopped updating was killed or crashed. */
+    updatedAt: text("updated_at").notNull().default(now),
+    /** The repository being collected. */
+    current: text(),
+    reposDone: integer("repos_done").notNull().default(0),
+    reposTotal: integer("repos_total").notNull().default(0),
+    prs: integer().notNull().default(0),
+    commits: integer().notNull().default(0),
+    skipped: integer().notNull().default(0),
+    /** Repositories that failed (the collection goes on). */
+    errors: integer().notNull().default(0),
+    /** Why the collection as a whole failed. */
+    error: text(),
+  },
+  (t) => [check("collect_runs_status", sql`${t.status} IN ('running','finished','failed')`)],
+);
+
+/**
+ * One counter per area of data, bumped by triggers (custom migration `fts`) on every write, so the server can tell
+ * which areas another process changed and tell the web UI what to refetch.
+ */
+export const changeCounters = sqliteTable("change_counters", {
+  area: text({ enum: ["tasks", "techs", "learnings", "repos", "queue", "collect"] }).primaryKey(),
+  version: integer().notNull().default(0),
+});

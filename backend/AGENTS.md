@@ -6,17 +6,19 @@ The Node server and the CLI: Hono with Zod validation, Drizzle ORM on `node:sqli
 
 ## Layout
 
-| Path                 | What goes there                                                                                    |
-| -------------------- | -------------------------------------------------------------------------------------------------- |
-| `src/server/app.ts`  | The Hono app, routes chained so that `export type AppType` carries every route to the `hc` client. |
-| `src/server/routes/` | One file per area (`health.ts`, `tasks.ts`, `tech.ts`, …), mounted in `app.ts`.                    |
-| `src/server/`        | Also auth (roles: owner, reader) and the dev entry point `main.ts`.                                |
-| `src/services/`      | Business logic, used by both the routes and the CLI.                                               |
-| `src/db/`            | `schema.ts` (Drizzle tables), `client.ts` (node:sqlite), `migrations/` (drizzle-kit).              |
-| `src/cli/commands/`  | One file per CLI command.                                                                          |
-| `src/github/`        | collect and the `gh` wrapper.                                                                      |
-| `src/system/`        | Tailscale, network, release and update, skills install.                                            |
-| `src/index.ts`       | What other workspaces may import: types only (`AppType`).                                          |
+| Path                  | What goes there                                                                                    |
+| --------------------- | -------------------------------------------------------------------------------------------------- |
+| `src/server/app.ts`   | The Hono app, routes chained so that `export type AppType` carries every route to the `hc` client. |
+| `src/server/routes/`  | One file per area (`health.ts`, `tasks.ts`, `tech.ts`, …), mounted in `app.ts`.                    |
+| `src/server/`         | Also auth (roles: owner, reader) and the dev entry point `main.ts`.                                |
+| `src/services/`       | Business logic, used by both the routes and the CLI.                                               |
+| `src/db/`             | `schema.ts` (Drizzle tables), `client.ts` (node:sqlite), `migrations/` (drizzle-kit).              |
+| `src/cli/commands/`   | One file per CLI command.                                                                          |
+| `src/github/`         | The `gh` wrapper (retries, rate limits) and repository discovery; queueing is in services.         |
+| `src/system/`         | Tailscale, network, release and update, skills install.                                            |
+| `src/index.ts`        | What other workspaces may import: types only (`AppType`).                                          |
+| `src/dev.ts`          | `npm run devlog`: the CLI with the development defaults of `src/dev-env.ts` (data in `.dev/`).     |
+| `src/test-helpers.ts` | Invented entries, in-memory databases, temporary folders (`server/test-state.ts`: an API state).   |
 
 ## Rules
 

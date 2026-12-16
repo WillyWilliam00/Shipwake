@@ -129,6 +129,55 @@ The engines floor stays at Node 22.16 (`node:sqlite` with FTS5, type stripping).
 (tsdown `^22.18`, jsdom `^22.22.2`, avoided); they run in CI on `lts/*`, and only tools the runtime does not need may
 raise the floor for developers.
 
+### Phase 1: the backend on the new stack
+
+`@devlog/backend` does what the old CLI and server do; `./devlog` keeps running the old code until phase 3, and the
+new CLI runs from the sources with `npm run devlog -- <command>`. Both development entry points (`npm run devlog`,
+`npm run dev`) default `DEVLOG_CONFIG` and `DEVLOG_DB` to `<repo>/.dev/` (git-ignored), so working on devlog never
+touches the config or database of a devlog installed on the same machine; a new development database for
+`npm run dev` starts with the demo data. The development server answers any Host header: it listens on 127.0.0.1
+only, behind Vite's proxy, which forwards the browser's Host.
+
+- **Libraries added**: `commander` with `@commander-js/extra-typings` (typed options and arguments, subcommands,
+  help) replaces `node:util` parseArgs; `smol-toml` replaces the hand-written TOML subset reader for the config and
+  `seed/aliases.toml`. Nothing else.
+- **Database**: every table is in `backend/src/db/schema.ts`; one generated initial migration and one custom one
+  with the FTS5 tables and their triggers. Drizzle has no column collation, so repository and technology names use a
+  small `customType` whose SQL type is `text COLLATE NOCASE`. Drizzle's migrator records migrations in
+  `__drizzle_migrations` (no more `user_version`); before it applies pending migrations to a database that already
+  ran some, the file is copied next to itself (`devlog.db.bak-<n>-<time>`, `VACUUM INTO`). The node-sqlite driver
+  reads integers of builder queries as BigInt and only columns convert them back, so every `sql<number>` field
+  carries `.mapWith(Number)`.
+- **One entry schema**: the Zod `entrySchema` in `@devlog/shared` validates `devlog add`, the edit commands and the
+  API; `schema/entry.schema.json` (for agents) is generated from it with `z.toJSONSchema` (`devlog schema` prints the
+  same) and a test fails when the file is stale. Validation messages keep the old `$.path: message` form.
+- **Layering**: routes and commands call `services/`; only `services/` and `db/` touch the database. The GitHub side
+  of collecting (gh wrapper, search discovery) is in `github/`, the queueing in `services/collect.ts`. gh output is
+  parsed with small Zod schemas instead of `any`.
+- **API, redesigned for the React UI** (everything under `/api`, Zod-validated, typed for `hc` through
+  `AppType`). Readers: `GET me`, `stats`, `tasks/recent?weeks&before` (the old home), `tasks/:id`,
+  `search?q&tech&limit`, `technologies?new`, `technologies/:id?year`, `technologies/:id/sources`. Owner only:
+  `PATCH tasks/:id` (new: the CLI's task edit), `PATCH|DELETE learnings/:id`, `POST technologies/:id/review|merge`,
+  `DELETE technologies/:id` (new: delete an unused one), `GET|POST technologies/ignored`,
+  `DELETE technologies/ignored/:name`, `GET repos`, `POST repos/:owner/:name/approve|exclude`, `GET|POST collect`,
+  `GET setup`, `POST setup/discover`, `GET|PATCH config`, `GET skills` (new), `POST skills/install`, `GET update`.
+  Technologies are addressed by id instead of by name in a body; lists in `PATCH` bodies (`keywords`,
+  `technologies`) replace the current ones, as the learning editor did. `POST /api/link` is gone with `devlog link`
+  (phase 3); the setup page still reports the link.
+- **One error shape**: `{ "error": { "code", "message", "details"? } }` with codes `invalid` (400), `forbidden`
+  (403), `not_found` (404), `conflict` (409), `too_large` (413), `unsupported_media_type` (415), `unknown_host`
+  (421), `internal` (500), `upstream` (502). Unknown technologies, tasks, learnings and repositories are 404 now
+  (were 400).
+- **CSRF rule for bodyless writes**: a write still needs a same-origin `Origin` (when the browser sends one, and
+  `null` is refused), but only a write that has a body or a `Content-Type` must be JSON: `POST
+  …/approve` or `skills/install` need no body. HTML forms always send a non-JSON `Content-Type`, so they stay
+  refused, and cross-site `fetch` writes carry an `Origin`.
+- **CLI, same names, options and output**, with a few changes: `tech` without a subcommand lists; help and option
+  errors come from commander (exit 2 as before); an unknown task, learning, technology or repository exits 1 (not
+  found) where some commands exited 2, while invalid input still exits 2; `devlog init` rejects an unknown
+  `--others`/`--network` value up front; the config is validated when saved. `start`, `update` and `link` stay in the
+  old code until phase 3; `devlog serve` runs the new server.
+
 ## An agent extracts, the CLI writes
 
 Reading a PR and deciding what was done, which technologies and what is worth remembering needs judgment:

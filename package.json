@@ -12,13 +12,56 @@
     "type": "git",
     "url": "git+https://github.com/WillyWilliam00/devlog.git"
   },
+  "workspaces": [
+    "shared",
+    "backend",
+    "frontend"
+  ],
   "scripts": {
     "start": "./devlog start",
-    "test": "node --experimental-strip-types --disable-warning=ExperimentalWarning --test \"tests/**/*.test.ts\"",
-    "typecheck": "tsc --noEmit -p ."
+    "dev": "node --experimental-strip-types --disable-warning=ExperimentalWarning scripts/dev.ts",
+    "build": "npm run build -w @devlog/frontend",
+    "test": "npm run test:legacy && npm run test:workspaces",
+    "test:legacy": "node --experimental-strip-types --disable-warning=ExperimentalWarning --test \"tests/**/*.test.ts\"",
+    "test:workspaces": "npm run test --workspaces --if-present",
+    "typecheck": "npm run typecheck:legacy && npm run typecheck --workspaces --if-present",
+    "typecheck:legacy": "tsc --noEmit -p .",
+    "lint": "eslint .",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "knip": "knip",
+    "jscpd": "jscpd",
+    "check": "npm run format:check && npm run lint && npm run typecheck && npm run knip && npm run jscpd && npm test",
+    "hooks:install": "lefthook install",
+    "skills:list": "intent list"
   },
   "devDependencies": {
-    "@types/node": "^22.16.0",
-    "typescript": "^5.9.0"
+    "@commitlint/cli": "^21.3.0",
+    "@commitlint/config-conventional": "^21.3.0",
+    "@eslint/js": "^10.0.1",
+    "@tanstack/eslint-plugin-query": "^5.108.7",
+    "@tanstack/eslint-plugin-router": "^1.163.0",
+    "@tanstack/intent": "^0.5.7",
+    "@types/node": "^22.20.8",
+    "eslint": "^10.17.0",
+    "eslint-plugin-react-hooks": "^7.1.1",
+    "globals": "^17.15.0",
+    "jscpd": "^5.4.3",
+    "knip": "^6.56.0",
+    "lefthook": "^2.3.3",
+    "prettier": "^3.10.3",
+    "prettier-plugin-tailwindcss": "^0.8.1",
+    "typescript": "^6.0.3",
+    "typescript-eslint": "^8.76.0"
+  },
+  "allowScripts": {
+    "lefthook": true
+  },
+  "intent": {
+    "skills": [
+      "@tanstack/*",
+      "drizzle-kit",
+      "tsdown"
+    ]
   }
 }

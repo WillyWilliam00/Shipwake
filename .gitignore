@@ -6,3 +6,9 @@ config.toml
 !examples/config.example.toml
 node_modules/
 .DS_Store
+dist/
+coverage/
+*.tsbuildinfo
+.vite/
+test-results/
+playwright-report/

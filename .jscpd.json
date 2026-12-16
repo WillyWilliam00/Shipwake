@@ -1,0 +1,10 @@
+{
+  "path": ["frontend/src", "backend/src", "shared/src", "scripts"],
+  "ignore": ["**/components/ui/**", "**/routeTree.gen.ts"],
+  "format": ["typescript", "tsx", "javascript"],
+  "minTokens": 50,
+  "threshold": 0,
+  "reporters": ["console"],
+  "gitignore": true,
+  "exitCode": 1
+}

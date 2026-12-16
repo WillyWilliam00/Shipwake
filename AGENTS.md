@@ -1,16 +1,81 @@
+<!-- intent-skills:start -->
+
+## Skill Loading
+
+Use the repository’s installed Intent. If it is unavailable, report the missing dependency instead of downloading a replacement.
+Before editing files for a substantial task:
+
+- Run `npm exec --no -- intent list` from the workspace root to see available local skills.
+- If a listed skill matches the task, run `npm exec --no -- intent load <package>#<skill>` before changing files.
+- Use the loaded `SKILL.md` guidance while making the change.
+- Monorepos: when working across packages, run the skill check from the workspace root and prefer the local skill for the package being changed.
+- Multiple matches: prefer the most specific local skill for the package or concern you are changing; load additional skills only when the task spans multiple packages or concerns.
+
+<!-- intent-skills:end -->
+
 # devlog: instructions for agents
 
-devlog turns a developer's merged PRs and commits into a searchable log of tasks, technologies and
-learnings (SQLite + FTS5), with a web UI on the owner's machine (and, with Tailscale, on their other devices). It runs from this git clone
-with Node.js (TypeScript, no build step). You (Claude Code, Codex, …) do the extraction with the
-bundled skills; the `devlog` CLI is the only thing that writes to the database.
+devlog turns a developer's merged PRs and commits into a searchable log of tasks, technologies and learnings (SQLite +
+FTS5), with a web UI on the owner's machine (and, with Tailscale, on their other devices). You (Claude Code, Codex, …)
+do the extraction with the bundled product skills; the `devlog` CLI is the only thing that writes to the database.
+
+## devlog is being rewritten
+
+devlog is being rewritten from scratch on a modern stack, one pull request per phase, merged by the owner in order.
+Nobody uses devlog yet, so there is **no backward compatibility** to keep: no old databases, configs or installs to
+migrate.
+
+| Phase | What                                                                                                                                                                      |
+| ----- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 0     | New structure (npm workspaces), every library installed and configured, dev skills, these rules, CI. No features.                                                         |
+| 1     | Backend: Drizzle schema on node:sqlite, services, Hono API with Zod, the CLI commands, the product skills.                                                                |
+| 2     | Frontend: the web UI rewritten in React with the same features as today.                                                                                                  |
+| 3     | Distribution (Uptime Kuma style): CI bundles the server (tsdown) and builds the frontend into the GitHub Release; `./devlog start` on a release tag downloads that asset. |
+| 4     | Remove the old code, rewrite README and docs.                                                                                                                             |
+
+Until phase 4 the old implementation stays in `src/`, `web/` and `tests/`, untouched and tested by CI: it is the
+reference for features. Do not change it while porting; port its behaviour into the new workspaces.
+
+## Where things are
+
+```
+frontend/   @devlog/frontend  React app (Vite). Rules: frontend/AGENTS.md
+  src/routes/               TanStack Router file routes, one file per page, thin
+  src/features/<area>/      components + query hooks per area (tech, tasks, learnings, search, setup, repos)
+  src/components/ui/        shadcn components (compose, do not edit)
+  src/components/           our reusable components
+  src/lib/                  hc API client, queryClient, utils
+backend/    @devlog/backend   Node server + CLI. Rules: backend/AGENTS.md
+  src/cli/commands/         one file per command
+  src/server/               Hono app, auth (roles), routes/ one file per area; exports `type AppType`
+  src/db/                   Drizzle schema, client, migrations
+  src/services/             business logic used by both CLI and routes
+  src/github/               collect, gh wrapper
+  src/system/               tailscale, network, release/update, skills install
+shared/     @devlog/shared    Zod schemas and types used by both
+skills/     product skills (devlog-record, devlog-recall), installed into users' homes by `devlog skills install`
+src/ web/ tests/            the old implementation (reference until phase 4)
+```
+
+Folders that phase 0 does not need yet (`services/`, `cli/commands/`, `github/`, `system/`, most `features/`) are
+created by the phase that adds their first file.
+
+| You want to                                            | Read                                                                             |
+| ------------------------------------------------------ | -------------------------------------------------------------------------------- |
+| Set devlog up for the owner ("clone it and set it up") | [docs/agents/setup.md](docs/agents/setup.md)                                     |
+| Run the daily update (collect, record, report)         | [docs/agents/daily-update.md](docs/agents/daily-update.md)                       |
+| Record queued PRs/commits                              | [skills/devlog-record/SKILL.md](skills/devlog-record/SKILL.md)                   |
+| Search past work                                       | [skills/devlog-recall/SKILL.md](skills/devlog-recall/SKILL.md)                   |
+| Understand why it is built this way                    | [docs/agents/decisions.md](docs/agents/decisions.md)                             |
+| Work on the frontend / the backend                     | [frontend/AGENTS.md](frontend/AGENTS.md), [backend/AGENTS.md](backend/AGENTS.md) |
+| Change devlog itself                                   | [CONTRIBUTING.md](CONTRIBUTING.md)                                               |
 
 ## Never
 
 - Never write to the database except through the CLI (`devlog add`, `devlog tech merge`, …). No SQL, no editing the `.db` file.
 - Never approve or exclude a repository for the human (`devlog repos approve|exclude`): tell them which repositories await approval and let them decide.
 - Never log in or switch accounts for the human: no `gh auth login`, `gh auth switch`, `tailscale up`/`login`. Give them the exact command and wait.
-- Never commit or publish a database, a real config, or customer data (repository names, code, tickets of the owner's clients). Screenshots and examples use `devlog demo` data only.
+- Never put customer data in the repository: no database, real config, repository names, code, tickets, commit messages or PR titles of the owner's clients, in code, tests, fixtures, docs, commits or PR descriptions. Screenshots, examples and tests use invented data (`devlog demo`) only.
 - Never check out branches or tags in the owner's clone or `git pull` it: installs follow the latest release (the first `./devlog start` moves a fresh clone there, then only `devlog update` changes it). `main` is the development branch, used only with `./devlog start --dev` (`channel = "dev"`).
 - Never edit files in the clone the owner runs devlog from: configuration and data live in `~/.config/devlog` and `~/.local/share/devlog`, and local changes block `devlog update`.
 
@@ -20,21 +85,49 @@ bundled skills; the `devlog` CLI is the only thing that writes to the database.
 - Use `--json` and check exit codes: 0 ok, 1 error, 2 usage/validation, 3 needs attention (e.g. `doctor` found problems, `search` found nothing).
 - Start with `./devlog doctor --json`: each failed check has `fix` and `needs` (`human` or `agent`), and `next` is the single next step.
 
-## Where things are
-
-| You want to | Read |
-|---|---|
-| Set devlog up for the owner ("clone it and set it up") | [docs/agents/setup.md](docs/agents/setup.md) |
-| Run the daily update (collect, record, report) | [docs/agents/daily-update.md](docs/agents/daily-update.md) |
-| Record queued PRs/commits | [skills/devlog-record/SKILL.md](skills/devlog-record/SKILL.md) |
-| Search past work | [skills/devlog-recall/SKILL.md](skills/devlog-recall/SKILL.md) |
-| Understand why it is built this way | [docs/agents/decisions.md](docs/agents/decisions.md) |
-| Change devlog itself | [CONTRIBUTING.md](CONTRIBUTING.md) |
-
 ## Working on this repository
 
-- `npm ci`, then `npm test` (node:test) and `npm run typecheck` (tsc). Node >= 22.16.
-- TypeScript runs through Node type stripping: erasable syntax only (no enums, namespaces, parameter properties); import local files with the `.ts` extension.
-- The web UI in `web/` is vanilla JS with native ES modules and no build step.
-- Commit messages follow Conventional Commits (`feat:`, `fix:`, `docs:`, `chore:`, `feat!:` for breaking changes); release-please derives versions and the changelog from them. See CONTRIBUTING.md.
-- Database changes are new files in `src/migrations/` (forward-only; never edit a released one).
+Node >= 22.16 (node:sqlite with FTS5). `npm ci` installs every workspace.
+
+| Command             | What it does                                                                        |
+| ------------------- | ----------------------------------------------------------------------------------- |
+| `npm run dev`       | backend in watch mode (API on 8792) and Vite (8793, all interfaces, proxies `/api`) |
+| `npm test`          | old tests (node:test) and Vitest in every workspace                                 |
+| `npm run lint`      | ESLint on the new workspaces (`npm run format` / `format:check` for Prettier)       |
+| `npm run typecheck` | tsc for the old code and every workspace                                            |
+| `npm run knip`      | unused files, exports and dependencies in the new workspaces                        |
+| `npm run jscpd`     | copy-paste detection in the new workspaces                                          |
+| `npm run build`     | production build of the frontend                                                    |
+| `npm run check`     | all of the above except dev and build, as CI runs them                              |
+
+Ports: never 3773 or 8790 (an installed devlog); override with `DEVLOG_API_PORT` / `DEVLOG_WEB_PORT`. Stop every dev
+server you start. Lint, knip and jscpd cover only `frontend/`, `backend/`, `shared/` and `scripts/`.
+
+- TypeScript everywhere, `strict`. The backend runs through Node type stripping: erasable syntax only (no enums,
+  namespaces, parameter properties), import local files with the `.ts` extension.
+- Add a dependency only when the phase plan or the owner asks; record why in [docs/agents/decisions.md](docs/agents/decisions.md).
+- Tests use invented data, temporary folders or `:memory:` databases, and clean up after themselves.
+
+### Commits and pull requests
+
+- [Conventional Commits](https://www.conventionalcommits.org/), checked by commitlint (hook and CI): `feat:`, `fix:`,
+  `docs:`, `chore:`, `build:`, `ci:`, `test:`, `refactor:`, `feat!:` for breaking changes.
+- **One commit per change.** The owner merges with "Rebase and merge", so every commit lands on `main` as is and
+  release-please builds the version and the changelog from them: each commit must build, pass the tests and say what
+  it changes for a reader of the changelog. No "wip" or "fix review" commits: fold fixes into the commit they belong to.
+- Rewrite phases use `chore:`, `build:`, `ci:`, `docs:`, `refactor:` or `test:` until the phase that should release.
+- Git hooks (lefthook): pre-commit formats and lints staged files and type-checks, commit-msg runs commitlint.
+  `npm install` installs them; `npm run hooks:install` does it by hand.
+
+### Skills: dev skills vs product skills
+
+- **Product skills** (`skills/devlog-*`) are part of devlog: `devlog skills install` copies them into a user's home
+  (`~/.agents/skills`, linked from `~/.claude/skills`). Change them as product code.
+- **Dev skills** help the agents that build devlog and are never shipped:
+  - `.agents/skills/` (read by Codex and other agents), linked from `.claude/skills/` (Claude Code), installed with
+    `npx skills add … -p` and pinned in `skills-lock.json`: `shadcn` and `vercel-react-best-practices`. Update them
+    with `npx skills update -p`.
+  - TanStack Intent (block at the top of this file): skills shipped inside installed packages (TanStack, drizzle-kit,
+    tsdown), allowed by `intent.skills` in package.json. `npm run skills:list` lists them.
+- `.gitattributes` keeps dev skills out of source archives; the product installer installs only the names it lists
+  (`skills/devlog-*`), and the phase 3 release asset contains only the built server, frontend and product skills.

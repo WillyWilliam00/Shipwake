@@ -1,0 +1,20 @@
+# Git hooks, installed by `npm install` (package.json allows lefthook's install script; skipped when CI is set) or `npm run hooks:install`.
+pre-commit:
+  parallel: true
+  jobs:
+    - name: format
+      glob: "*.{js,ts,tsx,json,jsonc,css,md,yml,yaml}"
+      run: npx prettier --write --ignore-unknown {staged_files}
+      stage_fixed: true
+    - name: lint
+      glob: "*.{js,ts,tsx}"
+      run: npx eslint --fix --no-warn-ignored {staged_files}
+      stage_fixed: true
+    - name: typecheck
+      glob: "*.{ts,tsx}"
+      run: npm run typecheck
+
+commit-msg:
+  jobs:
+    - name: commitlint
+      run: npx commitlint --edit {1}

@@ -1,0 +1,35 @@
+import { hostname } from "node:os";
+import { fileURLToPath } from "node:url";
+import babel from "@rolldown/plugin-babel";
+import tailwindcss from "@tailwindcss/vite";
+import { tanstackRouter } from "@tanstack/router-plugin/vite";
+import react, { reactCompilerPreset } from "@vitejs/plugin-react";
+import { defineConfig } from "vitest/config";
+
+// The dev API (backend `npm run dev`). Never 8790 (an installed devlog) or 3773.
+const apiPort = process.env.DEVLOG_API_PORT ?? "8792";
+
+export default defineConfig({
+  plugins: [
+    tanstackRouter({ target: "react", autoCodeSplitting: true }),
+    react(),
+    babel({ presets: [reactCompilerPreset()] }),
+    tailwindcss(),
+  ],
+  resolve: {
+    alias: { "@": fileURLToPath(new URL("./src", import.meta.url)) },
+  },
+  server: {
+    host: true,
+    port: Number(process.env.DEVLOG_WEB_PORT ?? 8793),
+    strictPort: true,
+    // This machine's name (read at runtime, never committed) and Tailscale MagicDNS names.
+    allowedHosts: [hostname(), ".ts.net"],
+    proxy: { "/api": `http://127.0.0.1:${apiPort}` },
+  },
+  test: {
+    environment: "happy-dom",
+    include: ["src/**/*.test.{ts,tsx}"],
+    setupFiles: ["./src/test/setup.ts"],
+  },
+});

@@ -11,8 +11,8 @@
     },
     "backend": {
       "project": ["src/**/*.ts"],
-      // Installed in phase 0 for later phases: request validation (phase 1) and the server bundle (phase 3).
-      "ignoreDependencies": ["@hono/zod-validator", "tsdown"],
+      // Installed in phase 0 for the server bundle of phase 3.
+      "ignoreDependencies": ["tsdown"],
     },
     "frontend": {
       // shadcn components (src/components/ui) are entries: they are added before pages use them.

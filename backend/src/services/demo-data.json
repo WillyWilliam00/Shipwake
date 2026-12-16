@@ -1,0 +1,603 @@
+[
+  {
+    "days": 1,
+    "repo": "storefront",
+    "ticket": "NW-482",
+    "title": "Fix duplicated promotions in the cart after login",
+    "summary": "Merging the guest basket into the customer basket applied product promotions twice. The merge now recalculates the basket once, after all line items are moved.",
+    "problem": "After logging in during checkout, customers saw the same discount twice. Logs showed `PromotionMgr.applyDiscounts` being called from both the merge hook and the basket calculate hook.",
+    "solution": "Removed the explicit discount call from the login merge hook and let `dw.order.calculate` run once at the end of the merge, inside the same transaction.",
+    "keywords": ["double discount", "basket merge", "guest to registered", "PromotionMgr", "dw.order.calculate"],
+    "technologies": [
+      {
+        "name": "SFCC",
+        "kind": "platform"
+      },
+      {
+        "name": "SFRA",
+        "kind": "framework",
+        "parent": "Salesforce Commerce Cloud"
+      },
+      {
+        "name": "JavaScript",
+        "kind": "language"
+      }
+    ],
+    "learnings": [
+      {
+        "title": "Basket merge must recalculate exactly once",
+        "body": "In SFRA the `app.post.auth` hooks can run before the basket calculate hook. Calling `PromotionMgr.applyDiscounts` yourself and then letting `dw.order.calculate` run applies promotions twice. Move line items first, then call the calculate hook a single time inside `Transaction.wrap`.",
+        "technologies": ["SFRA", "Salesforce Commerce Cloud"],
+        "keywords": ["applyDiscounts", "Transaction.wrap", "promotion applied twice"]
+      }
+    ],
+    "prs": [
+      {
+        "number": 512,
+        "additions": 46,
+        "deletions": 12
+      }
+    ],
+    "commits": []
+  },
+  {
+    "days": 2,
+    "repo": "payments-api",
+    "ticket": "NW-479",
+    "title": "Retry idempotent Adyen webhook deliveries",
+    "summary": "Webhook notifications from Adyen are now stored before processing and acknowledged immediately, so retries no longer create duplicate refunds.",
+    "problem": "Adyen retried notifications after a slow response (>10 s) and the handler issued a second refund.",
+    "solution": "Persist each notification keyed by `pspReference` + `eventCode`, return `[accepted]` right away, and process from a queue with a unique constraint guarding against duplicates.",
+    "keywords": ["webhook retry", "duplicate refund", "pspReference", "[accepted]", "idempotency key"],
+    "technologies": [
+      {
+        "name": "Adyen",
+        "kind": "service"
+      },
+      {
+        "name": "Node.js",
+        "kind": "platform"
+      },
+      {
+        "name": "TypeScript",
+        "kind": "language"
+      },
+      {
+        "name": "PostgreSQL",
+        "kind": "service"
+      }
+    ],
+    "learnings": [
+      {
+        "title": "Acknowledge webhooks first, process later",
+        "body": "Payment providers retry when the response is slow. Store the raw notification with a unique key (pspReference + eventCode), answer immediately, and process asynchronously. The unique index makes retries harmless.",
+        "technologies": ["Adyen", "PostgreSQL"],
+        "keywords": ["webhook", "idempotent", "ON CONFLICT DO NOTHING"]
+      }
+    ],
+    "prs": [
+      {
+        "number": 231,
+        "additions": 180,
+        "deletions": 34
+      }
+    ],
+    "commits": []
+  },
+  {
+    "days": 4,
+    "repo": "storefront",
+    "ticket": "NW-471",
+    "title": "Lazy-load product tile images below the fold",
+    "summary": "Product listing pages now lazy-load tile images after the first row and reserve their space, improving LCP and removing layout shift.",
+    "problem": "Category pages had an LCP of 4.1 s on mobile and a CLS of 0.18 caused by images without dimensions.",
+    "solution": "Added width/height and `loading=lazy` for tiles after the first row, `fetchpriority=high` for the first image.",
+    "keywords": ["LCP", "CLS", "lazy loading", "fetchpriority", "Core Web Vitals"],
+    "technologies": [
+      {
+        "name": "SFRA",
+        "kind": "framework"
+      },
+      {
+        "name": "HTML",
+        "kind": "language"
+      },
+      {
+        "name": "CSS",
+        "kind": "language"
+      }
+    ],
+    "learnings": [
+      {
+        "title": "fetchpriority=high on the LCP image only",
+        "body": "Marking every hero image as high priority makes them compete. Give `fetchpriority=high` to the single image that is the LCP element and keep the rest lazy with explicit width and height to avoid CLS.",
+        "technologies": ["HTML"],
+        "keywords": ["Core Web Vitals", "largest contentful paint"]
+      }
+    ],
+    "prs": [
+      {
+        "number": 509,
+        "additions": 22,
+        "deletions": 8
+      }
+    ],
+    "commits": []
+  },
+  {
+    "days": 6,
+    "repo": "infra",
+    "ticket": "NW-466",
+    "title": "Move preview environments to GitHub Actions",
+    "summary": "Each pull request on the storefront now gets a preview sandbox deployed by a reusable GitHub Actions workflow, replacing the old Jenkins job.",
+    "problem": "Preview deploys took 25 minutes and often failed because two jobs uploaded code versions at the same time.",
+    "solution": "A reusable workflow with a `concurrency` group per PR, cached dependencies and the code version named after the PR.",
+    "keywords": ["preview environment", "concurrency group", "reusable workflow", "Jenkins migration"],
+    "technologies": [
+      {
+        "name": "GitHub Actions",
+        "kind": "service"
+      },
+      {
+        "name": "Docker",
+        "kind": "tool"
+      },
+      {
+        "name": "Salesforce Commerce Cloud",
+        "kind": "platform"
+      }
+    ],
+    "learnings": [
+      {
+        "title": "Use a concurrency group per pull request",
+        "body": "`concurrency: { group: preview-${{ github.event.number }}, cancel-in-progress: true }` cancels the older run when a new commit arrives, so two deploys never upload the same code version at once.",
+        "technologies": ["GitHub Actions"],
+        "keywords": ["cancel-in-progress", "race condition"]
+      }
+    ],
+    "prs": [
+      {
+        "number": 88,
+        "additions": 140,
+        "deletions": 95
+      }
+    ],
+    "commits": [
+      {
+        "sha": "a1b2c3d4e5f60718293a4b5c6d7e8f9012345678",
+        "branch": "main",
+        "message": "ci: cache npm in preview job"
+      }
+    ]
+  },
+  {
+    "days": 9,
+    "repo": "storefront",
+    "ticket": "NW-460",
+    "title": "Add structured data for product pages",
+    "summary": "Product detail pages now render JSON-LD Product and BreadcrumbList data, validated with the Rich Results test.",
+    "problem": "Search results showed no price or availability for our products.",
+    "solution": "Rendered JSON-LD from the product model in an ISML include, escaping it with `JSON.stringify` and `encoding=\"off\"` only on that node.",
+    "keywords": ["JSON-LD", "schema.org", "rich results", "SEO", "ISML encoding"],
+    "technologies": [
+      {
+        "name": "SFRA",
+        "kind": "framework"
+      },
+      {
+        "name": "JavaScript",
+        "kind": "language"
+      }
+    ],
+    "learnings": [],
+    "prs": [
+      {
+        "number": 505,
+        "additions": 64,
+        "deletions": 3
+      }
+    ],
+    "commits": []
+  },
+  {
+    "days": 12,
+    "repo": "payments-api",
+    "ticket": "NW-455",
+    "title": "Stop leaking card BIN in error logs",
+    "summary": "Error logging redacts card data before serializing request bodies.",
+    "problem": "A security review found the first six digits of card numbers in error logs.",
+    "solution": "A pino redact list for known paths plus a regex-based serializer for free-text fields.",
+    "keywords": ["PCI", "log redaction", "pino redact", "BIN"],
+    "technologies": [
+      {
+        "name": "Node.js",
+        "kind": "platform"
+      },
+      {
+        "name": "TypeScript",
+        "kind": "language"
+      },
+      {
+        "name": "pino",
+        "kind": "library"
+      }
+    ],
+    "learnings": [
+      {
+        "title": "pino redact paths do not cover free text",
+        "body": "`redact` only masks exact JSON paths. Card numbers pasted into free-text fields need a custom serializer with a Luhn-checked regex before logging.",
+        "technologies": ["pino"],
+        "keywords": ["PCI DSS", "mask card number"]
+      }
+    ],
+    "prs": [
+      {
+        "number": 228,
+        "additions": 75,
+        "deletions": 20
+      }
+    ],
+    "commits": []
+  },
+  {
+    "days": 15,
+    "repo": "storefront",
+    "ticket": "NW-449",
+    "title": "Fix checkout crash on Safari 17 when autofill fills the address",
+    "summary": "The shipping form no longer throws when Safari autofill sets several fields at once.",
+    "problem": "`TypeError: undefined is not an object (evaluating 'state.country.code')` on Safari 17 only.",
+    "solution": "Handle `input` events whose target is a field not yet registered, and derive the country from the select value.",
+    "keywords": ["Safari autofill", "TypeError undefined is not an object", "address form"],
+    "technologies": [
+      {
+        "name": "JavaScript",
+        "kind": "language"
+      },
+      {
+        "name": "SFRA",
+        "kind": "framework"
+      }
+    ],
+    "learnings": [
+      {
+        "title": "Safari autofill fires input events before change",
+        "body": "Safari fills several fields in one go and dispatches `input` without `change`. Validation code that only listens to `change` sees half-updated state; listen to `input` and read values from the form.",
+        "technologies": ["JavaScript"],
+        "keywords": ["autocomplete", "WebKit"]
+      }
+    ],
+    "prs": [
+      {
+        "number": 498,
+        "additions": 30,
+        "deletions": 11
+      }
+    ],
+    "commits": []
+  },
+  {
+    "days": 19,
+    "repo": "search-service",
+    "ticket": "NW-441",
+    "title": "Synonyms and typo tolerance for product search",
+    "summary": "Search now understands common synonyms (\"sneakers\"/\"trainers\") and tolerates one typo for words longer than four letters.",
+    "problem": "Zero-result rate was 11% on mobile, mostly typos and British/American spelling.",
+    "solution": "Synonym sets managed in the repo and pushed by CI; typo tolerance tuned per attribute.",
+    "keywords": ["zero results", "synonyms", "typo tolerance", "fuzzy search"],
+    "technologies": [
+      {
+        "name": "Algolia",
+        "kind": "service"
+      },
+      {
+        "name": "TypeScript",
+        "kind": "language"
+      },
+      {
+        "name": "GitHub Actions",
+        "kind": "service"
+      }
+    ],
+    "learnings": [
+      {
+        "title": "Keep search synonyms in version control",
+        "body": "Synonyms edited in the dashboard drift between environments. Keeping them in a JSON file and pushing with `saveSynonyms` from CI makes changes reviewable and reproducible.",
+        "technologies": ["Algolia"],
+        "keywords": ["saveSynonyms", "replaceExistingSynonyms"]
+      }
+    ],
+    "prs": [
+      {
+        "number": 54,
+        "additions": 210,
+        "deletions": 40
+      },
+      {
+        "number": 57,
+        "additions": 12,
+        "deletions": 2
+      }
+    ],
+    "commits": []
+  },
+  {
+    "days": 23,
+    "repo": "infra",
+    "ticket": "NW-437",
+    "title": "Rotate database credentials without downtime",
+    "summary": "Service credentials for PostgreSQL now rotate monthly with two overlapping users.",
+    "problem": "A manual password change caused a 5-minute outage of the payments API.",
+    "solution": "Alternate between two roles; the app reads credentials at connection time, so pools pick up the new one.",
+    "keywords": ["secret rotation", "dual credentials", "connection pool"],
+    "technologies": [
+      {
+        "name": "PostgreSQL",
+        "kind": "service"
+      },
+      {
+        "name": "Terraform",
+        "kind": "tool"
+      },
+      {
+        "name": "AWS",
+        "kind": "platform"
+      }
+    ],
+    "learnings": [
+      {
+        "title": "Rotate with two users, not one password",
+        "body": "Create user_a and user_b with the same grants. Rotate the inactive one, switch the secret, wait for pools to recycle, then rotate the other. No connection ever uses a revoked password.",
+        "technologies": ["PostgreSQL"],
+        "keywords": ["password rotation", "Secrets Manager"]
+      }
+    ],
+    "prs": [
+      {
+        "number": 81,
+        "additions": 96,
+        "deletions": 14
+      }
+    ],
+    "commits": []
+  },
+  {
+    "days": 27,
+    "repo": "storefront",
+    "ticket": "NW-430",
+    "title": "Upgrade storefront build to Node 20",
+    "summary": "The storefront build moved from Node 16 to Node 20 and from Webpack 4 to Webpack 5.",
+    "problem": "`error:0308010C:digital envelope routines::unsupported` when building with Node 17+.",
+    "solution": "Upgraded Webpack and loaders, removed `NODE_OPTIONS=--openssl-legacy-provider`.",
+    "keywords": ["ERR_OSSL_EVP_UNSUPPORTED", "openssl-legacy-provider", "Node 20 upgrade"],
+    "technologies": [
+      {
+        "name": "Node.js",
+        "kind": "platform"
+      },
+      {
+        "name": "Webpack",
+        "kind": "tool"
+      }
+    ],
+    "learnings": [
+      {
+        "title": "The 0308010C build error means Webpack 4 on Node 17+",
+        "body": "Webpack 4 hashes with MD4, removed from OpenSSL 3. `--openssl-legacy-provider` hides it; the real fix is Webpack 5 (or `output.hashFunction: 'xxhash64'`).",
+        "technologies": ["Webpack", "Node.js"],
+        "keywords": ["digital envelope routines", "md4"]
+      }
+    ],
+    "prs": [
+      {
+        "number": 490,
+        "additions": 150,
+        "deletions": 160
+      }
+    ],
+    "commits": []
+  },
+  {
+    "days": 33,
+    "repo": "dotfiles",
+    "ticket": null,
+    "title": "Faster shell startup with lazy-loaded tools",
+    "summary": "Shell startup went from 900 ms to 120 ms by lazy-loading version managers.",
+    "problem": "",
+    "solution": "",
+    "keywords": ["zsh startup time", "lazy load"],
+    "technologies": [
+      {
+        "name": "zsh",
+        "kind": "tool"
+      }
+    ],
+    "learnings": [],
+    "prs": [],
+    "commits": [
+      {
+        "sha": "0f1e2d3c4b5a69788796a5b4c3d2e1f00f1e2d3c",
+        "branch": "main",
+        "message": "zsh: lazy-load mise and completions"
+      }
+    ]
+  },
+  {
+    "days": 38,
+    "repo": "payments-api",
+    "ticket": "NW-421",
+    "title": "Add PayPal Express to checkout",
+    "summary": "Customers can pay with PayPal from the cart and the mini cart.",
+    "problem": "Product asked for an express payment method before peak season.",
+    "solution": "Server-side order creation, client SDK buttons, capture on authorization webhook.",
+    "keywords": ["PayPal", "express checkout", "smart buttons"],
+    "technologies": [
+      {
+        "name": "PayPal",
+        "kind": "service"
+      },
+      {
+        "name": "Node.js",
+        "kind": "platform"
+      },
+      {
+        "name": "TypeScript",
+        "kind": "language"
+      }
+    ],
+    "learnings": [],
+    "prs": [
+      {
+        "number": 219,
+        "additions": 420,
+        "deletions": 35
+      },
+      {
+        "number": 221,
+        "additions": 40,
+        "deletions": 12
+      }
+    ],
+    "commits": []
+  },
+  {
+    "days": 44,
+    "repo": "storefront",
+    "ticket": "NW-415",
+    "title": "Store locator with accessible map fallback",
+    "summary": "The store locator works with keyboard and screen readers and shows a list when the map fails.",
+    "problem": "Audit flagged the map as a keyboard trap.",
+    "solution": "List-first layout; the map is an enhancement with `inert` while closed.",
+    "keywords": ["accessibility", "keyboard trap", "inert", "store finder"],
+    "technologies": [
+      {
+        "name": "HTML",
+        "kind": "language"
+      },
+      {
+        "name": "CSS",
+        "kind": "language"
+      },
+      {
+        "name": "JavaScript",
+        "kind": "language"
+      }
+    ],
+    "learnings": [
+      {
+        "title": "inert removes a closed panel from the tab order",
+        "body": "Setting `inert` on an off-screen panel removes it from focus order and the accessibility tree in one attribute, replacing tabindex juggling.",
+        "technologies": ["HTML"],
+        "keywords": ["focus management", "a11y"]
+      }
+    ],
+    "prs": [
+      {
+        "number": 470,
+        "additions": 260,
+        "deletions": 90
+      }
+    ],
+    "commits": []
+  },
+  {
+    "days": 52,
+    "repo": "search-service",
+    "ticket": "NW-402",
+    "title": "Reindex catalog incrementally",
+    "summary": "Catalog changes are pushed to the search index every 5 minutes instead of a nightly full reindex.",
+    "problem": "Price changes took up to 24 hours to show up in search results.",
+    "solution": "Delta export job plus `partialUpdateObjects`, with a nightly full reindex kept as a safety net.",
+    "keywords": ["delta export", "partialUpdateObjects", "stale prices"],
+    "technologies": [
+      {
+        "name": "Algolia",
+        "kind": "service"
+      },
+      {
+        "name": "Salesforce Commerce Cloud",
+        "kind": "platform"
+      }
+    ],
+    "learnings": [],
+    "prs": [
+      {
+        "number": 41,
+        "additions": 310,
+        "deletions": 50
+      }
+    ],
+    "commits": []
+  },
+  {
+    "days": 60,
+    "repo": "infra",
+    "ticket": "NW-398",
+    "title": "Cut CI time in half with test sharding",
+    "summary": "Unit and end-to-end tests now run in four parallel shards.",
+    "problem": "CI took 28 minutes per push.",
+    "solution": "Playwright `--shard` with a matrix and merged reports.",
+    "keywords": ["test sharding", "merge-reports", "CI duration"],
+    "technologies": [
+      {
+        "name": "Playwright",
+        "kind": "tool"
+      },
+      {
+        "name": "GitHub Actions",
+        "kind": "service"
+      }
+    ],
+    "learnings": [
+      {
+        "title": "Merge Playwright shard reports with blob reporter",
+        "body": "Use `--reporter=blob` in each shard, upload the blobs as artifacts and run `npx playwright merge-reports` in a final job for one HTML report.",
+        "technologies": ["Playwright", "GitHub Actions"],
+        "keywords": ["blob report", "sharding"]
+      }
+    ],
+    "prs": [
+      {
+        "number": 74,
+        "additions": 80,
+        "deletions": 20
+      }
+    ],
+    "commits": []
+  },
+  {
+    "days": 70,
+    "repo": "storefront",
+    "ticket": "NW-390",
+    "title": "Fix wrong currency on cached product tiles",
+    "summary": "Product tiles no longer show prices in the wrong currency for visitors switching locale.",
+    "problem": "Page cache key did not vary by currency, so a EUR tile could be served to a GBP session.",
+    "solution": "Moved price rendering to a remote include varied by currency.",
+    "keywords": ["page cache", "remote include", "vary by", "wrong currency"],
+    "technologies": [
+      {
+        "name": "SFCC",
+        "kind": "platform"
+      },
+      {
+        "name": "ISML",
+        "kind": "language"
+      }
+    ],
+    "learnings": [
+      {
+        "title": "Cache keys must include every session-dependent value",
+        "body": "In SFCC a cached page is keyed by URL and declared vary-by. Prices depend on currency and price books, so render them in a remote include with its own cache settings.",
+        "technologies": ["Salesforce Commerce Cloud"],
+        "keywords": ["iscache", "varyby"]
+      }
+    ],
+    "prs": [
+      {
+        "number": 455,
+        "additions": 70,
+        "deletions": 25
+      }
+    ],
+    "commits": []
+  }
+]

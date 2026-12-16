@@ -1,5 +1,6 @@
 import { Hono } from "hono";
 import { guard, onError, fail, type AppEnv } from "./http.ts";
+import { activityRoutes } from "./routes/activity.ts";
 import { healthRoutes } from "./routes/health.ts";
 import { meRoutes } from "./routes/me.ts";
 import { repoRoutes } from "./routes/repos.ts";
@@ -14,6 +15,7 @@ export function createApp(state: AppState) {
   return new Hono<AppEnv>()
     .basePath("/api")
     .use(guard(state))
+    .route("/", activityRoutes(state))
     .route("/health", healthRoutes)
     .route("/", meRoutes(state))
     .route("/", taskRoutes(state))

@@ -159,6 +159,7 @@ export function add(conn: Conn, input: unknown): AddResult {
           additions: s.additions ?? null,
           deletions: s.deletions ?? null,
           state: "done" as const,
+          recordedAt: now,
         };
         const sourceId = tx
           .insert(sources)
@@ -167,6 +168,7 @@ export function add(conn: Conn, input: unknown): AddResult {
             target: [sources.repo, sources.kind, sources.ref],
             set: {
               state: "done",
+              recordedAt: sql`coalesce(${sources.recordedAt}, excluded.recorded_at)`,
               branch: sql`coalesce(excluded.branch, ${sources.branch})`,
               url: sql`coalesce(excluded.url, ${sources.url})`,
               title: sql`coalesce(excluded.title, ${sources.title})`,

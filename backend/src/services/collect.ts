@@ -3,7 +3,7 @@ import type { CollectResult, Config, QueueCounts } from "@devlog/shared";
 import { and, count, eq, sql } from "drizzle-orm";
 import { z } from "zod";
 import type { Conn } from "../db/client.ts";
-import { meta, repos, sources } from "../db/schema.ts";
+import { collectRuns, meta, repos, sources } from "../db/schema.ts";
 import { day, discover } from "../github/discover.ts";
 import { GhError, type Gh } from "../github/gh.ts";
 import { nowIso } from "./entries.ts";
@@ -208,55 +208,92 @@ export type CollectProgress = (
   added: { prs: number; commits: number; skipped: number; awaiting_approval: boolean },
 ) => void;
 
-/** Discover the user's repositories and queue their new work. A failing repository does not stop the others. */
+type RunUpdate = Partial<typeof collectRuns.$inferInsert>;
+
+/** Record a collection in collect_runs (its progress is what GET /api/activity shows). Older running ones were interrupted. */
+function startRun(conn: Conn, since: Date): (set: RunUpdate) => void {
+  conn
+    .update(collectRuns)
+    .set({ status: "failed", error: "interrupted", current: null, finishedAt: nowIso() })
+    .where(eq(collectRuns.status, "running"))
+    .run();
+  const { id } = conn
+    .insert(collectRuns)
+    .values({ since: since.toISOString() })
+    .returning({ id: collectRuns.id })
+    .get();
+  return (set) =>
+    void conn
+      .update(collectRuns)
+      .set({ ...set, updatedAt: nowIso() })
+      .where(eq(collectRuns.id, id))
+      .run();
+}
+
+/**
+ * Discover the user's repositories and queue their new work. A failing repository does not stop the others. The
+ * progress is written to collect_runs as it goes.
+ */
 export function collect(gh: Gh, conn: Conn, cfg: Config, since: Date, progress?: CollectProgress): CollectResult {
   if (!cfg.github_user) {
     throw new GhError("no GitHub user configured: run the setup (devlog start) or `devlog init --github-user <login>`");
   }
   syncRepos(conn, cfg);
-  const found = discover(gh, cfg, since, { exactCounts: false }).filter((r) => !r.excluded);
-  const result: CollectResult = {
-    repos: found.length,
-    prs: 0,
-    commits: 0,
-    skipped: 0,
-    pending: 0,
-    awaiting_approval: [],
-    errors: [],
-  };
-  for (const r of found) {
-    // a never-seen repository is collected too, but its sources wait for the owner's approval
-    const state = seen(conn, r.name, r.manual);
-    if (state === "excluded") continue;
-    try {
-      const added = collectRepo(gh, conn, cfg, r.name, since);
-      result.prs += added.prs;
-      result.commits += added.commits;
-      result.skipped += added.skipped;
-      progress?.(r.name, { ...added, awaiting_approval: state === "pending-approval" });
-    } catch (e) {
-      result.errors.push({ repo: r.name, error: (e as Error).message });
+  const update = startRun(conn, since);
+  try {
+    const found = discover(gh, cfg, since, { exactCounts: false }).filter((r) => !r.excluded);
+    update({ reposTotal: found.length });
+    const result: CollectResult = {
+      repos: found.length,
+      prs: 0,
+      commits: 0,
+      skipped: 0,
+      pending: 0,
+      awaiting_approval: [],
+      errors: [],
+    };
+    for (const [i, r] of found.entries()) {
+      update({ current: r.name });
+      // a never-seen repository is collected too, but its sources wait for the owner's approval
+      const state = seen(conn, r.name, r.manual);
+      if (state !== "excluded") {
+        try {
+          const added = collectRepo(gh, conn, cfg, r.name, since);
+          result.prs += added.prs;
+          result.commits += added.commits;
+          result.skipped += added.skipped;
+          progress?.(r.name, { ...added, awaiting_approval: state === "pending-approval" });
+        } catch (e) {
+          result.errors.push({ repo: r.name, error: (e as Error).message });
+        }
+      }
+      const { prs, commits, skipped } = result;
+      update({ reposDone: i + 1, prs, commits, skipped, errors: result.errors.length });
     }
+    conn
+      .insert(meta)
+      .values({ key: "last_collect_at", value: nowIso() })
+      .onConflictDoUpdate({ target: meta.key, set: { value: nowIso() } })
+      .run();
+    result.pending = queueCounts(conn).pending;
+    result.awaiting_approval = conn
+      .select({
+        name: repos.name,
+        prs: sql<number>`sum(${sources.kind} = 'pr')`.mapWith(Number),
+        commits: sql<number>`sum(${sources.kind} = 'commit')`.mapWith(Number),
+      })
+      .from(repos)
+      .innerJoin(sources, and(eq(sources.repo, repos.name), eq(sources.state, "pending")))
+      .where(eq(repos.state, "pending-approval"))
+      .groupBy(repos.name)
+      .orderBy(repos.name)
+      .all();
+    update({ status: "finished", current: null, finishedAt: nowIso() });
+    return result;
+  } catch (e) {
+    update({ status: "failed", current: null, finishedAt: nowIso(), error: (e as Error).message });
+    throw e;
   }
-  conn
-    .insert(meta)
-    .values({ key: "last_collect_at", value: nowIso() })
-    .onConflictDoUpdate({ target: meta.key, set: { value: nowIso() } })
-    .run();
-  result.pending = queueCounts(conn).pending;
-  result.awaiting_approval = conn
-    .select({
-      name: repos.name,
-      prs: sql<number>`sum(${sources.kind} = 'pr')`.mapWith(Number),
-      commits: sql<number>`sum(${sources.kind} = 'commit')`.mapWith(Number),
-    })
-    .from(repos)
-    .innerJoin(sources, and(eq(sources.repo, repos.name), eq(sources.state, "pending")))
-    .where(eq(repos.state, "pending-approval"))
-    .groupBy(repos.name)
-    .orderBy(repos.name)
-    .all();
-  return result;
 }
 
 const lastCollect = (conn: Conn): string | null =>

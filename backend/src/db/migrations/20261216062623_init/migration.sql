@@ -1,3 +1,26 @@
+CREATE TABLE `change_counters` (
+	`area` text PRIMARY KEY,
+	`version` integer DEFAULT 0 NOT NULL
+);
+--> statement-breakpoint
+CREATE TABLE `collect_runs` (
+	`id` integer PRIMARY KEY,
+	`status` text DEFAULT 'running' NOT NULL,
+	`since` text NOT NULL,
+	`started_at` text DEFAULT (strftime('%Y-%m-%dT%H:%M:%SZ','now')) NOT NULL,
+	`finished_at` text,
+	`updated_at` text DEFAULT (strftime('%Y-%m-%dT%H:%M:%SZ','now')) NOT NULL,
+	`current` text,
+	`repos_done` integer DEFAULT 0 NOT NULL,
+	`repos_total` integer DEFAULT 0 NOT NULL,
+	`prs` integer DEFAULT 0 NOT NULL,
+	`commits` integer DEFAULT 0 NOT NULL,
+	`skipped` integer DEFAULT 0 NOT NULL,
+	`errors` integer DEFAULT 0 NOT NULL,
+	`error` text,
+	CONSTRAINT "collect_runs_status" CHECK("status" IN ('running','finished','failed'))
+);
+--> statement-breakpoint
 CREATE TABLE `ignored_techs` (
 	`name_norm` text PRIMARY KEY,
 	`name` text NOT NULL,
@@ -53,6 +76,7 @@ CREATE TABLE `sources` (
 	`state` text DEFAULT 'pending' NOT NULL,
 	`note` text,
 	`collected_at` text DEFAULT (strftime('%Y-%m-%dT%H:%M:%SZ','now')) NOT NULL,
+	`recorded_at` text,
 	CONSTRAINT `sources_repo_kind_ref` UNIQUE(`repo`,`kind`,`ref`),
 	CONSTRAINT "sources_kind" CHECK("kind" IN ('pr','commit')),
 	CONSTRAINT "sources_state" CHECK("state" IN ('pending','done','skipped'))
@@ -114,6 +138,7 @@ CREATE INDEX `ignored_techs_tech` ON `ignored_techs` (`tech`);--> statement-brea
 CREATE INDEX `learning_tech_tech` ON `learning_tech` (`tech_id`);--> statement-breakpoint
 CREATE INDEX `learnings_learned_at` ON `learnings` (`learned_at`);--> statement-breakpoint
 CREATE INDEX `sources_state` ON `sources` (`state`);--> statement-breakpoint
+CREATE INDEX `sources_recorded_at` ON `sources` (`recorded_at`);--> statement-breakpoint
 CREATE INDEX `task_sources_source` ON `task_sources` (`source_id`);--> statement-breakpoint
 CREATE INDEX `task_tech_tech` ON `task_tech` (`tech_id`);--> statement-breakpoint
 CREATE INDEX `tasks_last_at` ON `tasks` (`last_at`);--> statement-breakpoint

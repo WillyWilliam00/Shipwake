@@ -13,11 +13,14 @@
     "db:generate": "drizzle-kit generate"
   },
   "dependencies": {
+    "@commander-js/extra-typings": "^15.1.0",
     "@devlog/shared": "*",
     "@hono/node-server": "^2.1.13",
     "@hono/zod-validator": "^0.9.1",
+    "commander": "^15.1.0",
     "drizzle-orm": "1.0.0-rc.6",
     "hono": "^5.0.3",
+    "smol-toml": "^1.9.1",
     "zod": "^4.6.7"
   },
   "devDependencies": {

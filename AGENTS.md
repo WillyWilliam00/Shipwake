@@ -92,6 +92,7 @@ Node >= 22.16 (node:sqlite with FTS5). `npm ci` installs every workspace.
 | Command             | What it does                                                                        |
 | ------------------- | ----------------------------------------------------------------------------------- |
 | `npm run dev`       | backend in watch mode (API on 8792) and Vite (8793, all interfaces, proxies `/api`) |
+| `npm run devlog`    | the new CLI from the sources (`npm run devlog -- search webhook`), data in `.dev/`  |
 | `npm test`          | old tests (node:test) and Vitest in every workspace                                 |
 | `npm run lint`      | ESLint on the new workspaces (`npm run format` / `format:check` for Prettier)       |
 | `npm run typecheck` | tsc for the old code and every workspace                                            |

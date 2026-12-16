@@ -20,6 +20,7 @@
   "scripts": {
     "start": "./devlog start",
     "dev": "node --experimental-strip-types --disable-warning=ExperimentalWarning scripts/dev.ts",
+    "devlog": "node --experimental-strip-types --disable-warning=ExperimentalWarning backend/src/dev.ts",
     "build": "npm run build -w @devlog/frontend",
     "test": "npm run test:legacy && npm run test:workspaces",
     "test:legacy": "node --experimental-strip-types --disable-warning=ExperimentalWarning --test \"tests/**/*.test.ts\"",

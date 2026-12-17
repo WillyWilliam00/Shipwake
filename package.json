@@ -22,6 +22,7 @@
     "dev": "node --experimental-strip-types --disable-warning=ExperimentalWarning scripts/dev.ts",
     "devlog": "node --experimental-strip-types --disable-warning=ExperimentalWarning backend/src/dev.ts",
     "build": "npm run build -w @devlog/frontend",
+    "bundle": "node --experimental-strip-types --disable-warning=ExperimentalWarning scripts/bundle.ts",
     "test": "npm run test:legacy && npm run test:workspaces && npm run test:tooling",
     "test:legacy": "node --experimental-strip-types --disable-warning=ExperimentalWarning --test \"tests/**/*.test.ts\"",
     "test:workspaces": "npm run test --workspaces --if-present",

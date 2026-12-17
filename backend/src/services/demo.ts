@@ -1,11 +1,11 @@
 // `devlog demo`: a separate database filled with invented data (demo-data.json), for screenshots and for trying
 // devlog out. Everything in it is fictional: companies, repositories, tickets, people.
 import { existsSync, readFileSync, rmSync } from "node:fs";
-import { join } from "node:path";
 import type { Entry } from "@devlog/shared";
 import { and, count, eq, notInArray } from "drizzle-orm";
 import { closeDb, openDb } from "../db/client.ts";
 import { repos, sources, tasks, technologies } from "../db/schema.ts";
+import { DEMO_DATA } from "../system/paths.ts";
 import { add } from "./entries.ts";
 
 const ORG = "northwind-shop";
@@ -32,7 +32,7 @@ export function buildDemo(path: string): { db: string; tasks: number } {
   for (const p of [path, `${path}-wal`, `${path}-shm`]) if (existsSync(p)) rmSync(p);
   const db = openDb(path);
   try {
-    const demo = JSON.parse(readFileSync(join(import.meta.dirname, "demo-data.json"), "utf8")) as DemoTask[];
+    const demo = JSON.parse(readFileSync(DEMO_DATA, "utf8")) as DemoTask[];
     const now = new Date();
     now.setUTCHours(15, 30, 0, 0);
     for (const t of demo) {

@@ -12,8 +12,6 @@
     },
     "backend": {
       "project": ["src/**/*.ts"],
-      // Installed in phase 0 for the server bundle of phase 3.
-      "ignoreDependencies": ["tsdown"],
     },
     "frontend": {
       // shadcn components (src/components/ui) are entries: they are added before pages use them.

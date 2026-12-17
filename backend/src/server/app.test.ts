@@ -16,8 +16,12 @@ import {
   techOriginsSchema,
 } from "@devlog/shared";
 import { testClient } from "hono/testing";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { repos, sources } from "../db/schema.ts";
+import type * as Gh from "../github/gh.ts";
+import type * as Doctor from "../services/doctor.ts";
+import type * as Link from "../system/link.ts";
+import type * as Skills from "../system/skills.ts";
 import { add } from "../services/entries.ts";
 import { lookup } from "../services/techs.ts";
 import { loadConfig } from "../system/config.ts";
@@ -26,6 +30,30 @@ import { entry, tempDir, whois } from "../test-helpers.ts";
 import { from, testState } from "./test-state.ts";
 import { createApp } from "./app.ts";
 import { createServerApp, serve } from "./serve.ts";
+
+// GET /setup reports on this machine: gh, Tailscale, Node, coding agents, skill folders and the devlog link. The real
+// checks spawn processes (gh auth status, tailscale ip, agent detection) and can take seconds on a busy CI runner, so
+// these tests answer with fixed, invented results instead.
+vi.mock("../services/doctor.ts", async (importOriginal) => ({
+  ...(await importOriginal<typeof Doctor>()),
+  requirements: vi.fn(() => [
+    { id: "node", ok: true, detail: "Node.js 22.16.0", fix: null, needs: null, required: true },
+    { id: "gh", ok: true, detail: "/usr/bin/gh", fix: null, needs: null, required: true },
+    { id: "tailscale", ok: false, detail: "not running", fix: "sudo tailscale up", needs: "human", required: false },
+  ]),
+}));
+vi.mock("../github/gh.ts", async (importOriginal) => ({
+  ...(await importOriginal<typeof Gh>()),
+  ghAccounts: vi.fn(() => [{ login: "jdoe", active: true, state: "success" }]),
+}));
+vi.mock("../system/skills.ts", async (importOriginal) => ({
+  ...(await importOriginal<typeof Skills>()),
+  skillsStatus: vi.fn(() => ({ ok: true, shared_dir: "~/.agents/skills", agents: [], targets: [], conflicts: [] })),
+}));
+vi.mock("../system/link.ts", async (importOriginal) => ({
+  ...(await importOriginal<typeof Link>()),
+  linkStatus: vi.fn(() => ({ path: "~/.local/bin/devlog", linked: true, on_path: true, target: "~/devlog/devlog" })),
+}));
 
 /** The owner's API over a database with one recorded task. */
 function setup(opts: Parameters<typeof testState>[0] = {}) {
@@ -277,6 +305,8 @@ describe("the owner's writes", () => {
     const { owner, state } = setup({ runCli });
     const page = setupSchema.parse(await (await owner.api.setup.$get()).json());
     expect(page.config.github_user).toBe("jdoe");
+    expect(page.requirements.map((c) => c.id)).toEqual(["node", "gh", "tailscale"]);
+    expect(page.accounts).toEqual([{ login: "jdoe", active: true, state: "success" }]);
     const started = await owner.api.collect.$post({ json: { months: 3 } });
     expect(started.status).toBe(202);
     expect(state.job).toMatchObject({ running: true, current: "acme/shop", repos_done: 1 });

@@ -8,6 +8,7 @@ import { entry, memoryDb, rows } from "../test-helpers.ts";
 import { add, taskKey, validate } from "./entries.ts";
 import { type ShipwakeError } from "./errors.ts";
 import { search } from "./search.ts";
+import { merge } from "./techs.ts";
 
 const techsOf = (db: ReturnType<typeof memoryDb>, taskId: number) =>
   db
@@ -68,19 +69,25 @@ describe("shipwake add", () => {
     expect(add(db, e).task_id).toBe(add(db, e).task_id);
   });
 
-  it("normalizes technology names through aliases and reports new ones", () => {
+  it("creates every technology as new the first time, then matches any spelling and the owner's merges", () => {
     const db = memoryDb();
     const r = add(db, entry());
     expect(techsOf(db, r.task_id)).toEqual(["Node.js", "Salesforce Commerce Cloud"]);
-    expect(r.new_technologies).toEqual([]);
-    const r2 = add(
-      db,
-      entry(
-        { ticket: "SHOP-9" },
-        { sources: [{ repo: "acme/shop", kind: "pr", ref: "99" }], technologies: [{ name: "Brand New Thing" }] },
-      ),
-    );
-    expect(r2.new_technologies).toEqual(["Brand New Thing"]);
+    expect(r.new_technologies.sort()).toEqual(["Node.js", "Salesforce Commerce Cloud"]);
+    const second = (ref: string, name: string) =>
+      add(
+        db,
+        entry(
+          { ticket: `SHOP-${ref}` },
+          { sources: [{ repo: "acme/shop", kind: "pr", ref }], technologies: [{ name }], learnings: [] },
+        ),
+      );
+    expect(second("98", "node-JS").new_technologies).toEqual([]);
+    expect(second("99", "SFCC").new_technologies).toEqual(["SFCC"]);
+    merge(db, "SFCC", "Salesforce Commerce Cloud");
+    const r3 = second("100", "sfcc");
+    expect(r3.new_technologies).toEqual([]);
+    expect(techsOf(db, r3.task_id)).toEqual(["Salesforce Commerce Cloud"]);
   });
 
   it("marks queued sources as done", () => {
@@ -155,6 +162,22 @@ describe("search", () => {
   it("expands technology aliases and ranks with highlighted snippets", () => {
     const db = memoryDb();
     add(db, entry());
+    add(
+      db,
+      entry(
+        {
+          ticket: "SHOP-2",
+          title: "Rename the storefront",
+          summary: "Renamed the storefront in the platform settings.",
+        },
+        {
+          sources: [{ repo: "acme/shop", kind: "pr", ref: "2" }],
+          technologies: [{ name: "Demandware" }],
+          learnings: [],
+        },
+      ),
+    );
+    merge(db, "Demandware", "Salesforce Commerce Cloud");
     expect(search(db, "demandware").length).toBeGreaterThan(0);
     expect(search(db, "shipping").some((r) => r.snippet.includes("\x02shipping\x03"))).toBe(true);
     expect(search(db, "salesforce commerce cloud").length).toBeGreaterThan(0);

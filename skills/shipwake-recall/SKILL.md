@@ -22,8 +22,8 @@ shipwake show <task_id> --json          # the full task: summary, problem, solut
 shipwake tech list --json               # technologies and how much work exists for each
 ```
 
-- Queries are full-text: words are ANDed and prefix-matched. Technology aliases expand
-  automatically (`SFCC` finds `Demandware` and `Salesforce Commerce Cloud`).
+- Queries are full-text: words are ANDed and prefix-matched. Technology aliases (names the owner
+  merged into a technology) expand automatically: after a merge, `SFCC` also finds `Salesforce Commerce Cloud`.
 - Try 2–3 short queries (error code; technology + concept; API name) rather than one long one.
 - Learning results have `task_id`: open the task for context.
 - Exit code 3 with no results is normal: say nothing was found and continue.

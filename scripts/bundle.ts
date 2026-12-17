@@ -52,7 +52,6 @@ const migrations = join(ROOT, "backend", "src", "db", "migrations");
 for (const dir of readdirSync(migrations)) {
   copy(`backend/src/db/migrations/${dir}/migration.sql`, `migrations/${dir}/migration.sql`);
 }
-copy("seed/aliases.toml", "seed/aliases.toml");
 copy("schema/entry.schema.json", "schema/entry.schema.json");
 // product skills only: never the dev skills of .agents/ or .claude/
 for (const skill of readdirSync(join(ROOT, "skills")).filter((s) => s.startsWith("shipwake-"))) {

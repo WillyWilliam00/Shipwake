@@ -26,15 +26,15 @@ function seeded(): Db {
       ),
     );
   // previous quarter (Jan to Mar)
-  task("SHOP-1", "acme/shop", [pr("acme/shop", "1", "2026-01-10T09:00:00Z")], ["Vue", "Webpack"]);
-  task("SHOP-2", "acme/shop", [pr("acme/shop", "2", "2026-02-11T09:00:00Z")], ["Vue", "Webpack"]);
+  task("SHOP-1", "acme/shop", [pr("acme/shop", "1", "2026-01-10T09:00:00Z")], ["Vue.js", "Webpack"]);
+  task("SHOP-2", "acme/shop", [pr("acme/shop", "2", "2026-02-11T09:00:00Z")], ["Vue.js", "Webpack"]);
   task("API-1", "acme/api", [pr("acme/api", "1", "2026-03-12T09:00:00Z")], ["Go"]);
   // this quarter (Apr to Jun): a task spanning two days, a PR closing two tickets, a commit
   task(
     "SHOP-3",
     "acme/shop",
     [pr("acme/shop", "3", "2026-04-01T09:00:00Z"), commit("acme/shop", "a".repeat(40), "2026-04-02T23:30:00Z")],
-    ["Vue", "Vitest"],
+    ["Vue.js", "Vitest"],
     [
       {
         title: "Vitest runs ESM natively",
@@ -44,7 +44,7 @@ function seeded(): Db {
     ],
   );
   task("SHOP-4", "acme/shop", [pr("acme/shop", "4", "2026-05-20T10:00:00Z")], ["Vitest", "Go"]);
-  task("SHOP-5", "acme/shop", [pr("acme/shop", "4", "2026-05-20T10:00:00Z")], ["Vue"]);
+  task("SHOP-5", "acme/shop", [pr("acme/shop", "4", "2026-05-20T10:00:00Z")], ["Vue.js"]);
   task("API-2", "acme/api", [pr("acme/api", "2", "2026-06-30T22:00:00Z")], ["Go"]);
   return db;
 }
@@ -102,7 +102,7 @@ describe("profile", () => {
 describe("technology profile", () => {
   it("gives tasks per month, every month present, and the technologies used with it", () => {
     const db = seeded();
-    const vue = lookup(db, "Vue");
+    const vue = lookup(db, "vuejs");
     if (!vue) throw new Error("Vue is missing");
     const t = techProfile(db, vue.id, { from: "2026-01-01", to: "2026-06-30" }, today);
     expect(t).toMatchObject({ name: "Vue.js", tasks: 4, first_used: "2026-01-10", last_used: "2026-05-20" });

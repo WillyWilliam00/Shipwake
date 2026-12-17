@@ -91,7 +91,7 @@ describe("shipwake CLI", () => {
       "edit",
       String(r.task_id),
       "--remove-tech",
-      "Node",
+      "node.js",
       "--add-keyword",
       "a, b",
       "--title",
@@ -132,7 +132,9 @@ describe("shipwake CLI", () => {
     expect((await cli("tech", "unignore", "account-manager")).code).toBe(1);
     expect((await cli("tech", "merge", "Node")).code).toBe(2);
     expect((await cli("tech", "review", "Node", "--kind", "gizmo")).code).toBe(2);
-    expect((await cli("tech", "show", "SFCC")).out).toMatchObject({ name: "Salesforce Commerce Cloud" });
+    expect((await cli("tech", "show", "salesforce-commerce-cloud")).out).toMatchObject({
+      name: "Salesforce Commerce Cloud",
+    });
   });
 
   it("skips queued sources, writes the config with init and reports usage errors", async () => {

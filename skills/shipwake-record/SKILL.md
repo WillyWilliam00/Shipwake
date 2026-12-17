@@ -71,8 +71,10 @@ not be there cannot be fixed by adding again. Use the edit commands (`--json`, e
   the API whose outage triggered a fallback) is not a technology of the task: put its name in `keywords`,
   so search still finds it. When unsure whether the owner worked with something, prefer `keywords`.
   Use canonical product names, the most specific that applies, plus the platform
-  (`SFRA` with `parent: "Salesforce Commerce Cloud"`). Shipwake normalizes aliases (SFCC, Demandware,
-  B2C Commerce are one technology), so do not invent variants. Kinds: language, framework, platform,
+  (`SFRA` with `parent: "Salesforce Commerce Cloud"`). Shipwake has no built-in list of technologies: a
+  name it has not seen is created as new for the owner to review, so do not invent variants. Spelling (case,
+  punctuation) does not matter, and names the owner merged are aliases. Run `shipwake tech list --json` first
+  and reuse the names already there. Kinds: language, framework, platform,
   service, tool, library. Skip ubiquitous noise (Git, JSON) unless it is what the task was about.
 - **keywords**: what someone would type to find this later and that is *not already in the text*:
   synonyms, error codes, API/class/function names, config keys, the other language's term

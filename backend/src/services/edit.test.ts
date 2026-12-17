@@ -19,7 +19,7 @@ describe("learning edit and delete", () => {
     const e = editLearning(db, id, {
       title: "Shipping promotions run after tax",
       keywords: { set: ["promo order", "tax first"] },
-      technologies: { add: ["Brand New Tool"], remove: ["SFCC"] },
+      technologies: { add: ["Brand New Tool"], remove: ["salesforce commerce cloud"] },
     });
     expect(e.changed).toEqual(["title", "keywords", "technologies"]);
     expect(e.new_technologies).toEqual(["Brand New Tool"]);
@@ -30,7 +30,7 @@ describe("learning edit and delete", () => {
     });
     expect(learningCount(db, "promo order")).toBe(1);
     expect(learningCount(db, "calculate hook")).toBe(1);
-    expect(learningCount(db, "Demandware")).toBe(0);
+    expect(learningCount(db, "Salesforce")).toBe(0);
     expect(editLearning(db, id, { keywords: { add: ["tax first"] } }).action).toBe("unchanged");
     expect(() => editLearning(db, id, { title: "abc" })).toThrow(/at least 5/);
     expect(() => editLearning(db, id, { technologies: { remove: ["Nope"] } })).toThrow(/unknown technology/);
@@ -43,7 +43,7 @@ describe("learning edit and delete", () => {
   it("replaces the technologies with a list (the web UI's form)", () => {
     const db = memoryDb();
     const id = add(db, entry()).learnings[0];
-    const e = editLearning(db, id, { technologies: { set: ["Demandware", "Brand New Tool"] } });
+    const e = editLearning(db, id, { technologies: { set: ["Salesforce Commerce-Cloud", "Brand New Tool"] } });
     expect(e.changed).toEqual(["technologies"]);
     expect(taskDetail(db, 1).learnings[0].techs.map((t) => t.name)).toEqual([
       "Brand New Tool",
@@ -59,7 +59,7 @@ describe("task edit", () => {
     const e = editTask(db, r.task_id, {
       summary: "The cart total now includes shipping promotions everywhere.",
       keywords: { remove: ["TOTALS"], add: ["subtotal"] },
-      technologies: { remove: ["Node"] },
+      technologies: { remove: ["node.js"] },
     });
     expect(e.changed).toEqual(["summary", "keywords", "technologies"]);
     const t = taskDetail(db, r.task_id);
@@ -164,7 +164,7 @@ describe("task split", () => {
             { repo: "acme/api", kind: "pr", ref: "40", merged_at: "2026-10-01T10:00:00Z" },
             { repo: "acme/api", kind: "commit", ref: "abc123", merged_at: "2026-10-02T10:00:00Z" },
           ],
-          technologies: [{ name: "PostgreSQL" }, { name: "Node" }],
+          technologies: [{ name: "PostgreSQL" }, { name: "Node.js" }],
           learnings: [
             {
               title: "Upserts need a unique key",

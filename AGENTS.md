@@ -46,7 +46,6 @@ backend/    @shipwake/backend   Node server + CLI. Rules: backend/AGENTS.md
 shared/     @shipwake/shared    Zod schemas and types used by both
 skills/     product skills (shipwake-record, shipwake-recall), installed into users' homes by `shipwake skills install`
 schema/     entry.schema.json, generated from shared/src/entry.ts (the input of `shipwake add`)
-seed/       aliases.toml, generic technology aliases bundled with the app
 release/    the bundle's launcher (bin/shipwake) and README; install.sh at the root
 scripts/    dev, bundle, install test, leak scan and the agent hooks (scripts/agent-hooks/)
 docs/       agents/ (setup, daily update, decisions) and images/ (README screenshots)

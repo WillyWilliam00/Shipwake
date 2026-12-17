@@ -24,7 +24,7 @@ describe("profile routes", () => {
     expect(p.totals).toMatchObject({ tasks: 1, prs: 1, repos: 1, active_days: 1 });
     expect(p.period.previous).toEqual({ from: "2026-10-02", to: "2026-10-31" });
 
-    const sfcc = lookup(state.db, "SFCC");
+    const sfcc = lookup(state.db, "Salesforce Commerce Cloud");
     if (!sfcc) throw new Error("SFCC is missing");
     const usage = await reader.api.technologies[":id"].usage.$get({
       param: { id: String(sfcc.id) },

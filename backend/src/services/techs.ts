@@ -1,14 +1,10 @@
-// Technologies: alias normalization, resolution against the database and the bundled seed, review, merge, and
+// Technologies: alias normalization, resolution against the database, review, merge, and
 // "not a technology" (ignored names).
-import { readFileSync } from "node:fs";
 import { KINDS, kindSchema, type IgnoredTech, type Kind, type TechSummary } from "@shipwake/shared";
 import { and, eq, ne, sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/sqlite-core";
-import { parse } from "smol-toml";
-import { z } from "zod";
 import type { Conn } from "../db/client.ts";
 import { ignoredTechs, learnings, learningTech, tasks, taskTech, techAliases, technologies } from "../db/schema.ts";
-import { SEED_ALIASES } from "../system/paths.ts";
 import { invalid, notFound } from "./errors.ts";
 
 export { KINDS };
@@ -21,28 +17,6 @@ export function normalize(name: string): string {
     .replaceAll("#", "sharp")
     .replaceAll("+", "plus")
     .replace(/[^\p{L}\p{N}]+/gu, "");
-}
-
-const seedTechSchema = z.object({
-  name: z.string(),
-  kind: kindSchema.optional(),
-  parent: z.string().optional(),
-  aliases: z.array(z.string()).optional(),
-});
-type SeedTech = z.infer<typeof seedTechSchema>;
-
-let seedIndex: Map<string, SeedTech> | undefined;
-
-/** Bundled generic aliases (seed/aliases.toml), indexed by normalized alias. */
-function seed(): Map<string, SeedTech> {
-  if (!seedIndex) {
-    const data = z.object({ tech: z.array(seedTechSchema) }).parse(parse(readFileSync(SEED_ALIASES, "utf8")));
-    seedIndex = new Map();
-    for (const tech of data.tech) {
-      for (const name of [tech.name, ...(tech.aliases ?? [])]) seedIndex.set(normalize(name), tech);
-    }
-  }
-  return seedIndex;
 }
 
 export interface TechRow {
@@ -116,8 +90,8 @@ const checkKind = (kind: string, name?: string): Kind => {
 };
 
 /**
- * Id of the canonical technology for `name`, creating it if unknown. Order: an alias already in the database,
- * then the bundled seed (created as known, not new), otherwise a new technology for the owner to review.
+ * Id of the canonical technology for `name`, creating it if unknown: an alias already in the database (a name it was
+ * created with or merged into it), otherwise a new technology for the owner to review. There is no built-in list.
  */
 export function resolve(conn: Conn, rawName: string, kind?: string | null, parent?: string | null): number {
   const name = rawName.trim();
@@ -129,19 +103,6 @@ export function resolve(conn: Conn, rawName: string, kind?: string | null, paren
   }
   const row = lookup(conn, name);
   if (row) return row.id;
-  const seeded = seed().get(normalize(name));
-  if (seeded) {
-    const canonical = lookup(conn, seeded.name);
-    if (canonical) {
-      // the canonical name exists (e.g. after a merge): just learn the alias
-      addAlias(conn, name, canonical.id);
-      return canonical.id;
-    }
-    const parentId = seeded.parent ? resolve(conn, seeded.parent) : null;
-    const id = create(conn, seeded.name, seeded.kind ?? "tool", parentId, false);
-    for (const a of [...(seeded.aliases ?? []), name]) addAlias(conn, a, id);
-    return id;
-  }
   const checked = kind ? checkKind(kind, name) : "tool";
   const parentId = parent ? resolve(conn, parent) : null;
   return create(conn, name, checked, parentId, true);

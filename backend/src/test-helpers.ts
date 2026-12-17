@@ -55,14 +55,14 @@ export function entry(overrides: Partial<EntryTask> = {}, extra: Partial<Entry> 
       },
     ],
     technologies: [
-      { name: "Demandware", kind: "platform" },
-      { name: "Node", kind: "platform" },
+      { name: "Salesforce Commerce Cloud", kind: "platform" },
+      { name: "Node.js", kind: "platform" },
     ],
     learnings: [
       {
         title: "Shipping discounts apply after tax",
         body: "The order calculate hook applies shipping promotions after taxes, so totals must be read after calculate.",
-        technologies: ["SFCC"],
+        technologies: ["Salesforce Commerce Cloud"],
         keywords: ["calculate hook"],
       },
     ],

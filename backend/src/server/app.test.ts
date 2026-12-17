@@ -83,7 +83,9 @@ describe("reading", () => {
       await (await owner.api.tasks.recent.$get({ query: { weeks: "520", before: "2026-12-01" } })).json(),
     );
     expect(recent.weeks[0]?.repos[0]?.tasks[0]).toMatchObject({ ticket: "SHOP-1", learnings: 1 });
-    const found = searchResponseSchema.parse(await (await owner.api.search.$get({ query: { q: "sfcc" } })).json());
+    const found = searchResponseSchema.parse(
+      await (await owner.api.search.$get({ query: { q: "salesforce" } })).json(),
+    );
     expect(found.results.length).toBeGreaterThan(0);
     const task = taskDetailSchema.parse(await (await owner.api.tasks[":id"].$get({ param: { id: "1" } })).json());
     expect(task.ticket).toBe("SHOP-1");
@@ -202,7 +204,7 @@ describe("the owner's writes", () => {
       json: {
         title: "Shipping promotions run after tax",
         keywords: ["promo order"],
-        technologies: ["SFCC", "Brand New Tool"],
+        technologies: ["salesforce commerce cloud", "Brand New Tool"],
       },
     });
     expect((await patch.json()) as unknown).toMatchObject({
@@ -220,15 +222,15 @@ describe("the owner's writes", () => {
     expect((await owner.api.learnings[":id"].$delete({ param: { id } })).status).toBe(404);
     const edit = await owner.api.tasks[":id"].$patch({
       param: { id: "1" },
-      json: { keywords: ["cart"], technologies: ["Node"] },
+      json: { keywords: ["cart"], technologies: ["node.js"] },
     });
     expect((await edit.json()) as unknown).toMatchObject({ changed: ["keywords", "technologies"] });
   });
 
   it("reviews, merges, ignores and unignores technologies", async () => {
     const { owner, state } = setup();
-    const node = String(lookup(state.db, "Node")!.id);
-    const sfcc = lookup(state.db, "SFCC")!.id;
+    const node = String(lookup(state.db, "Node.js")!.id);
+    const sfcc = lookup(state.db, "Salesforce Commerce Cloud")!.id;
     expect(
       (await owner.api.technologies[":id"].review.$post({ param: { id: node }, json: { kind: "platform" } })).status,
     ).toBe(200);

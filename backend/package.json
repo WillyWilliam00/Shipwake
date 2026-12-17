@@ -4,7 +4,8 @@
   "private": true,
   "type": "module",
   "exports": {
-    ".": "./src/index.ts"
+    ".": "./src/index.ts",
+    "./testing": "./src/testing.ts"
   },
   "scripts": {
     "dev": "node --experimental-strip-types --disable-warning=ExperimentalWarning --watch src/server/main.ts",

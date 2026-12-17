@@ -42,52 +42,76 @@ On the phone:
 
 ## Requirements
 
-- **Node.js 22.16 or newer** (devlog uses the built-in `node:sqlite` with FTS5; no other runtime dependencies)
+- **Node.js 22.16 or newer** (devlog uses the built-in `node:sqlite` with FTS5; nothing else to install)
 - **[GitHub CLI](https://cli.github.com/)** (`gh`), logged in to the account whose work you want logged
 - **[Tailscale](https://tailscale.com/download)** (optional), up on the machine and on the devices you browse
   from, to open devlog from your other devices. Without it devlog works on this machine only (see [Access](#access))
 - **[Claude Code](https://claude.com/claude-code)**, **[Codex](https://developers.openai.com/codex)** or another
   coding agent that reads [Agent Skills](https://agentskills.io) (Gemini CLI, Cursor, Copilot, OpenCode, …) to do the extraction
-- git, Linux or macOS
+- Linux or macOS, with `curl` (or `wget`) and `tar`
 
 ## Install
 
 ```sh
-git clone https://github.com/WillyWilliam00/devlog
-cd devlog
-./devlog start          # or tell your agent: "set up devlog" (AGENTS.md has the steps)
+curl -fsSL https://github.com/WillyWilliam00/devlog/releases/latest/download/install.sh | sh
+devlog start            # or tell your agent: "set up devlog" (AGENTS.md has the steps)
 ```
 
-You get the **latest release**: on its first start, a fresh clone switches itself from `main` (the
-development branch) to the newest `vX.Y.Z` tag and prints `devlog X.Y.Z (latest release)`. It refuses if
-you have edited files in the clone, and if no release exists yet it stays on `main` with a warning that
-this is an unreleased version. After that the version only changes when you run `devlog update`.
+The script needs no sudo and works on Linux and macOS. It checks Node, downloads the latest release
+(`devlog-<version>.tar.gz`: the server, the web UI and the agent skills, every dependency included, so there is no
+`npm install`), verifies its SHA-256 checksum and, when `gh` is installed and logged in, its
+[GitHub artifact attestation](https://docs.github.com/en/actions/security-for-github-actions/using-artifact-attestations),
+then extracts it to `~/.local/share/devlog/app/<version>` and links `~/.local/bin/devlog`. If `~/.local/bin` is not on
+your PATH it tells you the line to add. Options: `--version X.Y.Z`, `--prefix DIR` (instead of `~/.local`), `--yes`
+(no question); pass them with `curl … | sh -s -- --version 1.2.3`. Running it again is safe.
 
-`./devlog start` creates the config and the database, runs the server in the foreground and prints the
-setup page URL: `http://<machine>.<tailnet>.ts.net:8790/setup` with Tailscale, `http://localhost:8790/setup`
-without it. The wizard checks the requirements, lets
-you pick the GitHub account, the repositories and the central branches, installs the agent skills, puts
-`devlog` on your PATH, and queues your history. Then paste the sentence it shows into Claude Code or Codex.
-
-devlog is reachable while `./devlog start` runs; Ctrl+C stops it. There is no automatic start at login
-for now: keep it in a terminal (or tmux) on the machine.
-
-Working on devlog itself? Use `./devlog start --dev`: the clone stays on `main` (config
-`channel = "dev"`), and you update it with `git pull`. See [CONTRIBUTING.md](CONTRIBUTING.md).
-
-## Upgrade
+By hand, from the [Releases](https://github.com/WillyWilliam00/devlog/releases) page: download
+`devlog-<version>.tar.gz` and `SHA256SUMS`, then
 
 ```sh
-devlog update --check   # what's new, without changing anything
-devlog update           # checks out the latest release tag, backs up the DB, migrates; then restart ./devlog start
+sha256sum --check --ignore-missing SHA256SUMS      # macOS: shasum -a 256 --check --ignore-missing SHA256SUMS
+gh attestation verify devlog-<version>.tar.gz --repo WillyWilliam00/devlog
+tar -xzf devlog-<version>.tar.gz && devlog-<version>/bin/devlog start
 ```
 
-`devlog update` only ever moves to the latest release tag. On the dev channel it does nothing and tells
-you to `git pull` instead. `devlog doctor` and the web UI footer show the running version and channel,
-e.g. `0.2.0 (release)` or `0.2.0 (dev, main)`.
+The attestation proves the archive was built from this repository by its release workflow. A copy extracted by hand
+is updated by hand (`devlog update` manages the copies install.sh made). With [mise](https://mise.jdx.dev),
+`mise use -g github:WillyWilliam00/devlog` installs the same archive (mise verifies the checksum and the attestation
+itself, and updates with `mise upgrade`).
 
-The web UI shows a small notice to the owner when a new version is out (checked at most once a day;
+`devlog start` creates the config and the database, runs the server in the foreground and prints the
+setup page URL: `http://<machine>.<tailnet>.ts.net:8790/setup` with Tailscale, `http://localhost:8790/setup`
+without it. The wizard checks the requirements, lets you pick the GitHub account, the repositories and the central
+branches, installs the agent skills and queues your history. Then paste the sentence it shows into Claude Code or
+Codex.
+
+devlog is reachable while `devlog start` runs; Ctrl+C stops it. There is no automatic start at login
+for now: keep it in a terminal (or tmux) on the machine.
+
+## Upgrade, rollback, uninstall
+
+```sh
+devlog update --check      # what's new, without changing anything (exit code 3 when there is a newer release)
+devlog update              # download, verify and install the latest release beside the current one; then restart devlog start
+devlog update --rollback   # back to the version you had before the last update
+devlog uninstall           # remove devlog, its command and its skills; keeps your database and config
+devlog uninstall --purge   # also delete the database and the config (asks to confirm)
+```
+
+`devlog update` verifies the download exactly like the install script, keeps the previous version for
+`--rollback` and removes older ones. The database is backed up (`devlog.db.bak-*`) before the new version migrates
+it, at its first start. `devlog doctor` and the web UI footer show the running version, e.g. `0.5.0 (release)`; the
+web UI shows a small notice to the owner when a new version is out (checked at most once a day;
 `update_check = false` in the config turns it off).
+
+Your data never lives in the app folder: the database is `~/.local/share/devlog/devlog.db`, the configuration
+`~/.config/devlog/config.toml`.
+
+## Develop
+
+To work on devlog itself, clone the repository and run it from the sources (`npm ci`, `npm run dev`,
+`npm run devlog -- <command>`): it reports itself as a development build and is updated with git. See
+[CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## How it works
 
@@ -123,17 +147,17 @@ The web UI shows a small notice to the owner when a new version is out (checked 
 ## Access
 
 devlog has no passwords and never listens on all interfaces (`0.0.0.0`). It runs in one of two modes, which
-`./devlog start` and `devlog doctor` report:
+`devlog start` and `devlog doctor` report:
 
 - **Tailscale** (Tailscale is running): the server listens on localhost and your Tailscale address and asks
   `tailscale whois` who is calling. Your devices can do everything; other people on your tailnet can read
   (or nothing, if you prefer: `others = "none"`). Open it at `http://<machine>.<tailnet>.ts.net:8790/`.
-- **Local only** (Tailscale is not running, `./devlog start --local`, or `network = "local"` in the config):
+- **Local only** (Tailscale is not running, `devlog start --local`, or `network = "local"` in the config):
   the server listens on `127.0.0.1` only. Open `http://localhost:8790/` on this machine; you are the owner and
   nobody else can reach it. Start Tailscale and restart devlog to open it from your other devices.
 
 `network = "auto"` (the default) picks Tailscale when it is running. `network = "tailscale"` makes
-`./devlog start` refuse to run without it, if you would rather notice than fall back to local only.
+`devlog start` refuse to run without it, if you would rather notice than fall back to local only.
 
 ## Agent skills
 
@@ -157,7 +181,8 @@ entries are the same files.
 ## Commands
 
 ```text
-devlog start [--local] | serve | init | doctor | link | skills install|status|uninstall | update [--check]
+devlog start [--local] | serve | init | doctor | skills install|status|uninstall
+devlog update [--check|--rollback] | uninstall [--purge]
 devlog collect [--since 6m] | repos [review|approve|exclude] | queue [--skip ID…] | add FILE|- | schema
 devlog search QUERY | show ID | task edit|split | learning edit|delete | tech list|show|review|merge|delete
 devlog tech list --ignored

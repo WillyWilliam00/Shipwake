@@ -9,6 +9,8 @@ npm ci                 # every workspace and the dev tools; also installs the gi
 npm run dev            # the rewrite: backend on :8792 (watch) and Vite on :8793, proxying /api
 npm test               # old tests (node:test) and Vitest in every workspace
 npm run check          # format, lint, typecheck, knip, jscpd and tests, as CI runs them
+npm run bundle         # the release archive, SHA256SUMS and install.sh in dist/release/, as CI builds them
+npm run test:install   # install.sh, start, update, rollback and uninstall from local bundles, in a temporary HOME
 ./devlog demo && ./devlog start --demo --port 8791   # try the UI with invented data
 ./devlog start --dev   # your own instance from this checkout: stays on main (channel = "dev")
 ```
@@ -107,18 +109,22 @@ machine. Run it by hand with `npm run scan-leaks -- --range origin/main..HEAD`.
 
 ## Manual macOS check before a release
 
-CI runs on Ubuntu only. Before merging a release pull request, check on a Mac (Node 22.16+, gh logged
-in, Tailscale running; the app's bundled CLI is enough, `tailscale` does not need to be on PATH):
+CI runs on Ubuntu only (install.sh's macOS paths, `shasum`, BSD `tar` and the link switch, are covered by shellcheck
+but never run there). Before merging a release pull request, check on a Mac with Node 22.16+, gh logged in and
+Tailscale running, in a throwaway account or with your real devlog stopped:
 
-1. `git clone https://github.com/WillyWilliam00/devlog && cd devlog` (or `git checkout` the release branch in an existing clone).
-2. `./devlog doctor` reports Node, gh, Tailscale and the agent as ok.
-3. `./devlog start` prints the Tailscale URLs; the setup page opens from another device on the tailnet.
+1. On the release pull request's branch: `npm ci && npm run test:install` ends with "install test passed". It builds
+   the bundle and runs install.sh, `devlog start`, update, rollback and uninstall with the Mac's own `sh`, `tar`,
+   `shasum` and `ln`, in a temporary HOME (it needs `python3` for its local release server).
+2. After the release is published: `curl -fsSL https://github.com/WillyWilliam00/devlog/releases/latest/download/install.sh | sh`
+   prints "Checksum ok" and "Attestation ok", links `~/.local/bin/devlog` and says `Next: devlog start`.
+3. `devlog doctor` reports Node, gh, Tailscale and the agent as ok and the version as `X.Y.Z (release)`.
+4. `devlog start` prints the Tailscale URLs; the setup page opens from another device on the tailnet.
    With Tailscale stopped (or `--local`) it prints `http://localhost:8790/` and the page opens on the Mac only.
-4. Walk the wizard: account, "Find my repos", branches, install skills (also links `~/.local/bin/devlog`),
-   history; the last step lists the Tailscale addresses.
-5. Ctrl+C in the `./devlog start` terminal prints "stopping devlog…", returns to the prompt with exit code 0,
-   and the page no longer loads; `./devlog start` again brings it back with the same data.
-6. Optionally `./devlog demo && ./devlog start --demo --port 8791` for a quick look at the UI in Safari.
+5. Walk the wizard: account, "Find my repos", branches, install skills, history; the last step lists the Tailscale
+   addresses.
+6. Ctrl+C in the `devlog start` terminal prints "stopping devlog…", returns to the prompt with exit code 0,
+   and the page no longer loads; `devlog start` again brings it back with the same data.
 
 ## Commit messages and releases
 
@@ -134,5 +140,8 @@ changelog as written. commitlint checks the messages (git hook and CI).
 
 On every push to `main`, [release-please](https://github.com/googleapis/release-please) keeps a release
 pull request up to date: it bumps the version in `package.json` (the single source of truth) and
-updates `CHANGELOG.md`. Merging that pull request tags `vX.Y.Z` and publishes the GitHub Release.
-Users get it with `devlog update`. There is no npm publishing.
+updates `CHANGELOG.md`. Merging that pull request tags `vX.Y.Z` and publishes the GitHub Release;
+the same workflow then builds the bundle from the tag (`npm run bundle`), smoke-tests it on Node 22.16, attests the
+archive (`actions/attest-build-provenance`) and attaches `devlog-X.Y.Z.tar.gz`, `SHA256SUMS` and `install.sh` to the
+release. Users get it with install.sh or `devlog update`. There is no npm publishing. Never create tags or
+releases by hand: the assets job runs only for releases release-please made.

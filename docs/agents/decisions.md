@@ -95,12 +95,9 @@ queries, always with a declared result type.
 
 ### Distribution in the Uptime Kuma style (phase 3)
 
-Users keep installing from a git clone that follows the latest release tag, as today, but they no longer build
-anything. CI bundles the server with tsdown and builds the frontend with Vite, and attaches the result to the GitHub
-Release; `./devlog start` on a release tag downloads and unpacks that asset, then runs it with Node. Users need Node and
-nothing else: no `npm install` of dev tools, no compiler, no native modules. The asset contains the built server, the
-built frontend and the product skills only: never dev skills, tests or sources. On `main` (`--dev`) devlog runs from
-the sources.
+Users never clone the repository: each GitHub Release carries one platform-independent archive with everything devlog
+needs to run, and install.sh installs it. Node 22.16+ is the only requirement (`node:sqlite` is inside Node). Developers
+clone and run the sources. What was built is in "Phase 3: installed from a release bundle" below.
 
 ### Dev skills are separate from product skills
 
@@ -298,6 +295,76 @@ only, behind Vite's proxy, which forwards the browser's Host.
 - **Entry chunk**: React DOM, the router, TanStack Query and Zod make about 200 kB gzipped; pages, Markdown/Shiki and
   each Shiki language are separate chunks. The chunk-size warning limit is raised to 700 kB rather than splitting
   vendors that every page needs.
+
+### Phase 3: installed from a release bundle
+
+- **The bundle.** `npm run bundle` (`scripts/bundle.ts`, what CI runs) builds the frontend, bundles the CLI and server
+  with tsdown (`backend/tsdown.config.ts`: one ESM file `lib/cli.mjs`, every npm dependency inlined, only Node
+  built-ins imported; `deps.onlyImport: []` fails the build otherwise) and packs `devlog-<version>.tar.gz` with one top
+  folder: `bin/devlog` (POSIX sh launcher), `lib/` (`cli.mjs`, `demo-data.json`), `frontend/dist`, `migrations/`
+  (Drizzle 1.0 keeps one folder per migration with its `migration.sql` and no journal; the snapshots are drizzle-kit's
+  only and stay out), `seed/aliases.toml`, `schema/entry.schema.json`, the product skills `skills/devlog-*` (never dev
+  skills), LICENSE, a short README and VERSION. About 2.4 MB. `SHA256SUMS` covers the archive and install.sh, which
+  ride along as separate assets.
+- **Finding assets.** `backend/src/system/paths.ts` decides once: a folder with `VERSION` and `bin/devlog` above the
+  running module is a bundle, anything else is a development build (the sources of a clone, `npm run devlog`). Every
+  asset path, the version (VERSION or package.json) and the CLI entry the server spawns for collections come from
+  there; nothing assumes a git checkout. `--version`, `doctor` and the footer say `X.Y.Z (release)` or
+  `X.Y.Z (development build)`; the config's `channel` is gone, since how devlog runs now tells.
+- **Node flags.** `node:sqlite` needs no flag from Node 22.13 (it is unflagged on every version devlog supports) but
+  still prints an ExperimentalWarning on some, so the launcher runs `node --disable-warning=ExperimentalWarning`. The
+  bundle is plain JavaScript, so type stripping is not involved. The launcher checks Node >= 22.16 before anything else
+  and says how to get it. CI builds on `lts/*` (tsdown needs 22.18) and runs the bundle on 22.16.
+- **Release workflow.** In `release-please.yml`, an `assets` job runs when release-please reports `release_created`:
+  it checks out the tag, checks that it matches package.json's version, builds the bundle, smoke-tests it on Node 22.16
+  (`sha256sum --check`, extract, `--version`, demo database, `serve`, `/api/health` and the index page), attests the
+  archive with `actions/attest-build-provenance` (SLSA provenance signed through Sigstore, stored by GitHub) and
+  uploads the archive, SHA256SUMS and install.sh with `gh release upload --clobber` (so a re-run replaces them). Only
+  that job has `contents: write`, `id-token: write` and `attestations: write`; the workflow default is read-only. Tags
+  and releases are never made by hand.
+- **Attestations, not signatures of our own.** `gh attestation verify devlog-X.Y.Z.tar.gz --repo
+  WillyWilliam00/devlog` proves the archive came from this repository's workflow, with no key for us to keep. The
+  checksum guards the download; the attestation guards the source. install.sh and `devlog update` check the
+  attestation whenever gh is installed and logged in (and refuse when it does not verify), and say it was skipped
+  otherwise, since requiring gh would make gh a requirement of installing.
+- **install.sh** is POSIX sh for Linux and macOS, shellcheck-clean, idempotent, no sudo. It finds the release from
+  `SHA256SUMS` itself (`releases/latest/download/SHA256SUMS` names the archive and so the version; `--version`
+  uses `releases/download/vX.Y.Z/`), so it needs no API call and no JSON parsing. Downloads use curl or wget, checksums
+  `sha256sum` or `shasum -a 256` (macOS), extraction `tar -xzf` (GNU and BSD). The `app/current` and `app/previous`
+  links are switched by renaming a new link over the old one with Node (`fs.renameSync`, i.e. rename(2)), because
+  `mv` cannot do it portably (GNU needs `-T`; BSD `mv` follows a link to a directory) and `ln -sfn` / `ln -sfh` remove
+  and recreate. `--prefix DIR` installs into `DIR/share/devlog/app` and `DIR/bin` (default `~/.local`); the path of
+  the link it made is kept in `app/bin-link` for uninstall. A `devlog` that is not a link is never overwritten. When
+  stdin is a pipe (`curl … | sh`) it asks through `/dev/tty` if there is one, and not at all otherwise or with
+  `--yes`. `DEVLOG_DOWNLOAD_URL` replaces the GitHub Releases URL for tests.
+- **Update and rollback.** `devlog update` lists releases from the GitHub API (through gh when it is logged in, else
+  the public API without a token; `DEVLOG_RELEASES_API` for tests), downloads the latest archive and SHA256SUMS with
+  `fetch`, verifies exactly like install.sh, extracts beside the current version, makes the old one `previous`, removes
+  older ones and switches `current`. The running process keeps its own files (the launcher resolves the real path),
+  so the new version takes over at the next `devlog start`, which backs up the database before migrating. Skills that
+  devlog installed are refreshed by the new version's own `skills install`. `--rollback` swaps `current` and
+  `previous`; the database keeps migrations a newer version applied (they are forward-only), and the backup made
+  before them is next to it. The web footer's notice uses the same release list, cached a day. `update` and
+  `uninstall` refuse in a development build and say to use git; a copy not installed by install.sh (extracted by hand,
+  or by mise) is left to whoever installed it.
+- **Uninstall** removes devlog's skills (only folders with the `.devlog-version` marker or links to them), the
+  `devlog` link (only if it points into the app folder) and the app folder. `--purge` also deletes
+  `~/.local/share/devlog` and `~/.config/devlog`, after typing "purge" at a terminal, or with `--yes`; without a
+  terminal and without `--yes` it refuses (exit 2).
+- **`devlog start` moved to the new CLI** without the old git logic (no switching a clone to a tag, no `--dev`);
+  `devlog link` is gone, install.sh links instead.
+- **mise.** mise's `github:` backend scores release assets: an archive gets +10, a name starting with the repository's
+  +20, checksum files a penalty, and an asset that names no OS or architecture loses nothing; it strips the single top
+  folder and puts `bin/` on PATH, and it verifies the checksum file and the attestation itself. So
+  `mise use -g github:WillyWilliam00/devlog` works with no special naming or options (checked against mise's
+  `src/backend/asset_matcher.rs` and its github backend docs); such a copy updates with `mise upgrade`.
+- **Tests.** Vitest covers version comparison, the release list, checksum mismatches, attestation results, extract,
+  switch, prune, rollback and removal (mocked `fetch` and gh, real tar in temporary folders). `npm run test:install`
+  (`scripts/test-install.sh`, CI's `install` job on Node 22.16) builds the bundle and a fake 0.0.1, serves them from a
+  local folder laid out like GitHub Releases with a fake releases API, and in a temporary HOME runs install.sh (a bad
+  checksum is refused), `devlog start` with `/api/health` and the index page, `update --check`, `update`, two
+  rollbacks, install.sh piped from curl, `uninstall` (data kept) and `uninstall --purge`. CI stays Ubuntu only: macOS
+  is checked by hand before a release (CONTRIBUTING.md).
 
 ## An agent extracts, the CLI writes
 
@@ -509,6 +576,8 @@ Tests write only under temporary folders made by `tempDir()` (`tests/helpers.ts`
 leftover clones and databases piled up on developer machines.
 
 ## Installed from a git clone, running the latest release
+
+The old implementation (`./devlog`); the rewrite installs from a release bundle instead (phase 3 above).
 
 devlog runs from its clone through the `./devlog` launcher; `devlog link` puts it on PATH. Configuration
 and data live outside the clone (XDG paths), so the clone stays pristine.

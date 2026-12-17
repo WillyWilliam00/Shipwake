@@ -41,6 +41,7 @@ replaces them, the old implementation below stays as it is:
 - Old code: keep runtime dependencies at zero. New workspaces: only the libraries recorded in docs/agents/decisions.md, plus what a phase or the owner asks for.
 - TypeScript must stay erasable (Node type stripping): no `enum`, `namespace`, parameter properties; `.ts` extensions in imports.
 - Migrations are forward-only. Add `000N_description.sql`; never change one that has been released. devlog backs up the database before applying them.
+- Generated files (`package-lock.json`, `skills-lock.json`, `routeTree.gen.ts`, `schema/entry.schema.json`, the migration `snapshot.json` files) are marked `linguist-generated` in `.gitattributes`: GitHub collapses them in pull request diffs, but they stay committed; regenerate them, never edit them by hand.
 - Every database write goes through the same functions as the CLI; the web API reuses them.
 - Tests create files only in `tempDir()` folders (`tests/helpers.ts`) or clean up with `t.after`; CI fails if a run leaves a `devlog-*` folder in the temp dir.
 - Tests use invented data only. Never commit a database, a real config, or anything from a client repository.

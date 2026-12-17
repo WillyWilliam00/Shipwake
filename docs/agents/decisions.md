@@ -2,9 +2,9 @@
 
 Why devlog is built the way it is. Change these deliberately.
 
-## The rewrite (phase 0 onwards)
+## The rewrite (done)
 
-devlog is being rewritten from scratch on a modern stack, one pull request per phase, merged in order:
+devlog was rewritten from scratch on a modern stack, one pull request per phase, merged in order:
 
 0. the new structure, every library installed and configured, the agent skills and rules, CI; no features;
 1. backend: Drizzle schema on node:sqlite, services, Hono API with Zod, the CLI commands, the product skills;
@@ -12,16 +12,17 @@ devlog is being rewritten from scratch on a modern stack, one pull request per p
 3. distribution in the Uptime Kuma style (below);
 4. removal of the old code, README and docs rewritten.
 
-Until phase 4 the old implementation (`src/`, `web/`, `tests/`) stays untouched and tested by CI as the reference for
-features, and the sections after this one describe it. Where they talk about zero dependencies, no build step or
-vanilla JS, they describe the old code: the rewrite replaces those choices on purpose, as recorded here.
+The rewrite is complete: phase 4 removed the old implementation (`src/`, `web/`, `tests/` and the `./devlog` launcher),
+which until then stayed untouched and tested by CI as the reference for features. The phase sections below are kept as
+the record of what each phase decided. The sections after "The rewrite" are the product decisions, valid for the new
+code unless marked as history: where one talks about zero dependencies, no build step, vanilla JS or a git clone, it
+describes the old implementation, and the rewrite replaced that choice on purpose, as recorded here.
 
 ### No backward compatibility
 
 Nobody uses devlog yet. The rewrite keeps no compatibility with 0.x databases, configs or installs: no migration from
 the old schema (the Drizzle migrations start from an empty database), no config conversion, no upgrade path from a
-0.x clone. This keeps the new code free of legacy branches; the old migrations and the 0.2.0 upgrade notes above are
-history once phase 4 lands.
+0.x clone. This keeps the new code free of legacy branches; the old migrations and the 0.2.0 upgrade notes are history.
 
 ### Layout: npm workspaces
 
@@ -157,7 +158,7 @@ only by prose. What each hook does is described in CONTRIBUTING.md ("Guards and 
   but main, because agents amend their own PR branches. `drizzle-kit push` is refused, directly or through an npm
   script, because it diffs the live database and would drop the FTS5 virtual tables and their shadow tables, which the
   Drizzle schema does not describe.
-- **guard-paths** protects the old code until phase 4 (the rule goes away with the code), shadcn components,
+- **guard-paths** protects shadcn components,
   generated files (route tree, entry JSON schema, migrations, package-lock.json), databases, `.env*`, `config.toml`,
   `.git/`, the user's devlog config and data (XDG folders), the installed devlog skills, the denylist and
   `.claude/settings.local.json`, which is the human's override and the way they turn off a rule that is wrong. The
@@ -177,6 +178,8 @@ only by prose. What each hook does is described in CONTRIBUTING.md ("Guards and 
   only for the workspaces the branch touched (a shared change checks all three, a backend change the frontend too,
   for `AppType`), and a passing run is remembered by a hash of the changed files so an unchanged worktree is not
   checked twice. It honours `stop_hook_active`, so it never loops.
+- **guard-paths protected the old code** (`src/`, `web/`, `tests/`) during the rewrite, so that the reference for
+  features stayed as it was; phase 4 removed that rule together with the code.
 - **Git hooks that run.** lefthook installs into the clone's common `.git/hooks`, so every worktree runs them with its
   own `lefthook.yml` and `node_modules`; `assert_lefthook_installed` makes a hook fail rather than silently pass in a
   worktree without `npm ci`. pre-push refuses pushes to main and runs the dependency check, the typecheck and Vitest.
@@ -192,11 +195,12 @@ only by prose. What each hook does is described in CONTRIBUTING.md ("Guards and 
 `npm run dev` runs the backend with `node --watch` (type stripping, API on 8792) and Vite on 8793 with a proxy for
 `/api`. Vite binds all interfaces and allows `.ts.net` and the machine's hostname, read at runtime with
 `os.hostname()`, so no personal hostname is committed. 8790 stays free for an installed devlog. Lint, knip and jscpd
-cover only the new workspaces until the old code is removed. Git hooks (lefthook) format and lint staged files,
+cover the workspaces and `scripts/`. Git hooks (lefthook) format and lint staged files,
 type-check and run commitlint; `package.json` allows lefthook's install script (npm 11 blocks dependency install
-scripts by default), and lefthook skips installing when `CI` is set. CI runs the old test job unchanged plus lint,
-typecheck, Vitest on Node 22.16, 22 and lts/*, knip, jscpd, commitlint on the pull request's commits and the frontend
-build.
+scripts by default), and lefthook skips installing when `CI` is set. CI runs lint, typecheck, Vitest on Node 22.16, 22
+and lts/*, knip, jscpd, the frontend build, Playwright (`e2e`), the install test (`install`), commitlint on the pull
+request's commits and, in its own workflow, the leak scan (`leaks`). Until phase 4 it also ran the old implementation's
+`test` job on the same three Node versions.
 
 ### Node
 
@@ -246,7 +250,7 @@ only, behind Vite's proxy, which forwards the browser's Host.
   (were 400).
 - **CSRF rule for bodyless writes**: a write still needs a same-origin `Origin` (when the browser sends one, and
   `null` is refused), but only a write that has a body or a `Content-Type` must be JSON: `POST
-  …/approve` or `skills/install` need no body. HTML forms always send a non-JSON `Content-Type`, so they stay
+…/approve` or `skills/install` need no body. HTML forms always send a non-JSON `Content-Type`, so they stay
   refused, and cross-site `fetch` writes carry an `Origin`.
 - **CLI, same names, options and output**, with a few changes: `tech` without a subcommand lists; help and option
   errors come from commander (exit 2 as before); an unknown task, learning, technology or repository exits 1 (not
@@ -277,7 +281,7 @@ only, behind Vite's proxy, which forwards the browser's Host.
   holds the map). Under the header it shows the queue (done of total, time left from `eta_seconds`, the tasks recorded
   while the page is open: the API reports only the latest, the UI remembers the ones it saw) and a running collection.
 - **Light and dark from the system preference in CSS only**: the shadcn `dark` variant is `@media
-  (prefers-color-scheme: dark)` instead of a `.dark` class, so there is no theme script (the CSP allows no inline
+(prefers-color-scheme: dark)` instead of a `.dark` class, so there is no theme script (the CSP allows no inline
   script) and no flash; Sonner follows the system too. There is no theme toggle, as in the old UI.
 - **Owner actions are optimistic** (keep, merge, "Not a technology", approve/exclude, learning delete, undo), with
   rollback and a toast on error; edits of a task or learning stay in their dialog until the server accepts them, since
@@ -324,7 +328,7 @@ only, behind Vite's proxy, which forwards the browser's Host.
   that job has `contents: write`, `id-token: write` and `attestations: write`; the workflow default is read-only. Tags
   and releases are never made by hand.
 - **Attestations, not signatures of our own.** `gh attestation verify devlog-X.Y.Z.tar.gz --repo
-  WillyWilliam00/devlog` proves the archive came from this repository's workflow, with no key for us to keep. The
+WillyWilliam00/devlog` proves the archive came from this repository's workflow, with no key for us to keep. The
   checksum guards the download; the attestation guards the source. install.sh and `devlog update` check the
   attestation whenever gh is installed and logged in (and refuse when it does not verify), and say it was skipped
   otherwise, since requiring gh would make gh a requirement of installing.
@@ -366,6 +370,22 @@ only, behind Vite's proxy, which forwards the browser's Host.
   checksum is refused), `devlog start` with `/api/health` and the index page, `update --check`, `update`, two
   rollbacks, install.sh piped from curl, `uninstall` (data kept) and `uninstall --purge`. CI stays Ubuntu only: macOS
   is checked by hand before a release (CONTRIBUTING.md).
+
+### Phase 4: the old implementation removed
+
+- **Removed**: `src/`, `web/`, `tests/`, the `./devlog` launcher, the legacy `test` CI job (`test (22.16)`, `test (22)`,
+  `test (lts/*)`), the `test:legacy` and `typecheck:legacy` scripts (the root tsconfig now type-checks only the tooling:
+  `typecheck:tooling`), their exclusions in ESLint, knip and Prettier, and guard-paths' rule for those folders.
+- **Release channel leftovers removed**: `channel` in the example config and the `not-at-tag` update reason (with
+  `at_tag` and its footer message) could no longer happen with a bundle install. The version info keeps `release` or
+  `dev`, which says how devlog runs (a bundle or the sources), not what it follows.
+- **Version comparison stays without `semver`** (owner's decision): versions are plain `X.Y.Z` tags, compared by a small
+  function with its tests.
+- **Docs for the bundle install**: README, `docs/agents/setup.md` (install with install.sh, never a clone) and
+  `daily-update.md` (runs from any directory). The README screenshots are taken by Playwright from the demo data
+  (`frontend/e2e/readme-screenshots.ts`, `npm run screenshots -w @devlog/frontend`), so they can be regenerated when the
+  UI changes. Prettier now formats the README, CONTRIBUTING.md, `docs/`, `examples/` and `seed/`;
+  the changelog, the generated schema and the product skills stay excluded.
 
 ## "Your profile" is computed, never written
 
@@ -575,7 +595,10 @@ wizard shows Tailscale as optional with what it adds. A config set up without Ta
 login; the first start with Tailscale fills it in from this machine. HTTPS (`tailscale serve`) is not
 part of this: plain http over the tailnet stays, which is why copying uses a fallback (above).
 
-## TypeScript on Node, no build, no framework
+## TypeScript on Node, no build, no framework (history: the old implementation)
+
+Replaced by the rewrite (workspaces, Hono, Drizzle, React, a tsdown bundle for releases; see "The rewrite" above).
+The old reasoning:
 
 One language for CLI, server and UI. Node's type stripping runs the `.ts` files directly; `tsc` only
 type-checks in CI. Zero runtime dependencies (`node:sqlite`, `node:http`, `node:util` parseArgs, a
@@ -592,8 +615,8 @@ skills docs, vercel-labs/skills `src/agents/definitions.ts`). Claude Code reads 
 So devlog always writes one real copy to `~/.agents/skills/<name>/`, with a `.devlog-version` marker
 (version and source), even when no agent is detected yet, and links `<claude dir>/skills/<name>` to it
 when Claude Code is present (`claude` on PATH, `~/.claude` or `$CLAUDE_CONFIG_DIR`), copying if the
-symlink fails. One copy means one place to refresh: `devlog update` reinstalls the skills after moving the
-clone, wherever devlog had installed them. The agents are one table in `src/skills.ts` (id, name,
+symlink fails. One copy means one place to refresh: `devlog update` reinstalls the skills after switching to
+the new version, wherever devlog had installed them. The agents are one table in `backend/src/system/skills.ts` (id, name,
 detection markers, own skills folder, reads the shared folder or not), so supporting another agent is one
 row. `--agent`, `--skills-dir` and `--copy` are saved in the config, so updates install to the same places.
 
@@ -612,7 +635,7 @@ never shipped is replaced, since otherwise every existing install would have to 
 
 The Clipboard API exists only in secure contexts (https or localhost), and devlog is usually opened over
 plain http from another device (`http://<tailscale-name>:8790`), where `navigator.clipboard` is undefined.
-Every copy button goes through one helper (`web/clipboard.js`, used by `copyable()` in `web/lib.js`): the
+Every copy button goes through one helper (`frontend/src/lib/clipboard.ts`): the
 Clipboard API when it exists, otherwise `document.execCommand("copy")` on a hidden textarea, run
 synchronously inside the click so the browser still counts it as a user action. execCommand is deprecated,
 but it is the only way to copy on http and serving https is out of scope for now. When both fail, the text
@@ -627,13 +650,14 @@ heredocs and pipes, and a file is easy to fix and re-run after a validation erro
 owner's work (ticket text, code details), so the skill deletes each one once it is recorded and checks
 that none is left at the end.
 
-Tests write only under temporary folders made by `tempDir()` (`tests/helpers.ts`) or removed with
-`t.after`, and CI fails when a run leaves a new `devlog-*` folder in the temp dir, because hundreds of
-leftover clones and databases piled up on developer machines.
+Tests write only to `:memory:` databases or to temporary folders they remove (`backend/src/test-helpers.ts`), because
+hundreds of leftover clones and databases once piled up on developer machines. The old implementation's CI also failed
+when a run left a new `devlog-*` folder in the temp dir.
 
-## Installed from a git clone, running the latest release
+## Installed from a git clone, running the latest release (history: the old implementation)
 
-The old implementation (`./devlog`); the rewrite installs from a release bundle instead (phase 3 above).
+Replaced by the release bundle (phase 3 above): users never clone the repository, `devlog update` downloads releases,
+and the config's `channel` and the "not on the release tag" update notice are gone. The old design:
 
 devlog runs from its clone through the `./devlog` launcher; `devlog link` puts it on PATH. Configuration
 and data live outside the clone (XDG paths), so the clone stays pristine.
@@ -659,7 +683,7 @@ release-please stays the only way releases are made (see Releases below).
 
 ## No automatic start (for now)
 
-devlog runs only while `./devlog start` runs in a terminal; Ctrl+C stops it cleanly (connections closed,
+devlog runs only while `devlog start` runs in a terminal; Ctrl+C stops it cleanly (connections closed,
 database checkpointed). A background service (systemd user unit, launchd agent) was built and then
 deferred: it adds platform-specific code that CI cannot exercise on macOS, needs extra steps to survive
 logout (`loginctl enable-linger`), must be restarted after every `devlog update`, and hides where and
@@ -670,4 +694,5 @@ understand, debug and update. Automatic start may come back later as an opt-in.
 
 SemVer from Conventional Commits via release-please: the version lives only in `package.json`; the
 CLI (`--version`) and the web footer read it from there. Merging the release PR tags `vX.Y.Z` and
-publishes the GitHub Release with the changelog.
+publishes the GitHub Release with the changelog; the release workflow then builds the bundle from the tag and attaches
+it with `SHA256SUMS`, `install.sh` and a build provenance attestation. Tags and releases are never made by hand.

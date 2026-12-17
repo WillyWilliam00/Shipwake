@@ -118,20 +118,30 @@ The safety rules of AGENTS.md (no customer data in a public repository, accounts
 database is written only through the CLI, generated files and the old code are not edited) are enforced by code, not
 only by prose. What each hook does is described in CONTRIBUTING.md ("Guards and hooks"); the choices behind them:
 
-- **TypeScript run by Node's type stripping**, like the rest of the repository, with no new runtime: the Claude Code
-  hooks in `.claude/hooks/` (entry points, rules in `lib/`), the git and CI checks in `scripts/`. The decisions are
+- **TypeScript run by Node's type stripping**, like the rest of the repository, with no new runtime: the agent hooks
+  in `scripts/agent-hooks/` (entry points, rules in `lib/`), the git and CI checks in `scripts/`. The decisions are
   pure functions with Vitest tests (allowed and blocked examples for every rule); the entry points only read input and
   call them. They import nothing but Node built-ins, so they start in well under a second. `vitest` is a root
   devDependency (the same version as the workspaces) with a root `vitest.config.ts` for these tests
-  (`npm run test:tooling`, part of `npm test`, CI's vitest job and pre-push). `.claude/hooks/` is linted, type-checked
-  (root tsconfig), and covered by knip and jscpd.
+  (`npm run test:tooling`, part of `npm test`, CI's vitest job and pre-push), linted, type-checked (root tsconfig)
+  and covered by knip and jscpd like the other scripts.
+- **One implementation, one adapter per agent.** The hooks do not depend on the agent that runs them: each reads a
+  neutral input (working directory, command, touched files, whether stop already continued) and returns allow, deny,
+  feedback or context. `scripts/agent-hooks/lib/harness.ts` turns each agent's JSON into that input and the outcome
+  into the agent's answer, with tests on sample payloads for every event; the agent's config passes its name
+  (`guard-bash.ts claude|codex`). Claude Code runs them from `.claude/settings.json`; Codex from `.codex/hooks.json`,
+  which uses the same events and the same exit-code protocol. Codex edits files through `apply_patch`, so the adapter
+  reads the touched paths from the patch (guard-paths checks every added, updated, deleted and moved-to file; the
+  formatter runs on the files the patch keeps). Codex resolves the scripts from `git rev-parse --show-toplevel`,
+  because it can start in a subdirectory, and it asks to review and trust new or changed project hooks (`/hooks`)
+  before running them. `.codex/` is kept out of source archives like `.claude/`.
 - **A safety net, not a sandbox.** guard-bash reads commands with a small shell tokenizer (quotes, pipelines, `$(…)`,
   heredocs, `bash -c`, `sudo`, `env`, `npx`, npm scripts): a command assembled at run time (variables, a script
   written to a file and run, `eval` of fetched text, aliases) can get past it, and guard-paths sees only the file
   tools, not `sed -i` or `>` in Bash. An unknown path in `rm -r` (a variable) is refused rather than guessed. When a
   hook itself crashes it lets the tool call through and shows the error to the human (exit 1): a broken guard must not
   stop all work, and the tests keep the guards working. Git hooks and CI are the layers every agent and human goes
-  through; the Claude Code hooks only cover Claude Code.
+  through; the agent hooks cover only the agents configured for them.
 - **guard-bash** also refuses, beyond the list it was asked for: `gh secret|variable set|delete` and
   `tailscale switch` (settings and accounts, like the rest), skipping or disabling the git hooks (`--no-verify`,
   `git commit -n`, `LEFTHOOK=0`, `core.hooksPath`, `lefthook uninstall`), and any command naming the denylist file

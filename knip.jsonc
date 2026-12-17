@@ -3,9 +3,9 @@
   // Only the new workspaces: the old src/, web/ and tests/ are not part of any workspace project below.
   "workspaces": {
     ".": {
-      // Development scripts and the Claude Code hooks (.claude/settings.json runs them).
-      "entry": ["scripts/*.ts", ".claude/hooks/*.ts"],
-      "project": ["scripts/**/*.ts", ".claude/hooks/**/*.ts"],
+      // Development scripts and the agent hooks (.claude/settings.json, .codex/hooks.json and .cursor/hooks.json run them).
+      "entry": ["scripts/*.ts", "scripts/agent-hooks/*.ts"],
+      "project": ["scripts/**/*.ts"],
     },
     "shared": {
       "project": ["src/**/*.ts"],

@@ -12,7 +12,7 @@ export interface EditPlan {
 const PRETTIER_FILES = /\.(js|mjs|cjs|jsx|ts|mts|cts|tsx|json|jsonc|css|md|yml|yaml|html)$/;
 const SCRIPT_FILES = /\.(js|mjs|cjs|ts|mts|cts|tsx)$/;
 /** ESLint covers the new workspaces and the tooling; the old src/, web/ and tests/ are not linted. */
-const LINTED = /^(frontend|backend|shared|scripts|\.claude\/hooks)\/|^[^/]+$/;
+const LINTED = /^(frontend|backend|shared|scripts)\/|^[^/]+$/;
 
 /** `rel` is the edited file relative to the repository root, with `/` separators. */
 export function planEdit(rel: string): EditPlan {
@@ -47,7 +47,7 @@ export function planStop(changed: string[]): StopPlan | undefined {
   const backend = shared || touches("backend");
   // The frontend imports @devlog/shared and the backend's AppType.
   const frontend = backend || touches("frontend");
-  const tooling = ts.some((f) => /^(scripts|\.claude\/hooks)\//.test(f) || !f.includes("/"));
+  const tooling = ts.some((f) => f.startsWith("scripts/") || !f.includes("/"));
 
   const typecheck: string[][] = [];
   if (tooling) typecheck.push(["run", "typecheck:legacy"]);

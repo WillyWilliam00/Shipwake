@@ -102,7 +102,7 @@ Node >= 22.16 (node:sqlite with FTS5). `npm ci` installs every workspace.
 | `npm run check`     | all of the above except dev and build, as CI runs them                              |
 
 Ports: never 3773 or 8790 (an installed devlog); override with `DEVLOG_API_PORT` / `DEVLOG_WEB_PORT`. Stop every dev
-server you start. Lint, knip and jscpd cover only `frontend/`, `backend/`, `shared/`, `scripts/` and `.claude/hooks/`.
+server you start. Lint, knip and jscpd cover only `frontend/`, `backend/`, `shared/` and `scripts/`.
 
 - TypeScript everywhere, `strict`. The backend runs through Node type stripping: erasable syntax only (no enums,
   namespaces, parameter properties), import local files with the `.ts` extension.
@@ -123,11 +123,13 @@ server you start. Lint, knip and jscpd cover only `frontend/`, `backend/`, `shar
 
 ### Guards and hooks
 
-Most rules above are also enforced by code ([CONTRIBUTING.md](CONTRIBUTING.md#guards-and-hooks) has the full list):
+Most rules above are also enforced by code ([CONTRIBUTING.md](CONTRIBUTING.md#guards-and-hooks) has the full list). The agent
+hooks are the same scripts (`scripts/agent-hooks/`) in every agent that has them: Claude Code (`.claude/settings.json`)
+and Codex (`.codex/hooks.json`).
 
 | Hook                                      | What it does                                                                                                                                                                                                          |
 | ----------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `guard-bash` (Claude Code, before Bash)   | Blocks gh/tailscale account changes, pushes to main and force-pushes, merges and repository settings, skipping git hooks, `drizzle-kit push`, `sqlite3` writes outside `.dev/` and temp, risky `rm -r`, the denylist. |
+| `guard-bash` (before shell commands)      | Blocks gh/tailscale account changes, pushes to main and force-pushes, merges and repository settings, skipping git hooks, `drizzle-kit push`, `sqlite3` writes outside `.dev/` and temp, risky `rm -r`, the denylist. |
 | `guard-paths` (before file edits)         | Blocks the old `src/`, `web/`, `tests/` (until phase 4), shadcn `components/ui/`, generated files, databases, `.env*`, `config.toml`, `.git/`, the user's devlog data and installed skills, the denylist.             |
 | `fmt-lint-on-edit` (after file edits)     | Prettier and `eslint --fix` on the edited file; remaining ESLint errors come back to you: fix them now. Flags a stale `schema/entry.schema.json` and reminds of migrations.                                           |
 | `stop-check` (when you finish)            | Typecheck of the touched workspaces and `vitest related`; failures come back to you.                                                                                                                                  |
@@ -137,9 +139,9 @@ Most rules above are also enforced by code ([CONTRIBUTING.md](CONTRIBUTING.md#gu
 
 - A blocked command or edit comes with the reason and the right way: follow it. If a rule is wrong, say so to the
   human; never disable, skip or work around a hook (`--no-verify`, `LEFTHOOK=0`, editing `.claude/settings.local.json`,
-  rewriting the command to dodge the pattern). Humans change a rule in `.claude/hooks/lib/` or `scripts/` with its
-  tests, or override it locally in `.claude/settings.local.json`.
-- The Claude Code hooks cover Claude Code only; git hooks and CI cover every agent and human. They are a safety net,
+  rewriting the command to dodge the pattern). Humans change a rule in `scripts/agent-hooks/lib/` or `scripts/` with
+  its tests, or turn a hook off for themselves (`.claude/settings.local.json`, Codex `/hooks`).
+- The agent hooks cover only the agents configured above; git hooks and CI cover every agent and human. They are a safety net,
   not a sandbox: the rules apply even where no hook catches you.
 - The `src/`, `web/`, `tests/` rule of guard-paths is removed in phase 4, together with the old code.
 

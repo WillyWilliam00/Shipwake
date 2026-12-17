@@ -1,0 +1,63 @@
+{
+  "description": "devlog's agent hooks: the same scripts as .claude/settings.json and .cursor/hooks.json (CONTRIBUTING.md, \"Guards and hooks\").",
+  "hooks": {
+    "SessionStart": [
+      {
+        "matcher": "startup|resume|clear",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node --experimental-strip-types --disable-warning=ExperimentalWarning \"$(git rev-parse --show-toplevel)/scripts/agent-hooks/denylist-notice.ts\" codex"
+          }
+        ]
+      }
+    ],
+    "PreToolUse": [
+      {
+        "matcher": "^Bash$",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node --experimental-strip-types --disable-warning=ExperimentalWarning \"$(git rev-parse --show-toplevel)/scripts/agent-hooks/guard-bash.ts\" codex",
+            "statusMessage": "Checking the command"
+          }
+        ]
+      },
+      {
+        "matcher": "^apply_patch$",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node --experimental-strip-types --disable-warning=ExperimentalWarning \"$(git rev-parse --show-toplevel)/scripts/agent-hooks/guard-paths.ts\" codex",
+            "statusMessage": "Checking the edited paths"
+          }
+        ]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "matcher": "^apply_patch$",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node --experimental-strip-types --disable-warning=ExperimentalWarning \"$(git rev-parse --show-toplevel)/scripts/agent-hooks/fmt-lint-on-edit.ts\" codex",
+            "timeout": 120,
+            "statusMessage": "Formatting and linting"
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node --experimental-strip-types --disable-warning=ExperimentalWarning \"$(git rev-parse --show-toplevel)/scripts/agent-hooks/stop-check.ts\" codex",
+            "timeout": 600,
+            "statusMessage": "Typecheck and tests of the changes"
+          }
+        ]
+      }
+    ]
+  }
+}

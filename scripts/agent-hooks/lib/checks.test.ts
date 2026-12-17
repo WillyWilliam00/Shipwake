@@ -18,7 +18,7 @@ describe("planEdit", () => {
   });
 
   it("lints the tooling and root config files", () => {
-    expect(planEdit(".claude/hooks/guard-bash.ts")).toMatchObject({ eslint: true });
+    expect(planEdit("scripts/agent-hooks/guard-bash.ts")).toMatchObject({ eslint: true });
     expect(planEdit("scripts/scan-leaks.ts")).toMatchObject({ eslint: true });
     expect(planEdit("eslint.config.js")).toMatchObject({ eslint: true });
   });
@@ -63,9 +63,9 @@ describe("planStop", () => {
   });
 
   it("checks the tooling with the root tsconfig and Vitest", () => {
-    expect(planStop([".claude/hooks/guard-bash.ts", "scripts/scan-leaks.ts"])).toEqual({
+    expect(planStop(["scripts/agent-hooks/guard-bash.ts", "scripts/scan-leaks.ts"])).toEqual({
       typecheck: [["run", "typecheck:legacy"]],
-      vitest: [{ dir: ".", files: [".claude/hooks/guard-bash.ts", "scripts/scan-leaks.ts"] }],
+      vitest: [{ dir: ".", files: ["scripts/agent-hooks/guard-bash.ts", "scripts/scan-leaks.ts"] }],
     });
   });
 });

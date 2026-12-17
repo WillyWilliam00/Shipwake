@@ -13,7 +13,7 @@ export const useMe = () => useSuspenseQuery(meQuery).data;
 /** True for the owner: readers never see write actions. */
 export const useIsOwner = () => useMe().role === "owner";
 
-/** A newer release (owner only; off on the dev channel and in demo mode). */
+/** A newer release (owner only; none in demo mode, in development builds or with update_check = false). */
 export function useUpdateInfo(enabled: boolean) {
   return useQuery({
     queryKey: ["update"],

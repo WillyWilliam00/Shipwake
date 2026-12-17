@@ -1,7 +1,7 @@
 import { useMe, useUpdateInfo } from "@/features/session/use-me";
 import { t } from "@/lib/i18n";
 
-/** The version and channel ("0.4.0 (release)"), the caller's role, and a notice when a newer release exists. */
+/** The version and kind of build ("0.4.0 (release)"), the caller's role, and a notice when a newer release exists. */
 export function SiteFooter() {
   const me = useMe();
   const owner = me.role === "owner";
@@ -14,10 +14,7 @@ export function SiteFooter() {
       </p>
       {update?.available && update.latest && (
         <p role="status" className="text-foreground">
-          {t(update.reason === "not-at-tag" ? "footer.update.tag" : "footer.update", {
-            latest: update.latest,
-            current: update.current,
-          })}
+          {t("footer.update", { latest: update.latest, current: update.current })}
         </p>
       )}
     </footer>

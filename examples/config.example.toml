@@ -11,4 +11,3 @@ include_repos = ["northwind-shop/infra"] # repos the GitHub search does not find
 setup_done = true
 update_check = true                      # web UI shows "new version available" (checked at most once a day)
 network = "auto"                        # "auto": Tailscale when it runs, else this machine only; "local"; "tailscale" (required)
-channel = "release"                      # "release": follow vX.Y.Z tags; "dev": stay on main and update with git pull

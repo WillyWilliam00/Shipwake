@@ -75,6 +75,39 @@ describe("SetupWizard", () => {
     expect(await screen.findByText("Skills installed.")).toBeInTheDocument();
   });
 
+  it("says how far back a first collect went and how to go further", async () => {
+    server.use(
+      reply("get", "/setup", setup),
+      reply(
+        "get",
+        "/activity",
+        activity({
+          collect: {
+            id: 1,
+            status: "finished",
+            since: "2026-11-17T15:30:00.000Z",
+            started_at: "2026-12-17T15:30:00Z",
+            finished_at: "2026-12-17T15:31:00Z",
+            updated_at: "2026-12-17T15:31:00Z",
+            current: null,
+            repos_done: 3,
+            repos_total: 3,
+            prs: 12,
+            commits: 2,
+            skipped: 0,
+            errors: 0,
+            error: null,
+            first_collect: { days: 30, since: "2026-11-17", older_since: "2025-11-01" },
+          },
+        }),
+      ),
+    );
+    await renderPage(<SetupWizard mode="/setup" step={6} />);
+    expect(await screen.findByText(/Last collection: 12 PRs and 2 commits from 3 repositories/)).toBeInTheDocument();
+    expect(screen.getByText(/First collect: only the last 30 days \(since 2026-11-17\)/)).toBeInTheDocument();
+    expect(screen.getByText("shipwake collect --since 2025-11-01")).toBeInTheDocument();
+  });
+
   it("queues history for the chosen months and offers the prompt to copy", async () => {
     let body: unknown;
     server.use(

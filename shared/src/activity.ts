@@ -1,7 +1,7 @@
 // GET /api/activity: what the web UI polls (every second while `active`, every 15 s otherwise and on window focus)
 // to show progress and refetch only the areas whose counter moved.
 import { z } from "zod";
-import { queueCountsSchema } from "./setup.ts";
+import { firstCollectSchema, queueCountsSchema } from "./setup.ts";
 
 /** Areas of data, each with a counter that every write to it bumps. */
 export const AREAS = ["tasks", "techs", "learnings", "repos", "queue", "collect"] as const;
@@ -36,6 +36,8 @@ export const collectRunSchema = z.object({
   errors: z.number(),
   /** Why the collection failed as a whole. */
   error: z.string().nullable(),
+  /** Set on a first collect without --since: how far back it went and how to go further. */
+  first_collect: firstCollectSchema.nullable(),
 });
 export type CollectRun = z.infer<typeof collectRunSchema>;
 

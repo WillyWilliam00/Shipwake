@@ -55,6 +55,28 @@ function QueueProgress({ queue, feed }: { queue: Activity["queue"]; feed: Record
   );
 }
 
+/** The latest finished (or failed) collection; a first collect without --since says how far back it went. */
+export function CollectOutcome({ run }: { run: CollectRun }) {
+  const first = run.first_collect;
+  return (
+    <div className="flex flex-col gap-1 text-sm text-muted-foreground">
+      <p>
+        {run.status === "failed"
+          ? t("activity.collect.failed", { error: run.error ?? "" })
+          : t("activity.collect.done", { prs: run.prs, commits: run.commits, repos: run.repos_done })}
+      </p>
+      {first && (
+        <p>
+          {t("activity.collect.first", { days: first.days, since: first.since })} {t("activity.collect.first.older")}{" "}
+          <code className="rounded bg-muted px-1 font-mono text-foreground">
+            shipwake collect --since {first.older_since}
+          </code>
+        </p>
+      )}
+    </div>
+  );
+}
+
 /** A running collection: the current repository, repositories done of total, PRs and commits found. */
 export function CollectProgress({ run }: { run: CollectRun }) {
   return (

@@ -58,14 +58,25 @@ export const setupRoutes = (state: AppState) =>
       return c.json(cfg);
     })
     .get("/collect", ownerOnly, (c) => c.json({ job: state.job, queue: queueCounts(state.db) }))
-    // start `shipwake collect` for the last `months` (the last day without)
+    // start `shipwake collect` for the last `months` (without: since the last collect, the last 30 days on the first)
     .post("/collect", ownerOnly, validate("json", collectStartSchema), (c) => {
       const { months } = c.req.valid("json");
       if (state.demo) {
-        const result = { repos: 5, prs: 0, commits: 0, skipped: 0, pending: 2, awaiting_approval: [], errors: [] };
+        const since = new Date(Date.now() - 86400_000).toISOString().slice(0, 10);
+        const result = {
+          since,
+          first_collect: null,
+          repos: 5,
+          prs: 0,
+          commits: 0,
+          skipped: 0,
+          pending: 2,
+          awaiting_approval: [],
+          errors: [],
+        };
         return c.json({ ...state.job, result });
       }
-      return c.json(state.startCollect(months ? `${months}m` : "1d"), 202);
+      return c.json(state.startCollect(months ? `${months}m` : null), 202);
     })
     .get("/skills", ownerOnly, (c) =>
       c.json(state.demo ? DEMO_SETUP.skills : skillsStatus(skillsOptions(state.config()))),

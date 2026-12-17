@@ -42,11 +42,21 @@ describe("CommandPalette", () => {
     server.use(
       reply("post", "/collect", {
         running: false,
-        since: "1d",
+        since: null,
         repos_done: 5,
         current: null,
         errors: [],
-        result: { repos: 5, prs: 2, commits: 1, skipped: 0, pending: 3, awaiting_approval: [], errors: [] },
+        result: {
+          since: "2026-12-16",
+          first_collect: null,
+          repos: 5,
+          prs: 2,
+          commits: 1,
+          skipped: 0,
+          pending: 3,
+          awaiting_approval: [],
+          errors: [],
+        },
       }),
       reply("get", "/activity", {
         active: false,

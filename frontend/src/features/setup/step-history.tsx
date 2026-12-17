@@ -3,7 +3,7 @@ import { Copyable } from "@/components/copyable";
 import { Button } from "@/components/ui/button";
 import { Field, FieldLabel } from "@/components/ui/field";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
-import { CollectProgress } from "@/features/activity/activity-status";
+import { CollectOutcome, CollectProgress } from "@/features/activity/activity-status";
 import { useActivity } from "@/features/activity/use-activity";
 import { t } from "@/lib/i18n";
 import { useStartCollect } from "./queries";
@@ -43,13 +43,7 @@ export function StepHistory({ data }: { data: SetupData }) {
         </Button>
       </div>
       {run?.status === "running" && <CollectProgress run={run} />}
-      {run && run.status !== "running" && (
-        <p className="text-sm text-muted-foreground">
-          {run.status === "failed"
-            ? t("activity.collect.failed", { error: run.error ?? "" })
-            : t("activity.collect.done", { prs: run.prs, commits: run.commits, repos: run.repos_done })}
-        </p>
-      )}
+      {run && run.status !== "running" && <CollectOutcome run={run} />}
       <p className="text-sm">{t("setup.history.paste")}</p>
       <Copyable text={t("setup.history.prompt")} />
       <p className="text-sm text-muted-foreground">

@@ -5,6 +5,7 @@ import type { Gh } from "../github/gh.ts";
 import { defaultConfig, repoExcluded } from "../system/config.ts";
 import { entry, memoryDb } from "../test-helpers.ts";
 import { collect, parseSince, queue, queueCounts, skip } from "./collect.ts";
+import { activity } from "./activity.ts";
 import { add } from "./entries.ts";
 import { approveRepo, awaitingApproval, excludeRepo, listRepos, syncRepos } from "./repos.ts";
 import { report, toMarkdown } from "./report.ts";
@@ -110,6 +111,21 @@ describe("collect", () => {
     // acme/shop is new: its sources wait for the owner's approval
     expect(queueCounts(db)).toEqual({ pending: 0, awaiting_approval: 3, done: 0, skipped: 0 });
     expect(again.awaiting_approval).toEqual([{ name: "acme/shop", prs: 1, commits: 2 }]);
+  });
+
+  it("says how far back a first collect without --since went, and how to go further", () => {
+    const db = memoryDb();
+    const first = collect(fakeGh(), db, cfg, null);
+    const thirty = new Date(Date.now() - 30 * 86400_000).toISOString().slice(0, 10);
+    expect(first.since).toBe(thirty);
+    expect(first.first_collect).toMatchObject({ days: 30, since: thirty });
+    expect(first.first_collect?.older_since).toMatch(/^\d{4}-\d{2}-01$/);
+    expect(first.first_collect!.older_since < thirty).toBe(true);
+    expect(activity(db).collect?.first_collect).toEqual(first.first_collect);
+    // later collects (default since the last one) and any explicit --since are not first collects
+    expect(collect(fakeGh(), db, cfg, null).first_collect).toBeNull();
+    expect(activity(db).collect?.first_collect).toBeNull();
+    expect(collect(fakeGh(), memoryDb(), cfg, since)).toMatchObject({ since: "2026-01-01", first_collect: null });
   });
 
   it("skips queued commits the rules now exclude, never recorded ones", () => {

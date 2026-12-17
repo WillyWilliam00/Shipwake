@@ -1,5 +1,5 @@
 // `shipwake collect`: find merged PRs and central-branch commits on GitHub and queue them; the queue the agent reads.
-import type { CollectResult, Config, QueueCounts } from "@shipwake/shared";
+import { FIRST_COLLECT_DAYS, firstCollect, type CollectResult, type Config, type QueueCounts } from "@shipwake/shared";
 import { and, count, eq, sql } from "drizzle-orm";
 import { z } from "zod";
 import type { Conn } from "../db/client.ts";
@@ -211,7 +211,7 @@ export type CollectProgress = (
 type RunUpdate = Partial<typeof collectRuns.$inferInsert>;
 
 /** Record a collection in collect_runs (its progress is what GET /api/activity shows). Older running ones were interrupted. */
-function startRun(conn: Conn, since: Date): (set: RunUpdate) => void {
+function startRun(conn: Conn, since: Date, firstCollectDays: number | null): (set: RunUpdate) => void {
   conn
     .update(collectRuns)
     .set({ status: "failed", error: "interrupted", current: null, finishedAt: nowIso() })
@@ -219,7 +219,7 @@ function startRun(conn: Conn, since: Date): (set: RunUpdate) => void {
     .run();
   const { id } = conn
     .insert(collectRuns)
-    .values({ since: since.toISOString() })
+    .values({ since: since.toISOString(), firstCollectDays })
     .returning({ id: collectRuns.id })
     .get();
   return (set) =>
@@ -231,21 +231,30 @@ function startRun(conn: Conn, since: Date): (set: RunUpdate) => void {
 }
 
 /**
- * Discover the user's repositories and queue their new work. A failing repository does not stop the others. The
- * progress is written to collect_runs as it goes.
+ * Discover the user's repositories and queue their new work since `since` (null: `defaultSince`). A failing repository
+ * does not stop the others. The progress is written to collect_runs as it goes.
  */
-export function collect(gh: Gh, conn: Conn, cfg: Config, since: Date, progress?: CollectProgress): CollectResult {
+export function collect(
+  gh: Gh,
+  conn: Conn,
+  cfg: Config,
+  requested: Date | null,
+  progress?: CollectProgress,
+): CollectResult {
   if (!cfg.github_user) {
     throw new GhError(
       "no GitHub user configured: run the setup (shipwake start) or `shipwake init --github-user <login>`",
     );
   }
   syncRepos(conn, cfg);
-  const update = startRun(conn, since);
+  const { since, first } = requested ? { since: requested, first: false } : defaultSince(conn);
+  const update = startRun(conn, since, first ? FIRST_COLLECT_DAYS : null);
   try {
     const found = discover(gh, cfg, since, { exactCounts: false }).filter((r) => !r.excluded);
     update({ reposTotal: found.length });
     const result: CollectResult = {
+      since: day(since),
+      first_collect: first ? firstCollect(since.toISOString()) : null,
       repos: found.length,
       prs: 0,
       commits: 0,
@@ -301,10 +310,12 @@ export function collect(gh: Gh, conn: Conn, cfg: Config, since: Date, progress?:
 const lastCollect = (conn: Conn): string | null =>
   conn.select({ value: meta.value }).from(meta).where(eq(meta.key, "last_collect_at")).get()?.value ?? null;
 
-/** `--since` of a collect without one: a day before the last collect, or 30 days on the first. */
-export function defaultSince(conn: Conn): Date {
+/** `--since` of a collect without one: a day before the last collect, or FIRST_COLLECT_DAYS on the first. */
+function defaultSince(conn: Conn): { since: Date; first: boolean } {
   const last = lastCollect(conn);
-  return last ? new Date(Date.parse(last) - 86400_000) : parseSince("30d");
+  return last
+    ? { since: new Date(Date.parse(last) - 86400_000), first: false }
+    : { since: parseSince(null, FIRST_COLLECT_DAYS), first: true };
 }
 
 /** Pending sources of approved repositories, with the commands an agent runs to read them. */

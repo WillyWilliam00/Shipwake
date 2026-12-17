@@ -14,7 +14,6 @@ const en = {
   "footer.reader": "read-only",
   "footer.demo": "demo data",
   "footer.update": "devlog {{latest}} is available (you have {{current}}). Run devlog update on the server.",
-  "footer.update.tag": "This clone is not on the devlog {{latest}} release. Run devlog update on the server.",
   "error.load": "Could not load this: {{message}}",
   "error.retry": "Try again",
   "error.notfound": "Not found.",

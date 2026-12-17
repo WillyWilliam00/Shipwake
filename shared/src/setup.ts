@@ -243,9 +243,8 @@ export const updateInfoSchema = z.object({
   tag: z.string().optional(),
   available: z.boolean(),
   changes: z.array(z.object({ version: z.string(), notes: z.string() })),
-  at_tag: z.boolean().optional(),
-  /** newer-release; not-at-tag: same version, other commit; ahead: an unreleased newer version. */
-  reason: z.enum(["newer-release", "not-at-tag", "ahead"]).optional(),
+  /** newer-release: a release newer than the running version; ahead: the running version is newer than every release. */
+  reason: z.enum(["newer-release", "ahead"]).optional(),
   error: z.string().optional(),
 });
 export type UpdateInfo = z.infer<typeof updateInfoSchema>;

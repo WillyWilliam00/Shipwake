@@ -28,6 +28,7 @@
     "test:workspaces": "npm run test --workspaces --if-present",
     "test:tooling": "vitest run",
     "test:e2e": "npm run test:e2e -w @devlog/frontend",
+    "test:install": "sh scripts/test-install.sh",
     "typecheck": "npm run typecheck:legacy && npm run typecheck --workspaces --if-present",
     "typecheck:legacy": "tsc --noEmit -p .",
     "lint": "eslint .",

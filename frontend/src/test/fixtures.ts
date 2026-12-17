@@ -52,7 +52,7 @@ export const recent: Recent = {
               first_at: "2026-12-14T10:00:00Z",
               last_at: "2026-12-15T10:00:00Z",
               learnings: 1,
-              techs: [sfra],
+              technologies: [sfra],
             },
           ],
         },
@@ -72,7 +72,7 @@ export const learning: Learning = {
   task_title: "Fix duplicated promotions in the cart after login",
   repo: "northwind-shop/storefront",
   ticket: "NW-482",
-  techs: [sfra],
+  technologies: [sfra],
 };
 
 export const task: TaskDetail = {
@@ -89,7 +89,7 @@ export const task: TaskDetail = {
   last_at: "2026-12-15T10:00:00Z",
   created_at: "2026-12-15T10:00:00Z",
   updated_at: "2026-12-15T10:00:00Z",
-  techs: [sfra],
+  technologies: [sfra],
   sources: [
     {
       id: 11,
@@ -189,7 +189,7 @@ export const searchResult: SearchResult = {
   repo: "northwind-shop/payments-api",
   ticket: "NW-301",
   date: "2026-11-20T10:00:00Z",
-  techs: "Node.js",
+  technologies: ["Node.js"],
   snippet: "Failed \u0002webhook\u0003 deliveries are retried with backoff.",
   score: 1,
   task_id: 3,

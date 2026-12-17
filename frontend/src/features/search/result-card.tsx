@@ -37,7 +37,7 @@ export function ResultCard({ result }: { result: SearchResult }) {
           <Ticket ticket={result.ticket} />
           {result.repo && <span className="break-all">{result.repo}</span>}
           <Time iso={result.date} />
-          {result.techs && <span>{result.techs}</span>}
+          {result.technologies.length > 0 && <span>{result.technologies.join(", ")}</span>}
         </Meta>
         {result.sources.length > 0 && (
           <ul aria-label={t("search.sources")} className="flex flex-wrap gap-x-3 gap-y-1 text-xs text-muted-foreground">

@@ -77,9 +77,17 @@ describe("shipwake CLI", () => {
     const found = await cli("search", "shipping", "discounts");
     expect(found.code).toBe(0);
     expect((found.out.results as { snippet: string }[])[0].snippet).toMatch(/\*\*shipping\*\*/i);
+    expect((found.out.results as { technologies: string[] }[])[0].technologies).toEqual(["Salesforce Commerce Cloud"]);
     expect((await cli("search", "zebra")).code).toBe(3);
     const shown = await cli("show", String(r.task_id));
     expect(shown.out).toMatchObject({ ticket: "SHOP-1" });
+    // one name for technologies everywhere: the entry, tech list and show
+    expect((shown.out.technologies as { name: string }[]).map((x) => x.name)).toEqual([
+      "Node.js",
+      "Salesforce Commerce Cloud",
+    ]);
+    expect(shown.out).not.toHaveProperty("techs");
+    expect((shown.out.learnings as Record<string, unknown>[])[0]).toHaveProperty("technologies");
     expect((await cli("show", "999")).code).toBe(1);
     expect((await cli("schema")).out).toMatchObject({ title: "Shipwake entry" });
   });

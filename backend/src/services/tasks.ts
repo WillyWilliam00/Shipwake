@@ -105,7 +105,7 @@ export function learningsWhere(conn: Conn, where: SQL | undefined): Learning[] {
     .where(where)
     .orderBy(desc(learnings.learnedAt))
     .all()
-    .map((l) => ({ ...l, keywords: splitKeywords(l.keywords), techs: learningTechs(conn, l.id) }));
+    .map((l) => ({ ...l, keywords: splitKeywords(l.keywords), technologies: learningTechs(conn, l.id) }));
 }
 
 /** One task with its technologies, sources, related tasks and learnings. */
@@ -126,7 +126,7 @@ export function taskDetail(conn: Conn, id: number): TaskDetail {
     last_at: row.lastAt,
     created_at: row.createdAt,
     updated_at: row.updatedAt,
-    techs: taskTechs(conn, id),
+    technologies: taskTechs(conn, id),
     sources: taskSourcesOf(conn, id),
     related: relatedTasks(conn, id),
     learnings: learningsWhere(conn, eq(learnings.taskId, id)),
@@ -167,7 +167,7 @@ export function recent(
     byWeek.set(week, reposOfWeek);
     const list = reposOfWeek.get(r.repo) ?? [];
     reposOfWeek.set(r.repo, list);
-    list.push({ ...r, techs: taskTechs(conn, r.id) });
+    list.push({ ...r, technologies: taskTechs(conn, r.id) });
   }
   const older = conn
     .select({ d: sql<string | null>`max(${when})` })

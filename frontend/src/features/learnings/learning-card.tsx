@@ -56,7 +56,7 @@ export function LearningCard({ learning, showTask = true }: { learning: Learning
           {learning.repo && <span className="break-all">{learning.repo}</span>}
           <Time iso={learning.learned_at} />
         </Meta>
-        <TechChips techs={learning.techs} />
+        <TechChips techs={learning.technologies} />
       </CardFooter>
     </Card>
   );

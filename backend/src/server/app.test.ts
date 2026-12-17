@@ -212,7 +212,7 @@ describe("the owner's writes", () => {
       new_technologies: ["Brand New Tool"],
     });
     const task = taskDetailSchema.parse(await (await owner.api.tasks[":id"].$get({ param: { id: "1" } })).json());
-    expect(task.learnings[0].techs.map((x) => x.name)).toEqual(["Brand New Tool", "Salesforce Commerce Cloud"]);
+    expect(task.learnings[0].technologies.map((x) => x.name)).toEqual(["Brand New Tool", "Salesforce Commerce Cloud"]);
     const short = await owner.api.learnings[":id"].$patch({ param: { id }, json: { title: "abc" } });
     expect(short.status).toBe(400);
     expect(apiErrorSchema.parse(await short.json()).error.details).toEqual([

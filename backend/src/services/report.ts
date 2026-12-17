@@ -29,7 +29,7 @@ export function report(conn: Conn, since: Date) {
       );
       return {
         ...t,
-        techs: taskTechs(conn, t.id).map((x) => x.name),
+        technologies: taskTechs(conn, t.id).map((x) => x.name),
         sources: list.map((s) => sourceLabel(s)),
         // other tasks recorded from the same PRs/commits (a PR closing several tickets)
         shared_with: [...shared.values()],
@@ -48,7 +48,8 @@ export function report(conn: Conn, since: Date) {
     .leftJoin(tasks, eq(tasks.id, learnings.taskId))
     .where(gte(learnings.createdAt, cutoff))
     .orderBy(learnings.learnedAt, learnings.id)
-    .all();
+    .all()
+    .map(({ techs, ...l }) => ({ ...l, technologies: techs ? techs.split(", ") : [] }));
   const newTechs = conn
     .select({ name: technologies.name })
     .from(technologies)
@@ -80,7 +81,7 @@ export function toMarkdown(data: Report): string {
     let repo: string | null = null;
     for (const t of list) {
       if (t.repo !== repo) lines.push("", `### ${(repo = t.repo)}`);
-      const tech = t.techs.length ? ` (${t.techs.join(", ")})` : "";
+      const tech = t.technologies.length ? ` (${t.technologies.join(", ")})` : "";
       const shared = t.shared_with.length
         ? `; same ${t.sources.length === 1 ? "source" : "sources"} as ${t.shared_with.map((x) => x.ticket ?? x.title).join(", ")}`
         : "";
@@ -91,7 +92,9 @@ export function toMarkdown(data: Report): string {
   if (learned.length) {
     lines.push("", "## Learnings", "");
     for (const l of learned)
-      lines.push(`- **${l.title}**${l.techs ? ` [${l.techs}]` : ""}: ${l.body.split("\n")[0] ?? ""}`);
+      lines.push(
+        `- **${l.title}**${l.technologies.length ? ` [${l.technologies.join(", ")}]` : ""}: ${l.body.split("\n")[0] ?? ""}`,
+      );
   }
   if (data.repos_awaiting_approval.length) {
     lines.push(

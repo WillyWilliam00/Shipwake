@@ -32,7 +32,7 @@ export function LearningEditDialog({ learning }: { learning: Learning }) {
         title: learning.title,
         body: learning.body,
         keywords: learning.keywords.join(", "),
-        technologies: learning.techs.map((x) => x.name).join(", "),
+        technologies: learning.technologies.map((x) => x.name).join(", "),
       }}
       schema={formSchema}
       fields={fields}

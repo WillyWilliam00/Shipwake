@@ -45,7 +45,7 @@ describe("learning edit and delete", () => {
     const id = add(db, entry()).learnings[0];
     const e = editLearning(db, id, { technologies: { set: ["Salesforce Commerce-Cloud", "Brand New Tool"] } });
     expect(e.changed).toEqual(["technologies"]);
-    expect(taskDetail(db, 1).learnings[0].techs.map((t) => t.name)).toEqual([
+    expect(taskDetail(db, 1).learnings[0].technologies.map((t) => t.name)).toEqual([
       "Brand New Tool",
       "Salesforce Commerce Cloud",
     ]);
@@ -64,7 +64,7 @@ describe("task edit", () => {
     expect(e.changed).toEqual(["summary", "keywords", "technologies"]);
     const t = taskDetail(db, r.task_id);
     expect(t.keywords).toEqual(["mini cart", "subtotal"]);
-    expect(t.techs.map((x) => x.name)).toEqual(["Salesforce Commerce Cloud"]);
+    expect(t.technologies.map((x) => x.name)).toEqual(["Salesforce Commerce Cloud"]);
     expect(search(db, "everywhere")).toHaveLength(1);
     expect(search(db, "totals")).toHaveLength(0);
     expect(search(db, "node")).toHaveLength(0);
@@ -209,7 +209,7 @@ describe("task split", () => {
     for (const x of r.tasks) {
       const t = taskDetail(db, x.id);
       expect(t.sources.map((s) => s.ref).filter((ref) => ref !== "31")).toEqual(["40", "abc123"]);
-      expect(t.techs.map((y) => y.name)).toEqual(["Node.js", "PostgreSQL"]);
+      expect(t.technologies.map((y) => y.name)).toEqual(["Node.js", "PostgreSQL"]);
       expect(t.learnings.map((l) => l.title)).toEqual(["Upserts need a unique key"]);
       expect(t.sources.find((s) => s.ref === "40")!.tasks).toHaveLength(2);
     }

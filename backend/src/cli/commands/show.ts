@@ -14,7 +14,7 @@ export const showCommand = () =>
         const lines = [`Task ${t.id}: ${t.title}  [${t.repo}${t.ticket ? " " + t.ticket : ""}]`, "", t.summary];
         if (t.problem) lines.push("", `Problem: ${t.problem}`);
         if (t.solution) lines.push("", `Solution: ${t.solution}`);
-        lines.push("", `Technologies: ${t.techs.map((x) => x.name).join(", ")}`);
+        lines.push("", `Technologies: ${t.technologies.map((x) => x.name).join(", ")}`);
         if (t.keywords.length) lines.push(`Keywords: ${t.keywords.join(", ")}`);
         for (const l of t.learnings) lines.push("", `Learning ${l.id}: ${l.title}`, `  ${l.body}`);
         lines.push(

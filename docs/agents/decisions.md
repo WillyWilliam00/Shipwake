@@ -573,6 +573,17 @@ the start: no technology exists until an entry creates it, the first appearance 
 and aliases come only from the owner's own merges. The record skill reads `shipwake tech list` to reuse the
 names already in the log.
 
+## One name for technologies in JSON
+
+Every `--json` output and API response calls a list of technologies `technologies`, like the entry
+(`shipwake schema`) and `shipwake tech list --json`: a task (`shipwake show`, `GET /api/tasks/:id` and the home
+page's weeks), a learning, a search result and `shipwake report --json`. Up to 0.5.0 some of them said `techs`,
+so an agent reading `show` after writing an entry met two names for the same thing. Where the value is a
+technology the item links to, it is `{id, name, kind}`; search results and the report carry the names only
+(`["Node.js", "PostgreSQL"]`, no longer a comma-separated string). `techs` stays only inside the database (the
+denormalized text the full-text index reads) and as the name of the activity poll's change counter, which is
+not a list of technologies and is written by triggers.
+
 ## Collecting: search first, then each repository
 
 GitHub's `contributionsCollection` returns nothing for most organization repositories, so repositories

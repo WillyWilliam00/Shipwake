@@ -183,8 +183,9 @@ devlog is built for AI agents on both sides.
   validated entry format.
 - **Developing it**: agents work under [AGENTS.md](AGENTS.md) rules for the repository and for each workspace, with
   development skills for the libraries it uses, and deterministic guards that do not rely on the agent remembering:
-  Claude Code hooks that block dangerous commands and protected files and lint every edit, git hooks that scan for
-  secrets and customer data and refuse pushes to `main`, ESLint rules for the architecture, and CI. See
+  agent hooks (Claude Code, Codex, Cursor) that block dangerous commands and protected files and lint every edit,
+  git hooks that scan for secrets and customer data and refuse pushes to `main`, ESLint rules for the architecture,
+  and CI. See
   [CONTRIBUTING.md](CONTRIBUTING.md#guards-and-hooks).
 
 ## More

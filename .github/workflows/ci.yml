@@ -124,10 +124,10 @@ jobs:
       - run: npm run build
       - name: Dev skills stay out of the product
         run: |
-          # Product skills are skills/devlog-*; dev skills and agent hooks (.agents, .claude, .codex) stay out of source archives.
+          # Product skills are skills/devlog-*; dev skills and agent hooks (.agents, .claude, .codex, .cursor) stay out of source archives.
           extra=$(ls skills | grep -v '^devlog-' || true)
           if [ -n "$extra" ]; then echo "::error::skills/ holds non-product skills: $extra"; exit 1; fi
-          leaked=$(git archive HEAD | tar -t | grep -E '^(\.agents|\.claude|\.codex)/|^skills-lock\.json$' || true)
+          leaked=$(git archive HEAD | tar -t | grep -E '^(\.agents|\.claude|\.codex|\.cursor)/|^skills-lock\.json$' || true)
           if [ -n "$leaked" ]; then echo "::error::dev skills in the source archive:"; echo "$leaked"; exit 1; fi
 
   commitlint:

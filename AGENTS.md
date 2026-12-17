@@ -124,8 +124,8 @@ server you start. Lint, knip and jscpd cover only `frontend/`, `backend/`, `shar
 ### Guards and hooks
 
 Most rules above are also enforced by code ([CONTRIBUTING.md](CONTRIBUTING.md#guards-and-hooks) has the full list). The agent
-hooks are the same scripts (`scripts/agent-hooks/`) in every agent that has them: Claude Code (`.claude/settings.json`)
-and Codex (`.codex/hooks.json`).
+hooks are the same scripts (`scripts/agent-hooks/`) in every agent that has them: Claude Code (`.claude/settings.json`),
+Codex (`.codex/hooks.json`) and Cursor (`.cursor/hooks.json`).
 
 | Hook                                      | What it does                                                                                                                                                                                                          |
 | ----------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |

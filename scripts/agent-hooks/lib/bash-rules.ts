@@ -291,7 +291,7 @@ function checkLefthook(cmd: Command): string | undefined {
 // drizzle-kit push: it diffs the live database and would drop the FTS5 tables the schema does not describe.
 
 const DRIZZLE_PUSH_MESSAGE =
-  "`drizzle-kit push` diffs the live database against the Drizzle schema and would drop the FTS5 virtual tables (and their shadow tables) that the schema does not describe. Generate a migration instead (`npm run db:generate -w @devlog/backend`) and apply it with the devlog CLI.";
+  "`drizzle-kit push` diffs the live database against the Drizzle schema and would drop the FTS5 virtual tables (and their shadow tables) that the schema does not describe. Generate a migration instead (`npm run db:generate -w @shipwake/backend`) and apply it with the Shipwake CLI.";
 
 function runsDrizzlePush(cmd: Command): boolean {
   return basename(cmd.words[0]) === "drizzle-kit" && positionals(cmd.words.slice(1))[0] === "push";
@@ -363,7 +363,7 @@ function checkSqlite(cmd: Command, ctx: BashContext): string | undefined {
   const text = sql.length > 0 ? sql.join("\n") : fromFile ? undefined : cmd.source;
   if (text !== undefined && !WRITING_SQL.test(text)) return undefined;
   const why = text === undefined ? "reads SQL from a file the guard cannot see" : "writes";
-  return `This sqlite3 command ${why} to ${database}, outside the repository's .dev/ folder and the temp folder. The devlog database is written only through the devlog CLI (\`devlog add\`, \`devlog tech merge\`, …); for experiments copy it into .dev/ or the temp folder, or open it with -readonly.`;
+  return `This sqlite3 command ${why} to ${database}, outside the repository's .dev/ folder and the temp folder. The Shipwake database is written only through the Shipwake CLI (\`shipwake add\`, \`shipwake tech merge\`, …); for experiments copy it into .dev/ or the temp folder, or open it with -readonly.`;
 }
 
 // ---------------------------------------------------------------------------------------------------------------
@@ -397,7 +397,7 @@ function checkRm(cmd: Command, ctx: BashContext): string | undefined {
 // The customer denylist: printing it would put the owner's client names in the agent's transcript.
 
 function checkDenylist(cmd: Command): string | undefined {
-  const named = (word: string) => basename(word) === "devlog-denylist.txt";
+  const named = (word: string) => basename(word) === "shipwake-denylist.txt";
   return cmd.words.some(named) || cmd.redirects.some((r) => named(r.target)) ? DENYLIST_MESSAGE : undefined;
 }
 

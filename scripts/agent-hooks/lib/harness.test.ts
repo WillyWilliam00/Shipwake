@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { parseInput, patchFiles, render, type HookName, type Outcome } from "./harness.ts";
 
-const env = { CLAUDE_PROJECT_DIR: "/work/devlog" };
+const env = { CLAUDE_PROJECT_DIR: "/work/shipwake" };
 const deny: Outcome = { kind: "deny", reason: "pushing to main is the owner's" };
 const allow: Outcome = { kind: "allow" };
 const feedback: Outcome = { kind: "feedback", message: "ESLint errors remain" };
@@ -17,24 +17,24 @@ describe("Claude Code", () => {
     expect(
       claude("guard-bash", {
         hook_event_name: "PreToolUse",
-        cwd: "/work/devlog/backend",
+        cwd: "/work/shipwake/backend",
         tool_name: "Bash",
         tool_input: { command: "git push origin main" },
       }),
-    ).toEqual({ cwd: "/work/devlog/backend", command: "git push origin main", files: [], stopActive: false });
+    ).toEqual({ cwd: "/work/shipwake/backend", command: "git push origin main", files: [], stopActive: false });
     expect(
       claude("guard-paths", {
-        cwd: "/work/devlog",
+        cwd: "/work/shipwake",
         tool_name: "Write",
         tool_input: { file_path: "backend/src/cli/main.ts" },
       }).files,
-    ).toEqual(["/work/devlog/backend/src/cli/main.ts"]);
+    ).toEqual(["/work/shipwake/backend/src/cli/main.ts"]);
     expect(
       claude("guard-paths", { cwd: "/w", tool_name: "NotebookEdit", tool_input: { notebook_path: "/w/n.ipynb" } })
         .files,
     ).toEqual(["/w/n.ipynb"]);
     expect(claude("stop-check", { hook_event_name: "Stop", stop_hook_active: true }).stopActive).toBe(true);
-    expect(claude("denylist-notice", { hook_event_name: "SessionStart" }).cwd).toBe("/work/devlog");
+    expect(claude("denylist-notice", { hook_event_name: "SessionStart" }).cwd).toBe("/work/shipwake");
   });
 
   it("blocks with exit code 2 and the reason on stderr", () => {
@@ -80,14 +80,14 @@ describe("Codex", () => {
     ]);
     const raw = {
       hook_event_name: "PreToolUse",
-      cwd: "/work/devlog",
+      cwd: "/work/shipwake",
       tool_name: "apply_patch",
       tool_input: { command: patch },
     };
     expect(parseInput("codex", "guard-paths", raw, {}).files).toContain(
-      "/work/devlog/frontend/src/components/ui/new.tsx",
+      "/work/shipwake/frontend/src/components/ui/new.tsx",
     );
-    expect(parseInput("codex", "guard-paths", raw, {}).files).toContain("/work/devlog/scripts/old.ts");
+    expect(parseInput("codex", "guard-paths", raw, {}).files).toContain("/work/shipwake/scripts/old.ts");
   });
 
   it("formats only the files a patch keeps", () => {
@@ -119,12 +119,17 @@ describe("Codex", () => {
 });
 
 describe("Cursor", () => {
-  const roots = { workspace_roots: ["/work/devlog"], cursor_version: "2.0.0" };
+  const roots = { workspace_roots: ["/work/shipwake"], cursor_version: "2.0.0" };
 
   it("reads beforeShellExecution, preToolUse, afterFileEdit and stop payloads", () => {
-    const shell = { ...roots, hook_event_name: "beforeShellExecution", command: "gh auth switch", cwd: "/work/devlog" };
+    const shell = {
+      ...roots,
+      hook_event_name: "beforeShellExecution",
+      command: "gh auth switch",
+      cwd: "/work/shipwake",
+    };
     expect(parseInput("cursor", "guard-bash", shell, {})).toEqual({
-      cwd: "/work/devlog",
+      cwd: "/work/shipwake",
       command: "gh auth switch",
       files: [],
       stopActive: false,
@@ -135,18 +140,18 @@ describe("Cursor", () => {
       tool_name: "Write",
       tool_input: { file_path: "backend/src/cli/main.ts" },
     };
-    expect(parseInput("cursor", "guard-paths", write, {}).files).toEqual(["/work/devlog/backend/src/cli/main.ts"]);
+    expect(parseInput("cursor", "guard-paths", write, {}).files).toEqual(["/work/shipwake/backend/src/cli/main.ts"]);
     const edited = {
       ...roots,
       hook_event_name: "afterFileEdit",
-      file_path: "/work/devlog/backend/src/a.ts",
+      file_path: "/work/shipwake/backend/src/a.ts",
       edits: [],
     };
-    expect(parseInput("cursor", "fmt-lint-on-edit", edited, {}).files).toEqual(["/work/devlog/backend/src/a.ts"]);
+    expect(parseInput("cursor", "fmt-lint-on-edit", edited, {}).files).toEqual(["/work/shipwake/backend/src/a.ts"]);
     expect(
       parseInput("cursor", "stop-check", { ...roots, hook_event_name: "stop", status: "completed", loop_count: 0 }, {}),
     ).toMatchObject({
-      cwd: "/work/devlog",
+      cwd: "/work/shipwake",
       stopActive: false,
     });
     expect(

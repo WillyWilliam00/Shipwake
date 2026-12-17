@@ -1,10 +1,10 @@
-# Customer denylist for devlog's leak scan (scripts/scan-leaks.ts, run by the pre-commit and commit-msg hooks).
+# Customer denylist for Shipwake's leak scan (scripts/scan-leaks.ts, run by the pre-commit and commit-msg hooks).
 #
-# devlog is a public repository: names of your clients, their projects, ticket prefixes or domains must never reach
+# Shipwake is a public repository: names of your clients, their projects, ticket prefixes or domains must never reach
 # a commit, a commit message or a pull request. Keep your own list, with your own clients, in your clone's common git
 # folder, where every worktree of the clone finds it and git never commits it:
 #
-#   cp examples/denylist.example.txt "$(git rev-parse --git-common-dir)/devlog-denylist.txt"
+#   cp examples/denylist.example.txt "$(git rev-parse --git-common-dir)/shipwake-denylist.txt"
 #
 # then replace the invented terms below with yours. Without the file, only secrets (tokens, private keys) are scanned.
 #

@@ -9,6 +9,6 @@ runAgentHook("denylist-notice", ({ cwd }) => {
   if (commonDir === undefined || existsSync(denylistPath(commonDir))) return { kind: "allow" };
   return {
     kind: "context",
-    text: `devlog leak scan: ${missingDenylistNotice(denylistPath(commonDir))} Tell the human once; never create, read or fill the denylist yourself.`,
+    text: `Shipwake leak scan: ${missingDenylistNotice(denylistPath(commonDir))} Tell the human once; never create, read or fill the denylist yourself.`,
   };
 });

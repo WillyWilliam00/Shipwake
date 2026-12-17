@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { dependencyChanges, unrecordedChanges } from "./deps.ts";
 
 const pkg = (dependencies: Record<string, string>, devDependencies: Record<string, string> = {}) => ({
-  name: "@devlog/example",
+  name: "@shipwake/example",
   dependencies,
   devDependencies,
 });

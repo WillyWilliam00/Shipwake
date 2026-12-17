@@ -1,7 +1,8 @@
 // `npm run bundle`: the release archive, as CI builds it for a GitHub Release.
 //
 //   dist/release/devlog-<version>.tar.gz   one top folder devlog-<version>/ (layout in backend/src/system/paths.ts)
-//   dist/release/SHA256SUMS                 its checksum, in `sha256sum --check` format
+//   dist/release/install.sh                 the installer (a copy of the one at the root)
+//   dist/release/SHA256SUMS                 checksums of the two, in `sha256sum --check` format
 //
 // Options: --version <v> (default: package.json's; tests build older fake versions), --out <dir>,
 // --skip-frontend-build (reuse frontend/dist, which must exist).
@@ -66,9 +67,11 @@ rmSync(archive, { force: true });
 sh("tar", ["-czf", archive, "-C", out, name]);
 rmSync(stage, { recursive: true });
 
-const sums = [archive]
+cpSync(join(ROOT, "install.sh"), join(out, "install.sh"));
+chmodSync(join(out, "install.sh"), 0o755);
+const sums = [archive, join(out, "install.sh")]
   .map((f) => `${createHash("sha256").update(readFileSync(f)).digest("hex")}  ${basename(f)}`)
   .join("\n");
 writeFileSync(join(out, "SHA256SUMS"), `${sums}\n`);
 
-console.log(`${archive}\n${join(out, "SHA256SUMS")}`);
+console.log(`${archive}\n${join(out, "install.sh")}\n${join(out, "SHA256SUMS")}`);

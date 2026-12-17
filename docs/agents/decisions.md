@@ -468,6 +468,13 @@ only the CLI writes, through one validated entry format (`schema/entry.schema.js
 per entry. The agent never touches SQL, so the schema can evolve without retraining anyone, and every
 write path (CLI, web UI) shares the same code.
 
+`shipwake add` takes one entry or an array of entries (recorded in order; the first invalid one stops the
+run, the ones before it stay recorded), and the JSON Schema says so (0.5.1): its top level is a `oneOf`
+of the entry and an array of entries, with the entry itself in `$defs.entry`. Up to 0.5.0 the schema
+described a single object, so an agent that trusted it never batched, and one that batched anyway was
+acting against the documented input. The Zod `entrySchema` stays the schema of one entry, used by `add`
+for each item; only the published JSON Schema wraps it.
+
 ## One task per ticket; learnings separate
 
 A ticket is the unit people remember ("the double discount bug"), and it often spans several PRs and

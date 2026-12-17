@@ -2,229 +2,246 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://github.com/WillyWilliam00/Shipwake/schema/entry.schema.json",
   "title": "Shipwake entry",
-  "description": "One task (one ticket) with the PRs/commits that implemented it, the technologies involved and what was learned. Input of `shipwake add`.",
-  "type": "object",
-  "properties": {
-    "task": {
+  "description": "Input of `shipwake add`: one entry (an object) or an array of entries, recorded in order. An entry is one task (one ticket) with the PRs/commits that implemented it, the technologies involved and what was learned.",
+  "oneOf": [
+    {
+      "$ref": "#/$defs/entry"
+    },
+    {
+      "type": "array",
+      "description": "Several entries, recorded one after the other; an invalid entry stops there, the ones before it stay recorded.",
+      "items": {
+        "$ref": "#/$defs/entry"
+      }
+    }
+  ],
+  "$defs": {
+    "entry": {
+      "description": "One task (one ticket) with the PRs/commits that implemented it, the technologies involved and what was learned.",
       "type": "object",
       "properties": {
-        "repo": {
-          "type": "string",
-          "pattern": "^[A-Za-z0-9_.-]+\\/[A-Za-z0-9_.-]+$",
-          "description": "owner/name of the main repository"
-        },
-        "ticket": {
-          "type": [
-            "string",
-            "null"
+        "task": {
+          "type": "object",
+          "properties": {
+            "repo": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9_.-]+\\/[A-Za-z0-9_.-]+$",
+              "description": "owner/name of the main repository"
+            },
+            "ticket": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "maxLength": 100,
+              "description": "Ticket key (e.g. SHOP-1234). Omit when there is none; a stable key is derived from the first source."
+            },
+            "title": {
+              "type": "string",
+              "minLength": 3,
+              "maxLength": 200,
+              "description": "What was done, as a short imperative or noun phrase."
+            },
+            "summary": {
+              "type": "string",
+              "minLength": 10,
+              "maxLength": 4000,
+              "description": "Two to five sentences: what changed and why."
+            },
+            "problem": {
+              "type": "string",
+              "maxLength": 4000,
+              "description": "The problem or need, with exact error messages when there were any."
+            },
+            "solution": {
+              "type": "string",
+              "maxLength": 4000,
+              "description": "How it was solved, naming APIs, settings, files."
+            },
+            "keywords": {
+              "maxItems": 40,
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 100
+              },
+              "description": "Search terms not already in the text: synonyms, error codes, API names, Italian/English variants."
+            }
+          },
+          "required": [
+            "repo",
+            "title",
+            "summary"
           ],
-          "maxLength": 100,
-          "description": "Ticket key (e.g. SHOP-1234). Omit when there is none; a stable key is derived from the first source."
+          "additionalProperties": false
         },
-        "title": {
-          "type": "string",
-          "minLength": 3,
-          "maxLength": 200,
-          "description": "What was done, as a short imperative or noun phrase."
-        },
-        "summary": {
-          "type": "string",
-          "minLength": 10,
-          "maxLength": 4000,
-          "description": "Two to five sentences: what changed and why."
-        },
-        "problem": {
-          "type": "string",
-          "maxLength": 4000,
-          "description": "The problem or need, with exact error messages when there were any."
-        },
-        "solution": {
-          "type": "string",
-          "maxLength": 4000,
-          "description": "How it was solved, naming APIs, settings, files."
-        },
-        "keywords": {
-          "maxItems": 40,
+        "sources": {
+          "minItems": 1,
           "type": "array",
           "items": {
-            "type": "string",
-            "minLength": 1,
-            "maxLength": 100
-          },
-          "description": "Search terms not already in the text: synonyms, error codes, API names, Italian/English variants."
+            "type": "object",
+            "properties": {
+              "repo": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9_.-]+\\/[A-Za-z0-9_.-]+$"
+              },
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "pr",
+                  "commit"
+                ]
+              },
+              "ref": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 64,
+                "description": "PR number or full commit SHA."
+              },
+              "branch": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "url": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "title": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "merged_at": {
+                "description": "ISO 8601 date-time when merged/committed.",
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "additions": {
+                "type": [
+                  "integer",
+                  "null"
+                ],
+                "minimum": 0,
+                "maximum": 9007199254740991
+              },
+              "deletions": {
+                "type": [
+                  "integer",
+                  "null"
+                ],
+                "minimum": 0,
+                "maximum": 9007199254740991
+              }
+            },
+            "required": [
+              "repo",
+              "kind",
+              "ref"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "technologies": {
+          "maxItems": 30,
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "name": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 80,
+                "description": "Canonical product name; aliases are normalized by shipwake."
+              },
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "language",
+                  "framework",
+                  "platform",
+                  "service",
+                  "tool",
+                  "library"
+                ]
+              },
+              "parent": {
+                "description": "Platform or product this belongs to (e.g. SFRA -> Salesforce Commerce Cloud).",
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            },
+            "required": [
+              "name"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "learnings": {
+          "maxItems": 10,
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "title": {
+                "type": "string",
+                "minLength": 5,
+                "maxLength": 200,
+                "description": "The reusable insight, stated as a fact."
+              },
+              "body": {
+                "type": "string",
+                "minLength": 20,
+                "maxLength": 4000,
+                "description": "Enough detail to apply it again without the original task."
+              },
+              "technologies": {
+                "maxItems": 10,
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 80
+                }
+              },
+              "keywords": {
+                "maxItems": 40,
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 100
+                }
+              },
+              "learned_at": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            },
+            "required": [
+              "title",
+              "body"
+            ],
+            "additionalProperties": false
+          }
         }
       },
       "required": [
-        "repo",
-        "title",
-        "summary"
+        "task",
+        "sources"
       ],
       "additionalProperties": false
-    },
-    "sources": {
-      "minItems": 1,
-      "type": "array",
-      "items": {
-        "type": "object",
-        "properties": {
-          "repo": {
-            "type": "string",
-            "pattern": "^[A-Za-z0-9_.-]+\\/[A-Za-z0-9_.-]+$"
-          },
-          "kind": {
-            "type": "string",
-            "enum": [
-              "pr",
-              "commit"
-            ]
-          },
-          "ref": {
-            "type": "string",
-            "minLength": 1,
-            "maxLength": 64,
-            "description": "PR number or full commit SHA."
-          },
-          "branch": {
-            "type": [
-              "string",
-              "null"
-            ]
-          },
-          "url": {
-            "type": [
-              "string",
-              "null"
-            ]
-          },
-          "title": {
-            "type": [
-              "string",
-              "null"
-            ]
-          },
-          "merged_at": {
-            "description": "ISO 8601 date-time when merged/committed.",
-            "type": [
-              "string",
-              "null"
-            ]
-          },
-          "additions": {
-            "type": [
-              "integer",
-              "null"
-            ],
-            "minimum": 0,
-            "maximum": 9007199254740991
-          },
-          "deletions": {
-            "type": [
-              "integer",
-              "null"
-            ],
-            "minimum": 0,
-            "maximum": 9007199254740991
-          }
-        },
-        "required": [
-          "repo",
-          "kind",
-          "ref"
-        ],
-        "additionalProperties": false
-      }
-    },
-    "technologies": {
-      "maxItems": 30,
-      "type": "array",
-      "items": {
-        "type": "object",
-        "properties": {
-          "name": {
-            "type": "string",
-            "minLength": 1,
-            "maxLength": 80,
-            "description": "Canonical product name; aliases are normalized by shipwake."
-          },
-          "kind": {
-            "type": "string",
-            "enum": [
-              "language",
-              "framework",
-              "platform",
-              "service",
-              "tool",
-              "library"
-            ]
-          },
-          "parent": {
-            "description": "Platform or product this belongs to (e.g. SFRA -> Salesforce Commerce Cloud).",
-            "type": [
-              "string",
-              "null"
-            ]
-          }
-        },
-        "required": [
-          "name"
-        ],
-        "additionalProperties": false
-      }
-    },
-    "learnings": {
-      "maxItems": 10,
-      "type": "array",
-      "items": {
-        "type": "object",
-        "properties": {
-          "title": {
-            "type": "string",
-            "minLength": 5,
-            "maxLength": 200,
-            "description": "The reusable insight, stated as a fact."
-          },
-          "body": {
-            "type": "string",
-            "minLength": 20,
-            "maxLength": 4000,
-            "description": "Enough detail to apply it again without the original task."
-          },
-          "technologies": {
-            "maxItems": 10,
-            "type": "array",
-            "items": {
-              "type": "string",
-              "minLength": 1,
-              "maxLength": 80
-            }
-          },
-          "keywords": {
-            "maxItems": 40,
-            "type": "array",
-            "items": {
-              "type": "string",
-              "minLength": 1,
-              "maxLength": 100
-            }
-          },
-          "learned_at": {
-            "type": [
-              "string",
-              "null"
-            ]
-          }
-        },
-        "required": [
-          "title",
-          "body"
-        ],
-        "additionalProperties": false
-      }
     }
-  },
-  "required": [
-    "task",
-    "sources"
-  ],
-  "additionalProperties": false
+  }
 }

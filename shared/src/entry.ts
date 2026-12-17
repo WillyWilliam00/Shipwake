@@ -113,17 +113,36 @@ function simplifyNullable(node: unknown): unknown {
   return out;
 }
 
-/** The JSON Schema of an entry (schema/entry.schema.json, printed by `shipwake schema`), generated from `entrySchema`. */
+/**
+ * The JSON Schema of the input of `shipwake add` (schema/entry.schema.json, printed by `shipwake schema`): one entry or an
+ * array of entries, the entry generated from `entrySchema`.
+ */
 export function entryJsonSchema(): JsonSchema {
   const generated = z.toJSONSchema(entrySchema, { target: "draft-2020-12", io: "input" });
-  const { $schema, ...rest } = simplifyNullable(generated) as JsonSchema;
+  const { $schema, ...entry } = simplifyNullable(generated) as JsonSchema;
+  const ref = { $ref: "#/$defs/entry" };
   return {
     $schema,
     $id: "https://github.com/WillyWilliam00/Shipwake/schema/entry.schema.json",
     title: "Shipwake entry",
     description:
-      "One task (one ticket) with the PRs/commits that implemented it, the technologies involved and what was learned. Input of `shipwake add`.",
-    ...rest,
+      "Input of `shipwake add`: one entry (an object) or an array of entries, recorded in order. An entry is one task (one ticket) with the PRs/commits that implemented it, the technologies involved and what was learned.",
+    oneOf: [
+      ref,
+      {
+        type: "array",
+        description:
+          "Several entries, recorded one after the other; an invalid entry stops there, the ones before it stay recorded.",
+        items: ref,
+      },
+    ],
+    $defs: {
+      entry: {
+        description:
+          "One task (one ticket) with the PRs/commits that implemented it, the technologies involved and what was learned.",
+        ...entry,
+      },
+    },
   };
 }
 

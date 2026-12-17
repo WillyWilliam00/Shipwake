@@ -206,4 +206,13 @@ describe("schema/entry.schema.json", () => {
   it("is generated from the Zod entry schema (regenerate: npm run shipwake -- schema > schema/entry.schema.json)", () => {
     expect(JSON.parse(readFileSync(ENTRY_SCHEMA, "utf8"))).toEqual(entryJsonSchema());
   });
+
+  it("says that shipwake add takes one entry or an array of entries", () => {
+    const schema = entryJsonSchema() as { oneOf: unknown[]; $defs: { entry: { type: string; required: string[] } } };
+    expect(schema.oneOf).toEqual([
+      { $ref: "#/$defs/entry" },
+      expect.objectContaining({ type: "array", items: { $ref: "#/$defs/entry" } }),
+    ]);
+    expect(schema.$defs.entry).toMatchObject({ type: "object", required: ["task", "sources"] });
+  });
 });

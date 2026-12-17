@@ -102,7 +102,7 @@ shipwake init --github-user <login> [--exclude <owner>] [--exclude <owner/patter
 The wizard's skills step installs them; if the human configured in chat, or `doctor` still reports `skills`:
 
 ```sh
-shipwake skills install --json   # devlog-record and devlog-recall: a copy in ~/.agents/skills, a link for Claude Code
+shipwake skills install --json   # shipwake-record and shipwake-recall: a copy in ~/.agents/skills, a link for Claude Code
 shipwake doctor --json           # should be ok now
 ```
 
@@ -119,7 +119,7 @@ shipwake collect --since 6m --json      # queues PRs and direct commits; idempot
 shipwake queue --json                   # counts.pending: the work left; counts.awaiting_approval: new repositories
 ```
 
-Process the queue with the **devlog-record** skill in batches of about 20 sources, reporting progress after each batch
+Process the queue with the **shipwake-record** skill in batches of about 20 sources, reporting progress after each batch
 ("120 of 340 recorded"). It is fine to stop and continue later: the queue persists. Sources of repositories awaiting
 approval are not in the queue until the human keeps them (Keep / Exclude in the web UI, or `shipwake repos review`).
 

@@ -111,10 +111,10 @@ describe("skills installer", () => {
   it("writes only the shared copy without Claude Code; --agent claude adds the link anyway", () => {
     const e = sandbox();
     installSkills({}, e);
-    expect(existsSync(join(e.home, ".agents", "skills", "devlog-record", MARKER))).toBe(true);
+    expect(existsSync(join(e.home, ".agents", "skills", "shipwake-record", MARKER))).toBe(true);
     expect(existsSync(join(e.home, ".claude"))).toBe(false);
     installSkills({ agents: ["claude"] }, e);
-    expect(lstatSync(join(e.home, ".claude", "skills", "devlog-record")).isSymbolicLink()).toBe(true);
+    expect(lstatSync(join(e.home, ".claude", "skills", "shipwake-record")).isSymbolicLink()).toBe(true);
   });
 
   it("copies with --copy and installs into custom folders too", () => {
@@ -122,30 +122,30 @@ describe("skills installer", () => {
     const custom = join(e.home, "my-agent", "skills");
     installSkills({ copy: true, dirs: [custom] }, e);
     for (const dir of [join(e.home, ".claude", "skills"), custom]) {
-      const p = join(dir, "devlog-recall");
+      const p = join(dir, "shipwake-recall");
       expect(lstatSync(p).isSymbolicLink()).toBe(false);
       expect(existsSync(join(p, MARKER))).toBe(true);
     }
     installSkills({ dirs: ["~/my-agent/skills"] }, e); // ~ is the home; replaces our own copy with a link
-    expect(lstatSync(join(custom, "devlog-recall")).isSymbolicLink()).toBe(true);
+    expect(lstatSync(join(custom, "shipwake-recall")).isSymbolicLink()).toBe(true);
     expect(skillsStatus({ dirs: [custom] }, e).ok).toBe(true);
   });
 
   it("never overwrites or deletes folders without Shipwake's marker, only reports them", () => {
     const e = sandbox({ claude: true });
-    const mine = join(e.home, ".claude", "skills", "devlog-record");
+    const mine = join(e.home, ".claude", "skills", "shipwake-record");
     mkdirSync(mine, { recursive: true });
-    writeFileSync(join(mine, "SKILL.md"), "---\nname: devlog-record\n---\nmy own version\n");
+    writeFileSync(join(mine, "SKILL.md"), "---\nname: shipwake-record\n---\nmy own version\n");
     writeFileSync(join(mine, "notes.txt"), "mine\n");
-    const sharedMine = join(e.home, ".agents", "skills", "devlog-recall");
+    const sharedMine = join(e.home, ".agents", "skills", "shipwake-recall");
     mkdirSync(sharedMine, { recursive: true });
     writeFileSync(join(sharedMine, "SKILL.md"), "someone else's skill\n");
     const r = installSkills({}, e);
     expect(r.conflicts.map((c) => c.path).sort()).toEqual([mine, sharedMine].sort());
     expect(readFileSync(join(mine, "notes.txt"), "utf8")).toBe("mine\n");
     expect(readFileSync(join(sharedMine, "SKILL.md"), "utf8")).toBe("someone else's skill\n");
-    expect(existsSync(join(e.home, ".agents", "skills", "devlog-record", MARKER))).toBe(true);
-    expect(existsSync(join(e.home, ".claude", "skills", "devlog-recall"))).toBe(false);
+    expect(existsSync(join(e.home, ".agents", "skills", "shipwake-record", MARKER))).toBe(true);
+    expect(existsSync(join(e.home, ".claude", "skills", "shipwake-recall"))).toBe(false);
     const s = skillsStatus({}, e);
     expect(s.ok).toBe(false);
     expect(s.conflicts.map((c) => c.path).sort()).toEqual([mine, sharedMine].sort());
@@ -156,7 +156,7 @@ describe("skills installer", () => {
     mkdirSync(elsewhere);
     rmSync(mine, { recursive: true });
     symlinkSync(elsewhere, mine);
-    expect(owner(mine, "devlog-record", e)).toBe("foreign");
+    expect(owner(mine, "shipwake-record", e)).toBe("foreign");
   });
 
   it("recognizes and upgrades copies made by Shipwake 0.2.0 (no marker)", () => {
@@ -165,12 +165,12 @@ describe("skills installer", () => {
       for (const name of SKILLS) {
         mkdirSync(join(dir, name, "references"), { recursive: true });
         writeFileSync(join(dir, name, "SKILL.md"), `---\nname: ${name}\ndescription: an older shipwake skill\n---\n`);
-        if (name === "devlog-record") writeFileSync(join(dir, name, "references", "examples.md"), "old\n");
+        if (name === "shipwake-record") writeFileSync(join(dir, name, "references", "examples.md"), "old\n");
       }
     }
-    expect(owner(join(e.home, ".claude", "skills", "devlog-record"), "devlog-record", e)).toBe("legacy");
+    expect(owner(join(e.home, ".claude", "skills", "shipwake-record"), "shipwake-record", e)).toBe("legacy");
     expect(skillsPresent({}, e)).toBe(true);
-    expect(skillsStatus({}, e).targets[0].skills["devlog-record"]).toBe("outdated");
+    expect(skillsStatus({}, e).targets[0].skills["shipwake-record"]).toBe("outdated");
     const r = installSkills({}, e);
     expect(r.conflicts).toEqual([]);
     expect(r.installed.filter((i) => i.replaced === "legacy")).toHaveLength(4);
@@ -190,8 +190,8 @@ describe("skills installer", () => {
       for (const name of SKILLS) expect(lstatSafe(join(dir, name))).toBeNull();
     }
     installSkills({}, e);
-    writeFileSync(join(e.home, ".agents", "skills", "devlog-recall", "SKILL.md"), "old text\n");
-    expect(skillsStatus({}, e).targets[0].skills["devlog-recall"]).toBe("outdated");
+    writeFileSync(join(e.home, ".agents", "skills", "shipwake-recall", "SKILL.md"), "old text\n");
+    expect(skillsStatus({}, e).targets[0].skills["shipwake-recall"]).toBe("outdated");
     installSkills({}, e);
     expect(skillsStatus({}, e).ok).toBe(true);
   });

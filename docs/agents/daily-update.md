@@ -11,7 +11,7 @@ shipwake collect --json            # since the last collect (minus a day of over
 shipwake queue --json              # pending sources
 ```
 
-1. If `counts.pending` > 0, process the queue with the **devlog-record** skill until it is empty.
+1. If `counts.pending` > 0, process the queue with the **shipwake-record** skill until it is empty.
    Sources counted as `awaiting_approval` belong to repositories Shipwake found for the first time: do not record or
    skip them, and never approve or exclude a repository yourself. List them for the owner (`shipwake repos review
 --json`: name, queued PRs and commits) and ask whether to keep or exclude each (`shipwake repos approve|exclude
@@ -33,14 +33,14 @@ the CLI works on the database directly.
 ## Scheduling
 
 Use the scheduler of the platform you run on; Shipwake has none of its own. The prompt is the same everywhere:
-"Run the Shipwake daily update: `shipwake collect`, record the queue with the devlog-record skill, then send me
+"Run the Shipwake daily update: `shipwake collect`, record the queue with the shipwake-record skill, then send me
 `shipwake report --since 1d` with the repositories awaiting my approval first."
 
 - **Orca, Claude Code or Codex automations**: create a daily automation with that prompt.
 - **cron + Claude Code** (on a machine that is on every day):
 
   ```cron
-  30 8 * * 1-5  claude -p "Run the shipwake daily update: shipwake collect, record the queue with the devlog-record skill, then print shipwake report --since 1d." >> ~/.local/share/shipwake/daily.log 2>&1
+  30 8 * * 1-5  claude -p "Run the Shipwake daily update: shipwake collect, record the queue with the shipwake-record skill, then print shipwake report --since 1d." >> ~/.local/share/shipwake/daily.log 2>&1
   ```
 
   Running unattended, Claude Code must be allowed to run `shipwake` and `gh` without prompting, e.g. add

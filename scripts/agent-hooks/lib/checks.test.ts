@@ -14,7 +14,7 @@ describe("planEdit", () => {
   it("formats without linting what ESLint does not cover", () => {
     expect(planEdit("docs/agents/decisions.md")).toMatchObject({ prettier: true, eslint: false });
     expect(planEdit("frontend/src/index.css")).toMatchObject({ prettier: true, eslint: false });
-    expect(planEdit("skills/devlog-record/SKILL.md")).toMatchObject({ prettier: true, eslint: false });
+    expect(planEdit("skills/shipwake-record/SKILL.md")).toMatchObject({ prettier: true, eslint: false });
   });
 
   it("lints the tooling and root config files", () => {

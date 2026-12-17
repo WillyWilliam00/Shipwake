@@ -28,8 +28,8 @@ describe("guard-paths", () => {
     ["/home/dev/.config/shipwake/config.toml", "Shipwake CLI"],
     ["/home/dev/.local/share/shipwake/shipwake.json", "Shipwake CLI"],
     ["/home/dev/code/shipwake/.git/shipwake-denylist.txt", "denylist"],
-    ["/home/dev/.claude/skills/devlog-record/SKILL.md", "skills/devlog-*"],
-    ["/home/dev/.agents/skills/devlog-recall/SKILL.md", "skills/devlog-*"],
+    ["/home/dev/.claude/skills/shipwake-record/SKILL.md", "skills/shipwake-*"],
+    ["/home/dev/.agents/skills/shipwake-recall/SKILL.md", "skills/shipwake-*"],
   ])("blocks %s", (file, hint) => {
     expect(checkPath(file, ctx)).toContain(hint);
   });
@@ -40,7 +40,7 @@ describe("guard-paths", () => {
     "/work/shipwake/backend/src/db/schema.ts",
     "/work/shipwake/shared/src/entry.ts",
     "/work/shipwake/examples/config.example.toml",
-    "/work/shipwake/skills/devlog-record/SKILL.md",
+    "/work/shipwake/skills/shipwake-record/SKILL.md",
     "/work/shipwake/.claude/settings.json",
     "/work/shipwake/.claude/hooks/guard-bash.ts",
     "/work/shipwake/.github/workflows/ci.yml",

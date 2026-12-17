@@ -1,13 +1,13 @@
 # Extraction examples
 
-All examples are invented. To record one, write it to a temporary file and pass the file to `devlog add`
+All examples are invented. To record one, write it to a temporary file and pass the file to `shipwake add`
 (no heredoc or pipe: agent permissions often block them), then delete the file, since it holds the owner's
 work data:
 
 ```sh
-# file written with the agent's file tool: /tmp/devlog-entry-NW-482.json
-devlog add /tmp/devlog-entry-NW-482.json --json
-rm -f /tmp/devlog-entry-NW-482.json
+# file written with the agent's file tool: /tmp/shipwake-entry-NW-482.json
+shipwake add /tmp/shipwake-entry-NW-482.json --json
+rm -f /tmp/shipwake-entry-NW-482.json
 ```
 
 ## 1. Task vs learning
@@ -70,7 +70,7 @@ a learning to fill the field.
 
 | Seen in the PR | Write |
 |---|---|
-| SFCC, Demandware, B2C Commerce | Salesforce Commerce Cloud (devlog maps aliases anyway) |
+| SFCC, Demandware, B2C Commerce | Salesforce Commerce Cloud (Shipwake maps aliases anyway) |
 | node 20, nodejs | Node.js |
 | postgres, psql | PostgreSQL |
 | k8s | Kubernetes |
@@ -78,7 +78,7 @@ a learning to fill the field.
 | eslint-plugin-foo (one config line) | nothing: too small to matter |
 
 When unsure whether two names are the same technology, write the one you see; the owner merges
-duplicates in the Technologies page (`devlog tech merge`).
+duplicates in the Technologies page (`shipwake tech merge`).
 
 ## 4. Involved is not used: technologies vs keywords
 
@@ -128,7 +128,7 @@ Bad keywords repeat the title ("fix", "cart", "bug") or are generic ("backend", 
 ## 6. Several sources, one task
 
 Two PRs (#54 and #57) and one direct commit mention `NW-441`: one entry with three `sources`. A follow-up
-PR months later with the same ticket: add it with the same `ticket`; devlog updates the existing task
+PR months later with the same ticket: add it with the same `ticket`; Shipwake updates the existing task
 and extends its date range.
 
 ## 7. One PR, several tickets
@@ -153,11 +153,11 @@ done for its own ticket:
 ```
 
 Bad: one entry with `"ticket": "NW-490 NW-493"`. Neither ticket can be found by its own key, and one summary
-mixes two pieces of work. (`devlog task split` exists to repair such entries made before devlog 0.2.0.)
+mixes two pieces of work. (`shipwake task split` exists to repair such entries made before Shipwake 0.2.0.)
 A learning that applies to both goes in one of them only.
 
 ## 8. Direct commits without ticket
 
 A commit "zsh: lazy-load mise and completions" on `main` of a dotfiles repo: one entry with
 `ticket` omitted and the commit as its only source. Group consecutive direct commits that are clearly
-one piece of work into one entry; skip trivial ones (`devlog queue --skip`).
+one piece of work into one entry; skip trivial ones (`shipwake queue --skip`).

@@ -259,7 +259,7 @@ export const setup: z.infer<typeof setupSchema> = {
         name: "shared",
         dir: "~/.agents/skills",
         mode: "copy",
-        skills: { "devlog-record": "current", "devlog-recall": "outdated" },
+        skills: { "shipwake-record": "current", "shipwake-recall": "outdated" },
       },
     ],
     conflicts: [],

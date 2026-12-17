@@ -60,7 +60,7 @@ describe("SetupWizard", () => {
   it("checks custom skill folders with the shared schema", async () => {
     server.use(reply("get", "/setup", setup));
     const { user } = await renderPage(<SetupWizard mode="/settings" step={5} />);
-    expect(await screen.findByText("devlog-recall: outdated")).toBeInTheDocument();
+    expect(await screen.findByText("shipwake-recall: outdated")).toBeInTheDocument();
     await user.type(screen.getByRole("textbox", { name: "More skill folders" }), "relative/path{Enter}");
     expect(await screen.findByRole("alert")).toHaveTextContent("must be an absolute path (/… or ~/…)");
   });
@@ -91,7 +91,7 @@ describe("SetupWizard", () => {
     expect(await screen.findByText("Collecting from GitHub…")).toBeInTheDocument();
     expect(body).toEqual({ months: 12 });
     expect(
-      screen.getByText("Use the devlog-record skill to process the Shipwake queue until it is empty."),
+      screen.getByText("Use the shipwake-record skill to process the Shipwake queue until it is empty."),
     ).toBeInTheDocument();
     expect(screen.getByText("10 recorded · 0 waiting · 1 skipped")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Finish setup" })).toBeInTheDocument();

@@ -30,7 +30,7 @@ the old schema (the Drizzle migrations start from an empty database), no config 
 frontend/  @shipwake/frontend  React app (Vite): routes/, features/<area>/, components/ui (shadcn), components/, lib/
 backend/   @shipwake/backend   Node server + CLI: cli/commands/, server/ (Hono, routes/), db/, services/, github/, system/
 shared/    @shipwake/shared    Zod schemas and types used by both
-skills/                      product skills (devlog-record, devlog-recall)
+skills/                      product skills (shipwake-record, shipwake-recall)
 ```
 
 Three workspaces, not one package, so that the boundaries are checkable: the frontend may import `@shipwake/shared` and
@@ -106,7 +106,7 @@ The agents that build Shipwake get project-level development skills: shadcn's of
 `vercel-react-best-practices`, installed with `npx skills add … -p` into `.agents/skills/` (read by Codex and the other
 agents that use the shared folder) and linked from `.claude/skills/` (Claude Code), pinned in `skills-lock.json`; and
 the skills shipped inside installed packages (TanStack, drizzle-kit, tsdown) through TanStack Intent, allowed by
-`intent.skills` in package.json. Product skills (`skills/devlog-*`) are what `shipwake skills install` puts in a user's
+`intent.skills` in package.json. Product skills (`skills/shipwake-*`) are what `shipwake skills install` puts in a user's
 home. The two never mix: the installer installs only the product skill names it lists, `.gitattributes` keeps the dev
 skills out of source archives, and the phase 3 asset contains only product skills.
 
@@ -308,7 +308,7 @@ only, behind Vite's proxy, which forwards the browser's Host.
   built-ins imported; `deps.onlyImport: []` fails the build otherwise) and packs `shipwake-<version>.tar.gz` with one top
   folder: `bin/shipwake` (POSIX sh launcher), `lib/` (`cli.mjs`, `demo-data.json`), `frontend/dist`, `migrations/`
   (Drizzle 1.0 keeps one folder per migration with its `migration.sql` and no journal; the snapshots are drizzle-kit's
-  only and stay out), `seed/aliases.toml`, `schema/entry.schema.json`, the product skills `skills/devlog-*` (never dev
+  only and stay out), `seed/aliases.toml`, `schema/entry.schema.json`, the product skills `skills/shipwake-*` (never dev
   skills), LICENSE, a short README and VERSION. About 2.4 MB. `SHA256SUMS` covers the archive and install.sh, which
   ride along as separate assets.
 - **Finding assets.** `backend/src/system/paths.ts` decides once: a folder with `VERSION` and `bin/shipwake` above the
@@ -461,7 +461,7 @@ technology's first and last use, tasks per month, the technologies used with it)
 ## An agent extracts, the CLI writes
 
 Reading a PR and deciding what was done, which technologies and what is worth remembering needs judgment:
-an AI agent (Claude Code, Codex or another agent that reads skills) does it, guided by `skills/devlog-record`. Writing needs consistency:
+an AI agent (Claude Code, Codex or another agent that reads skills) does it, guided by `skills/shipwake-record`. Writing needs consistency:
 only the CLI writes, through one validated entry format (`schema/entry.schema.json`), in one transaction
 per entry. The agent never touches SQL, so the schema can evolve without retraining anyone, and every
 write path (CLI, web UI) shares the same code.
@@ -660,7 +660,7 @@ region, so the result is never silent.
 
 ## Entries go through temporary files, and tests clean up
 
-The devlog-record skill writes each entry to a temporary file (`/tmp/shipwake-entry-<ticket>.json`) and runs
+The shipwake-record skill writes each entry to a temporary file (`/tmp/shipwake-entry-<ticket>.json`) and runs
 `shipwake add FILE`, instead of piping a heredoc into `shipwake add -`: agent permission systems often block
 heredocs and pipes, and a file is easy to fix and re-run after a validation error. Those files hold the
 owner's work (ticket text, code details), so the skill deletes each one once it is recorded and checks
@@ -668,7 +668,7 @@ that none is left at the end.
 
 Tests write only to `:memory:` databases or to temporary folders they remove (`backend/src/test-helpers.ts`), because
 hundreds of leftover clones and databases once piled up on developer machines. The old implementation's CI also failed
-when a run left a new `devlog-*` folder in the temp dir.
+when a run left a new `shipwake-*` folder in the temp dir.
 
 ## Installed from a git clone, running the latest release (history: the old implementation)
 

@@ -24,7 +24,7 @@ jobs:
           manifest-file: .release-please-manifest.json
 
   # When merging the release pull request published a release: build the bundle from its tag, smoke-test it, attest
-  # it and attach devlog-<version>.tar.gz, SHA256SUMS and install.sh to the release (docs/agents/decisions.md,
+  # it and attach shipwake-<version>.tar.gz, SHA256SUMS and install.sh to the release (docs/agents/decisions.md,
   # "Installed from a release bundle").
   assets:
     needs: release-please
@@ -58,10 +58,10 @@ jobs:
         run: |
           cd "$RUNNER_TEMP/release"
           sha256sum --check SHA256SUMS
-          mkdir smoke home && tar -xzf "devlog-$VERSION.tar.gz" -C smoke
+          mkdir smoke home && tar -xzf "shipwake-$VERSION.tar.gz" -C smoke
           export HOME="$RUNNER_TEMP/release/home"
-          bin="$PWD/smoke/devlog-$VERSION/bin/devlog"
-          [ "$("$bin" --version)" = "devlog $VERSION (release)" ]
+          bin="$PWD/smoke/shipwake-$VERSION/bin/shipwake"
+          [ "$("$bin" --version)" = "shipwake $VERSION (release)" ]
           "$bin" demo
           "$bin" --demo search webhook > /dev/null
           "$bin" --demo serve --local --port 8797 & pid=$!
@@ -72,10 +72,10 @@ jobs:
           rm -rf smoke home
       - uses: actions/attest-build-provenance@v4
         with:
-          subject-path: ${{ runner.temp }}/release/devlog-${{ env.VERSION }}.tar.gz
+          subject-path: ${{ runner.temp }}/release/shipwake-${{ env.VERSION }}.tar.gz
       - name: Upload to the release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           cd "$RUNNER_TEMP/release"
-          gh release upload "$TAG" "devlog-$VERSION.tar.gz" SHA256SUMS install.sh --repo "$GITHUB_REPOSITORY" --clobber
+          gh release upload "$TAG" "shipwake-$VERSION.tar.gz" SHA256SUMS install.sh --repo "$GITHUB_REPOSITORY" --clobber

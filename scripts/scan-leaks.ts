@@ -38,7 +38,7 @@ function loadDenylist(): RegExp[] {
   const file = denylistPath(commonDir);
   if (!existsSync(file)) {
     // At most once a day per clone, so that the notice is not noise.
-    const stamp = join(commonDir, "devlog-denylist-notice");
+    const stamp = join(commonDir, "shipwake-denylist-notice");
     const today = new Date().toISOString().slice(0, 10);
     if (!existsSync(stamp) || readFileSync(stamp, "utf8") !== today) {
       console.log(`scan-leaks: ${missingDenylistNotice(file)}`);

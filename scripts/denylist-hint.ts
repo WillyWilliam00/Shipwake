@@ -6,6 +6,6 @@ import { denylistPath, gitCommonDir, missingDenylistNotice } from "./lib/denylis
 if (!process.env.CI) {
   const commonDir = gitCommonDir();
   if (commonDir !== undefined && !existsSync(denylistPath(commonDir))) {
-    console.log(`devlog leak scan: ${missingDenylistNotice(denylistPath(commonDir))}`);
+    console.log(`Shipwake leak scan: ${missingDenylistNotice(denylistPath(commonDir))}`);
   }
 }

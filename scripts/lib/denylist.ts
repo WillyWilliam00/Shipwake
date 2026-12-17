@@ -4,7 +4,7 @@
 import { join, resolve } from "node:path";
 import { gitOutput } from "./git.ts";
 
-const DENYLIST_FILE = "devlog-denylist.txt";
+const DENYLIST_FILE = "shipwake-denylist.txt";
 
 /** The clone's common git folder (shared by all its worktrees), or undefined outside a git repository. */
 export function gitCommonDir(cwd = process.cwd()): string | undefined {

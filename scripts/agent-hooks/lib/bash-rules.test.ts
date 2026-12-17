@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { checkBash, type BashContext } from "./bash-rules.ts";
 
-const ROOT = "/work/devlog";
+const ROOT = "/work/shipwake";
 const ctx = (branch = "feature/x", scripts: Record<string, string> = {}): BashContext => ({
   cwd: ROOT,
   home: "/home/dev",
@@ -101,14 +101,14 @@ describe("merges and repository settings", () => {
     "gh pr merge 16 --rebase",
     'GH_TOKEN="$(gh auth token --user x)" gh pr merge 16',
     "gh repo edit --default-branch dev",
-    "gh repo delete owner/devlog --yes",
+    "gh repo delete owner/shipwake --yes",
     "gh repo rename other",
     "gh repo archive",
     "gh secret set NAME",
-    "gh api -X PATCH repos/owner/devlog -f visibility=private",
-    "gh api --method DELETE /repos/owner/devlog/branches/main/protection",
-    "gh api --method=PUT repos/owner/devlog/pulls/3/merge",
-    "gh api -XDELETE repos/owner/devlog",
+    "gh api -X PATCH repos/owner/shipwake -f visibility=private",
+    "gh api --method DELETE /repos/owner/shipwake/branches/main/protection",
+    "gh api --method=PUT repos/owner/shipwake/pulls/3/merge",
+    "gh api -XDELETE repos/owner/shipwake",
   ])("blocks %s", (command) => blocked(command));
 
   it.each([
@@ -116,8 +116,8 @@ describe("merges and repository settings", () => {
     "gh pr create --fill",
     "gh pr checks 16",
     "gh repo view",
-    "gh api repos/owner/devlog/pulls/16/comments",
-    "gh api -X POST repos/owner/devlog/issues/16/comments -f body=hi",
+    "gh api repos/owner/shipwake/pulls/16/comments",
+    "gh api -X POST repos/owner/shipwake/issues/16/comments -f body=hi",
     "gh api --method DELETE user/keys/1",
   ])("allows %s", (command) => allowed(command));
 });
@@ -130,13 +130,13 @@ describe("drizzle-kit push", () => {
     "npm exec -- drizzle-kit push",
     "./node_modules/.bin/drizzle-kit push --config backend/drizzle.config.ts",
     "npm run db:push",
-    "npm run db:push -w @devlog/backend",
-    "npm -w @devlog/backend run db:push",
+    "npm run db:push -w @shipwake/backend",
+    "npm -w @shipwake/backend run db:push",
   ])("blocks %s", (command) => blocked(command, scripts));
 
   it.each([
     "npx drizzle-kit generate",
-    "npm run db:generate -w @devlog/backend",
+    "npm run db:generate -w @shipwake/backend",
     "npx drizzle-kit migrate",
     "npm run unknown",
   ])("allows %s", (command) => allowed(command, scripts));
@@ -144,9 +144,9 @@ describe("drizzle-kit push", () => {
 
 describe("sqlite3 writes", () => {
   it.each([
-    'sqlite3 ~/.local/share/devlog/devlog.db "DELETE FROM tasks"',
-    'sqlite3 /home/dev/.local/share/devlog/devlog.db "update tasks set title = 1"',
-    "sqlite3 devlog.db 'DROP TABLE tasks'",
+    'sqlite3 ~/.local/share/shipwake/shipwake.db "DELETE FROM tasks"',
+    'sqlite3 /home/dev/.local/share/shipwake/shipwake.db "update tasks set title = 1"',
+    "sqlite3 shipwake.db 'DROP TABLE tasks'",
     'sqlite3 -cmd "PRAGMA user_version = 3" data.db ".tables"',
     "sqlite3 data.db <<'EOF'\nINSERT INTO tasks VALUES (1);\nEOF",
     'echo "ALTER TABLE x ADD y" | sqlite3 data.db',
@@ -156,12 +156,12 @@ describe("sqlite3 writes", () => {
   ])("blocks %s", (command) => blocked(command));
 
   it.each([
-    'sqlite3 ~/.local/share/devlog/devlog.db "SELECT count(*) FROM tasks"',
+    'sqlite3 ~/.local/share/shipwake/shipwake.db "SELECT count(*) FROM tasks"',
     "sqlite3 data.db .schema",
-    'sqlite3 .dev/devlog.db "DELETE FROM tasks"',
-    'sqlite3 /work/devlog/.dev/data/x.db "DROP TABLE tasks"',
-    'sqlite3 /tmp/devlog-test/x.db "CREATE TABLE t (a)"',
-    'sqlite3 -readonly ~/.local/share/devlog/devlog.db "DELETE FROM tasks"',
+    'sqlite3 .dev/shipwake.db "DELETE FROM tasks"',
+    'sqlite3 /work/shipwake/.dev/data/x.db "DROP TABLE tasks"',
+    'sqlite3 /tmp/shipwake-test/x.db "CREATE TABLE t (a)"',
+    'sqlite3 -readonly ~/.local/share/shipwake/shipwake.db "DELETE FROM tasks"',
     'sqlite3 :memory: "CREATE TABLE t (a)"',
     "sqlite3 /tmp/x.db <<'EOF'\nINSERT INTO t VALUES (1);\nEOF",
   ])("allows %s", (command) => allowed(command));
@@ -176,7 +176,7 @@ describe("rm -r", () => {
     "rm -fr ../other-worktree",
     "rm --recursive /etc/thing",
     "rm -Rf .",
-    "rm -rf /work/devlog",
+    "rm -rf /work/shipwake",
     "rm -rf .git",
     "rm -rf .git/hooks",
     "rm -rf ./*",
@@ -184,7 +184,7 @@ describe("rm -r", () => {
     "rm -rf /tmp/*",
     'rm -rf "$BUILD_DIR/"',
     "rm -rf $(cat list)",
-    "cd .. && rm -rf devlog",
+    "cd .. && rm -rf shipwake",
     "rm -rf node_modules /var/data",
     "sudo rm -rf /opt/x",
     "find . -name x | xargs rm -rf /usr/lib",
@@ -195,9 +195,9 @@ describe("rm -r", () => {
     "rm -rf frontend/dist coverage",
     "rm -rf ./dist/*",
     "rm -rf build*",
-    "rm -rf /tmp/devlog-test",
-    "rm -rf $TMPDIR/devlog-x",
-    "rm -rf /work/devlog/.dev",
+    "rm -rf /tmp/shipwake-test",
+    "rm -rf $TMPDIR/shipwake-x",
+    "rm -rf /work/shipwake/.dev",
     "rm file.txt ../outside.txt",
     "rm -f /etc/whatever",
     "cd frontend && rm -rf dist",
@@ -213,13 +213,13 @@ describe("rm -r", () => {
 
 describe("the customer denylist", () => {
   it.each([
-    'cat "$(git rev-parse --git-common-dir)/devlog-denylist.txt"',
-    "cp examples/denylist.example.txt .git/devlog-denylist.txt",
-    "echo acme >> /work/devlog/.git/devlog-denylist.txt",
-    "grep -i x ../.git/devlog-denylist.txt",
+    'cat "$(git rev-parse --git-common-dir)/shipwake-denylist.txt"',
+    "cp examples/denylist.example.txt .git/shipwake-denylist.txt",
+    "echo acme >> /work/shipwake/.git/shipwake-denylist.txt",
+    "grep -i x ../.git/shipwake-denylist.txt",
   ])("blocks %s", (command) => blocked(command));
 
-  it.each(["cat examples/denylist.example.txt", "npm run scan-leaks -- --staged", "grep -rn devlog-denylist docs"])(
+  it.each(["cat examples/denylist.example.txt", "npm run scan-leaks -- --staged", "grep -rn shipwake-denylist docs"])(
     "allows %s",
     (command) => allowed(command),
   );

@@ -1,5 +1,5 @@
 {
-  "description": "devlog's agent hooks: the same scripts as .claude/settings.json and .cursor/hooks.json (CONTRIBUTING.md, \"Guards and hooks\").",
+  "description": "Shipwake's agent hooks: the same scripts as .claude/settings.json and .cursor/hooks.json (CONTRIBUTING.md, \"Guards and hooks\").",
   "hooks": {
     "SessionStart": [
       {

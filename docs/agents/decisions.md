@@ -135,6 +135,17 @@ only by prose. What each hook does is described in CONTRIBUTING.md ("Guards and 
   formatter runs on the files the patch keeps). Codex resolves the scripts from `git rev-parse --show-toplevel`,
   because it can start in a subdirectory, and it asks to review and trust new or changed project hooks (`/hooks`)
   before running them. `.codex/` is kept out of source archives like `.claude/`.
+- **Cursor** runs the same scripts from `.cursor/hooks.json` (`version: 1`, camelCase events), with differences
+  the adapter absorbs: `beforeShellExecution` (guard-bash) and `preToolUse` on `Write|Delete` (guard-paths) must
+  always answer with JSON (`permission: allow|deny`, with `user_message` and `agent_message`), and both set
+  `failClosed`, so a crashing guard blocks instead of letting the action through (Claude Code and Codex fail open);
+  `stop` cannot block, so a failing check continues the agent with a `followup_message`, at most once (`loop_limit`
+  1, and `loop_count` plays the part of `stop_hook_active`); `sessionStart` adds the denylist notice through
+  `additional_context`. What Cursor cannot do: `afterFileEdit` has no way to send a message to the agent, so it
+  only formats and fixes; the same hook also runs on `postToolUse` for `Write`, whose `additional_context` brings the
+  remaining ESLint errors back, but Cursor does not document the file field of the Write tool's input, so the
+  adapter tries `file_path`, `path` and `target_file`, and when none is there only the stop check and the git hooks
+  catch lint errors. `sessionStart` is fire-and-forget. `.cursor/` is kept out of source archives too.
 - **A safety net, not a sandbox.** guard-bash reads commands with a small shell tokenizer (quotes, pipelines, `$(…)`,
   heredocs, `bash -c`, `sudo`, `env`, `npx`, npm scripts): a command assembled at run time (variables, a script
   written to a file and run, `eval` of fetched text, aliases) can get past it, and guard-paths sees only the file

@@ -1,0 +1,43 @@
+{
+  "version": 1,
+  "hooks": {
+    "sessionStart": [
+      {
+        "command": "node --experimental-strip-types --disable-warning=ExperimentalWarning scripts/agent-hooks/denylist-notice.ts cursor"
+      }
+    ],
+    "beforeShellExecution": [
+      {
+        "command": "node --experimental-strip-types --disable-warning=ExperimentalWarning scripts/agent-hooks/guard-bash.ts cursor",
+        "failClosed": true
+      }
+    ],
+    "preToolUse": [
+      {
+        "command": "node --experimental-strip-types --disable-warning=ExperimentalWarning scripts/agent-hooks/guard-paths.ts cursor",
+        "matcher": "Write|Delete",
+        "failClosed": true
+      }
+    ],
+    "afterFileEdit": [
+      {
+        "command": "node --experimental-strip-types --disable-warning=ExperimentalWarning scripts/agent-hooks/fmt-lint-on-edit.ts cursor",
+        "timeout": 120
+      }
+    ],
+    "postToolUse": [
+      {
+        "command": "node --experimental-strip-types --disable-warning=ExperimentalWarning scripts/agent-hooks/fmt-lint-on-edit.ts cursor",
+        "matcher": "Write",
+        "timeout": 120
+      }
+    ],
+    "stop": [
+      {
+        "command": "node --experimental-strip-types --disable-warning=ExperimentalWarning scripts/agent-hooks/stop-check.ts cursor",
+        "timeout": 600,
+        "loop_limit": 1
+      }
+    ]
+  }
+}

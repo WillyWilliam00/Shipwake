@@ -1,4 +1,4 @@
-// Running an agent hook: `node scripts/agent-hooks/<hook>.ts <claude|codex>` reads the harness's JSON on
+// Running an agent hook: `node scripts/agent-hooks/<hook>.ts <claude|codex|cursor>` reads the harness's JSON on
 // stdin, hands the hook a HookInput and writes the harness's answer (lib/harness.ts).
 import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
@@ -21,7 +21,7 @@ export function repoRoot(cwd: string): string {
 /**
  * Runs a hook. When the hook itself fails, it exits 1 with the error: Claude Code and Codex then let the action
  * through and show the error to the human (a broken guard must not stop all work; the tests keep the guards
- * working).
+ * working), while Cursor blocks it for the guards, which set failClosed.
  */
 export function runAgentHook(hook: HookName, main: (input: HookInput) => Outcome | Promise<Outcome>): void {
   const fail = (error: unknown) => {
@@ -35,7 +35,8 @@ export function runAgentHook(hook: HookName, main: (input: HookInput) => Outcome
     const input = parseInput(harness, hook, raw, process.env);
     Promise.resolve(main(input))
       .then((outcome) => {
-        const { stdout, stderr, exitCode } = render(harness, hook, outcome);
+        const event = typeof raw.hook_event_name === "string" ? raw.hook_event_name : undefined;
+        const { stdout, stderr, exitCode } = render(harness, hook, outcome, event);
         if (stdout) process.stdout.write(stdout);
         if (stderr) process.stderr.write(stderr);
         process.exitCode = exitCode;

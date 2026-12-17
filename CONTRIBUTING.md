@@ -48,16 +48,18 @@ replaces them, the old implementation below stays as it is:
 ## Guards and hooks
 
 devlog is developed with AI agents, so the rules of [AGENTS.md](AGENTS.md) that protect data and decisions are
-enforced by code. The agent hooks cover the agents configured for them (Claude Code and Codex); the git hooks and CI
+enforced by code. The agent hooks cover the agents configured for them (Claude Code, Codex and Cursor); the git hooks and CI
 cover every agent and human.
 They are a safety net, not a sandbox: a command assembled at run time can get past a pattern check, and review
 still matters. Why each one exists: [docs/agents/decisions.md](docs/agents/decisions.md), "Rules enforced by code".
 
 **Agent hooks** (scripts in `scripts/agent-hooks/`, rules and their tests in `scripts/agent-hooks/lib/`), run by
-Claude Code from `.claude/settings.json` and by Codex from `.codex/hooks.json`; the same scripts, through one adapter
-per agent (`lib/harness.ts`). Codex asks you to review and trust new or changed project hooks the first time: open
+Claude Code from `.claude/settings.json`, by Codex from `.codex/hooks.json` and by Cursor from `.cursor/hooks.json`;
+the same scripts, through one adapter per agent (`lib/harness.ts`). Codex asks you to review and trust new or changed project hooks the first time: open
 `/hooks` and trust them. In Codex, file edits arrive as `apply_patch`, and the hooks read the touched files from the
-patch.
+patch. In Cursor, the guards run on `beforeShellExecution` and on `preToolUse` for `Write|Delete` and block if they
+crash (`failClosed`); format and lint run on `afterFileEdit` and on `postToolUse` for `Write`; a failing stop check
+sends the agent one follow-up message.
 
 | Hook | When | What it does |
 | ---- | ---- | ------------ |
@@ -80,7 +82,7 @@ body; it runs again when you edit the title or body) and the dependency check in
 **When a rule is wrong**: change the rule in `scripts/agent-hooks/lib/` or `scripts/` together with its tests, in a
 pull request. To get past an agent hook in the meantime, run the command yourself, or turn the hook off for yourself:
 in Claude Code with your own `.claude/settings.local.json` (not committed; agents may not write it), in Codex from
-`/hooks`. Agents never disable or skip hooks; they
+`/hooks`, in Cursor from its hooks settings. Agents never disable or skip hooks; they
 report the problem to you.
 
 ## Leak scan

@@ -113,3 +113,67 @@ describe("Codex", () => {
     );
   });
 });
+
+describe("Cursor", () => {
+  const roots = { workspace_roots: ["/work/devlog"], cursor_version: "2.0.0" };
+
+  it("reads beforeShellExecution, preToolUse, afterFileEdit and stop payloads", () => {
+    const shell = { ...roots, hook_event_name: "beforeShellExecution", command: "gh auth switch", cwd: "/work/devlog" };
+    expect(parseInput("cursor", "guard-bash", shell, {})).toEqual({
+      cwd: "/work/devlog",
+      command: "gh auth switch",
+      files: [],
+      stopActive: false,
+    });
+    const write = {
+      ...roots,
+      hook_event_name: "preToolUse",
+      tool_name: "Write",
+      tool_input: { file_path: "src/cli.ts" },
+    };
+    expect(parseInput("cursor", "guard-paths", write, {}).files).toEqual(["/work/devlog/src/cli.ts"]);
+    const edited = {
+      ...roots,
+      hook_event_name: "afterFileEdit",
+      file_path: "/work/devlog/backend/src/a.ts",
+      edits: [],
+    };
+    expect(parseInput("cursor", "fmt-lint-on-edit", edited, {}).files).toEqual(["/work/devlog/backend/src/a.ts"]);
+    expect(
+      parseInput("cursor", "stop-check", { ...roots, hook_event_name: "stop", status: "completed", loop_count: 0 }, {}),
+    ).toMatchObject({
+      cwd: "/work/devlog",
+      stopActive: false,
+    });
+    expect(
+      parseInput("cursor", "stop-check", { ...roots, hook_event_name: "stop", loop_count: 1 }, {}).stopActive,
+    ).toBe(true);
+  });
+
+  it("always answers permission hooks with JSON", () => {
+    expect(JSON.parse(render("cursor", "guard-bash", allow).stdout)).toEqual({ permission: "allow" });
+    expect(render("cursor", "guard-paths", deny)).toEqual({
+      stdout: JSON.stringify({
+        permission: "deny",
+        user_message: "guard-paths: pushing to main is the owner's",
+        agent_message: "guard-paths: pushing to main is the owner's",
+      }),
+      stderr: "",
+      exitCode: 0,
+    });
+  });
+
+  it("continues with a follow-up at stop and adds context elsewhere", () => {
+    expect(JSON.parse(render("cursor", "stop-check", feedback).stdout)).toEqual({
+      followup_message: "stop-check: ESLint errors remain",
+    });
+    expect(render("cursor", "stop-check", allow).stdout).toBe("");
+    expect(JSON.parse(render("cursor", "denylist-notice", context, "sessionStart").stdout)).toEqual({
+      additional_context: "no customer denylist",
+    });
+    expect(JSON.parse(render("cursor", "fmt-lint-on-edit", feedback, "postToolUse").stdout)).toEqual({
+      additional_context: "fmt-lint-on-edit: ESLint errors remain",
+    });
+    expect(render("cursor", "fmt-lint-on-edit", feedback, "afterFileEdit").stdout).toBe("");
+  });
+});

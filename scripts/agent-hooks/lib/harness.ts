@@ -1,9 +1,9 @@
-// One implementation of the agent hooks, several harnesses. Each harness (Claude Code, Codex) sends its own
+// One implementation of the agent hooks, several harnesses. Each harness (Claude Code, Codex, Cursor) sends its own
 // JSON on stdin and expects its own answer; this file turns its input into a HookInput and an Outcome into its
 // answer, as pure functions. The hooks themselves (../*.ts) only see HookInput and return an Outcome.
 import { isAbsolute, resolve } from "node:path";
 
-export type Harness = "claude" | "codex";
+export type Harness = "claude" | "codex" | "cursor";
 export type HookName = "guard-bash" | "guard-paths" | "fmt-lint-on-edit" | "stop-check" | "denylist-notice";
 
 export interface HookInput {
@@ -33,8 +33,8 @@ export interface Answer {
 }
 
 export function parseHarness(value: string | undefined): Harness {
-  if (value === undefined || value === "claude" || value === "codex") return value ?? "claude";
-  throw new Error(`unknown harness "${value}" (claude or codex)`);
+  if (value === undefined || value === "claude" || value === "codex" || value === "cursor") return value ?? "claude";
+  throw new Error(`unknown harness "${value}" (claude, codex or cursor)`);
 }
 
 type Raw = Record<string, unknown>;
@@ -74,10 +74,12 @@ export function parseInput(
   env: Record<string, string | undefined>,
 ): HookInput {
   const toolInput = obj(raw.tool_input);
+  const roots = Array.isArray(raw.workspace_roots) ? raw.workspace_roots.filter((r) => typeof r === "string") : [];
   const cwd =
     str(raw.cwd) ??
     str(toolInput.working_directory) ??
     (harness === "claude" ? env.CLAUDE_PROJECT_DIR : undefined) ??
+    roots[0] ??
     env.PWD ??
     ".";
   const absolute = (files: (string | undefined)[]) =>
@@ -85,8 +87,13 @@ export function parseInput(
 
   let command: string | undefined;
   let files: string[];
-  const stopActive = raw.stop_hook_active === true;
-  if (harness === "codex" && raw.tool_name === "apply_patch") {
+  let stopActive = raw.stop_hook_active === true;
+  if (harness === "cursor") {
+    // beforeShellExecution sends `command` at the top level; preToolUse and afterFileEdit send the file.
+    command = str(raw.command) ?? str(toolInput.command);
+    files = absolute([str(raw.file_path) ?? toolFile(toolInput)]);
+    stopActive = typeof raw.loop_count === "number" && raw.loop_count > 0;
+  } else if (harness === "codex" && raw.tool_name === "apply_patch") {
     const patch = str(toolInput.command) ?? "";
     files = absolute(hook === "fmt-lint-on-edit" ? patchFilesKept(patch) : patchFiles(patch));
   } else {
@@ -113,12 +120,29 @@ const answer = (stdout: unknown, exitCode = 0, stderr = ""): Answer => ({
 /**
  * The answer for `outcome`. Claude Code and Codex share a protocol: exit code 2 with the reason on stderr blocks a
  * tool call, returns feedback after one, or keeps the agent working at stop; context goes in hookSpecificOutput.
+ * Cursor reads JSON on stdout only: permission hooks must always answer, stop continues with a follow-up message.
  */
-export function render(_harness: Harness, hook: HookName, outcome: Outcome): Answer {
-  if (outcome.kind === "deny") return answer(undefined, 2, `${hook}: ${outcome.reason}\n`);
-  if (outcome.kind === "feedback") return answer(undefined, 2, `${hook}: ${outcome.message}\n`);
-  if (outcome.kind === "context") {
-    return answer({ hookSpecificOutput: { hookEventName: EVENTS[hook], additionalContext: outcome.text } });
+export function render(harness: Harness, hook: HookName, outcome: Outcome, event?: string): Answer {
+  if (harness !== "cursor") {
+    if (outcome.kind === "deny") return answer(undefined, 2, `${hook}: ${outcome.reason}\n`);
+    if (outcome.kind === "feedback") return answer(undefined, 2, `${hook}: ${outcome.message}\n`);
+    if (outcome.kind === "context") {
+      return answer({ hookSpecificOutput: { hookEventName: EVENTS[hook], additionalContext: outcome.text } });
+    }
+    return answer(undefined);
   }
-  return answer(undefined);
+  const permissionHook = hook === "guard-bash" || hook === "guard-paths";
+  if (outcome.kind === "deny") {
+    return answer({
+      permission: "deny",
+      user_message: `${hook}: ${outcome.reason}`,
+      agent_message: `${hook}: ${outcome.reason}`,
+    });
+  }
+  if (outcome.kind === "allow") return answer(permissionHook ? { permission: "allow" } : undefined);
+  const text = outcome.kind === "feedback" ? `${hook}: ${outcome.message}` : outcome.text;
+  if (hook === "stop-check") return answer({ followup_message: text });
+  // afterFileEdit has no way to reach the agent; postToolUse and sessionStart take additional_context.
+  if (event === "afterFileEdit") return answer(undefined);
+  return answer({ additional_context: text });
 }

@@ -34,6 +34,7 @@ export default defineConfig(
             "*.js",
             "frontend/vite.config.ts",
             "frontend/playwright.config.ts",
+            "frontend/playwright.screenshots.config.ts",
             "frontend/e2e/*.ts",
           ],
         },

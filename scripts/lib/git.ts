@@ -10,3 +10,15 @@ export function gitOutput(args: string[], cwd = process.cwd()): string {
     stdio: ["ignore", "pipe", "pipe"],
   });
 }
+
+/** The commit where the current branch left main (origin/main when there is no local main), or undefined. */
+export function mergeBaseWithMain(cwd = process.cwd()): string | undefined {
+  for (const ref of ["origin/main", "main"]) {
+    try {
+      return gitOutput(["merge-base", "HEAD", ref], cwd).trim();
+    } catch {
+      // try the next ref
+    }
+  }
+  return undefined;
+}

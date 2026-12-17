@@ -1,14 +1,15 @@
 // The devlog database: one SQLite file through node:sqlite and Drizzle, migrated forward only.
 import { mkdirSync } from "node:fs";
-import { dirname, join } from "node:path";
+import { dirname } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { sql } from "drizzle-orm";
 import { readMigrationFiles } from "drizzle-orm/migrator";
 import { getMigrationsToRun } from "drizzle-orm/migrator.utils";
 import { drizzle } from "drizzle-orm/node-sqlite";
 import { migrate as runMigrations } from "drizzle-orm/node-sqlite/migrator";
+import { MIGRATIONS_DIR } from "../system/paths.ts";
 
-const MIGRATIONS = { migrationsFolder: join(import.meta.dirname, "migrations") };
+const MIGRATIONS = { migrationsFolder: MIGRATIONS_DIR };
 const MIGRATIONS_TABLE = "__drizzle_migrations";
 
 function wrap(client: DatabaseSync) {

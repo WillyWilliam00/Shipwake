@@ -1,7 +1,4 @@
-# Old code and its docs: unchanged until phase 4 removes or rewrites them.
-/src/
-/web/
-/tests/
+# Docs and data files not formatted yet.
 /docs/
 /schema/
 /seed/

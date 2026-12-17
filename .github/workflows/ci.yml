@@ -13,44 +13,7 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
-  # The old implementation (src/, web/, tests/), kept until phase 4 of the rewrite removes it.
-  test:
-    # Ubuntu only; macOS is checked by hand before each release (see CONTRIBUTING.md).
-    runs-on: ubuntu-latest
-    strategy:
-      fail-fast: false
-      matrix:
-        node: ["22.16", "22", "lts/*"]
-    steps:
-      - uses: actions/checkout@v7
-        with:
-          fetch-depth: 0 # tests clone this repository
-      - uses: actions/setup-node@v7
-        with:
-          node-version: ${{ matrix.node }}
-          cache: npm
-      - run: npm ci
-      - run: npm run typecheck:legacy
-      - name: List temporary folders before the tests
-        run: ls -d "${TMPDIR:-/tmp}"/devlog-* 2>/dev/null | sort > "$RUNNER_TEMP/devlog-tmp-before.txt" || true
-      - run: npm run test:legacy
-      - name: Tests leave no temporary folders behind
-        run: |
-          ls -d "${TMPDIR:-/tmp}"/devlog-* 2>/dev/null | sort > "$RUNNER_TEMP/devlog-tmp-after.txt" || true
-          left=$(comm -13 "$RUNNER_TEMP/devlog-tmp-before.txt" "$RUNNER_TEMP/devlog-tmp-after.txt")
-          if [ -n "$left" ]; then
-            echo "::error::the tests left temporary folders behind (use tempDir() from tests/helpers.ts or t.after):"
-            echo "$left"
-            exit 1
-          fi
-      - name: CLI smoke test
-        run: |
-          ./devlog --version
-          ./devlog demo --db "$RUNNER_TEMP/demo.db"
-          ./devlog --db "$RUNNER_TEMP/demo.db" search webhook --json > /dev/null
-          ./devlog --db "$RUNNER_TEMP/demo.db" report --since 30d > /dev/null
-
-  # The new workspaces (frontend, backend, shared).
+  # The workspaces (frontend, backend, shared) and the tooling (scripts/).
   lint:
     runs-on: ubuntu-latest
     steps:
@@ -72,7 +35,7 @@ jobs:
           node-version: lts/*
           cache: npm
       - run: npm ci
-      - run: npm run typecheck --workspaces
+      - run: npm run typecheck
 
   vitest:
     runs-on: ubuntu-latest

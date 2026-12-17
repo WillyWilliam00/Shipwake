@@ -1,9 +1,16 @@
-// Whether `devlog` is on PATH (~/.local/bin/devlog -> the clone's launcher). `devlog link` itself stays in the old
-// code until phase 3; this only reports.
-import { lstatSync, readlinkSync } from "node:fs";
+// Whether `devlog` is on PATH: install.sh links ~/.local/bin/devlog -> <app>/current/bin/devlog. This only reports.
+import { lstatSync, readlinkSync, realpathSync } from "node:fs";
 import { homedir } from "node:os";
 import { delimiter, join, resolve } from "node:path";
 import { LAUNCHER } from "./paths.ts";
+
+const real = (p: string) => {
+  try {
+    return realpathSync(p);
+  } catch {
+    return null;
+  }
+};
 
 export function linkStatus(home = homedir()): {
   path: string;
@@ -20,5 +27,6 @@ export function linkStatus(home = homedir()): {
     // missing
   }
   const onPath = (process.env.PATH ?? "").split(delimiter).some((d) => resolve(d) === binDir);
-  return { path, linked: target === LAUNCHER, on_path: onPath, target };
+  const launcher = real(LAUNCHER);
+  return { path, linked: !!target && !!launcher && real(path) === launcher, on_path: onPath, target };
 }

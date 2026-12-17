@@ -11,7 +11,7 @@ import { join } from "node:path";
 const bundleRoot = join(import.meta.dirname, "..");
 
 /** True when devlog runs from a release bundle, false for a development build (the sources). */
-const BUNDLED = existsSync(join(bundleRoot, "VERSION")) && existsSync(join(bundleRoot, "bin", "devlog"));
+export const BUNDLED = existsSync(join(bundleRoot, "VERSION")) && existsSync(join(bundleRoot, "bin", "devlog"));
 
 /** The bundle's top folder, or the repository root for a development build. */
 export const ROOT = BUNDLED ? bundleRoot : join(import.meta.dirname, "..", "..", "..");

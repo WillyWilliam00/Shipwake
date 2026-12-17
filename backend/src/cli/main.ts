@@ -1,6 +1,7 @@
 // `devlog` command line. Every command accepts --json. Exit codes: 0 ok, 1 error, 2 usage, 3 needs attention.
 import { Command, CommanderError } from "@commander-js/extra-typings";
 import { VERSION } from "../system/paths.ts";
+import { versionInfo } from "../system/release.ts";
 import { addCommand } from "./commands/add.ts";
 import { collectCommand } from "./commands/collect.ts";
 import { demoCommand } from "./commands/demo.ts";
@@ -16,20 +17,24 @@ import { searchCommand } from "./commands/search.ts";
 import { serveCommand } from "./commands/serve.ts";
 import { showCommand } from "./commands/show.ts";
 import { skillsCommand } from "./commands/skills.ts";
+import { startCommand } from "./commands/start.ts";
 import { taskCommand } from "./commands/task.ts";
 import { techCommand } from "./commands/tech.ts";
+import { uninstallCommand } from "./commands/uninstall.ts";
+import { updateCommand } from "./commands/update.ts";
 import { lastExitCode, OK, USAGE } from "./run.ts";
 
 function program() {
   const root = new Command("devlog")
     .description(`devlog ${VERSION}: a searchable log of your engineering work, built from GitHub.`)
-    .version(`devlog ${VERSION}`, "-v, --version")
+    .version(`devlog ${versionInfo().label}`, "-v, --version")
     .option("--json", "machine-readable output")
     .option("--demo", "use the demo database (devlog demo builds it)")
     .option("--db <file>", "use this database file")
     .showHelpAfterError("Run `devlog --help` for usage.")
     .exitOverride();
   const commands = [
+    startCommand(),
     initCommand(),
     serveCommand(),
     doctorCommand(),
@@ -47,6 +52,8 @@ function program() {
     reportCommand(),
     demoCommand(),
     migrateCommand(),
+    updateCommand(),
+    uninstallCommand(),
   ];
   for (const cmd of commands) {
     root.addCommand(cmd);

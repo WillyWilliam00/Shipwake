@@ -8,7 +8,9 @@ import { ghAccounts } from "../github/gh.ts";
 import { configPath, dbPath, DEFAULT_PORT, loadConfig, skillsOptions } from "../system/config.ts";
 import { linkStatus } from "../system/link.ts";
 import { describeNetwork, resolveNetwork } from "../system/network.ts";
-import { compareVersions, latestTag, versionInfo, type VersionInfo } from "../system/release.ts";
+import { appDir } from "../system/install.ts";
+import { BUNDLED, ROOT } from "../system/paths.ts";
+import { compareVersions, versionInfo, type VersionInfo } from "../system/release.ts";
 import { detectAgents, skillsStatus } from "../system/skills.ts";
 import { ipv4, tailscaleCli } from "../system/tailscale.ts";
 import { which } from "../system/which.ts";
@@ -176,7 +178,7 @@ export function doctor(): DoctorResult {
       cfg
         ? `${cfgFile}${cfg.github_user ? ` (GitHub user ${cfg.github_user})` : " (no GitHub user yet)"}${cfg.setup_done ? "" : ", setup not finished"}`
         : `${cfgFile} missing`,
-      "./devlog start and finish the setup page, or ask the human for the choices and run devlog init",
+      "devlog start and finish the setup page, or ask the human for the choices and run devlog init",
       "agent",
     ),
   );
@@ -197,13 +199,14 @@ export function doctor(): DoctorResult {
       setting === "tailscale",
     ),
   );
-  const version = versionInfo(cfg?.channel ?? "release");
-  const latest = latestTag();
+  const version = versionInfo();
   checks.push(
     check(
       "version",
       true,
-      `devlog ${version.label}, channel ${version.channel}; ${latest ? `latest release known here: ${latest} (devlog update --check fetches newer ones)` : "no release yet"}`,
+      BUNDLED
+        ? `devlog ${version.label}; devlog update --check looks for a newer release`
+        : `devlog ${version.label}; update it with git pull`,
       "",
       "agent",
       false,
@@ -215,23 +218,30 @@ export function doctor(): DoctorResult {
       "db",
       existsSync(db),
       existsSync(db) ? db : `${db} does not exist yet`,
-      "./devlog start (or devlog migrate)",
+      "devlog start (or devlog migrate)",
       "agent",
     ),
   );
   if (existsSync(db)) checks.push(...dataChecks(db));
   const link = linkStatus();
+  const installed = !!appDir();
   checks.push(
     check(
       "link",
-      link.linked && link.on_path,
+      !installed || (link.linked && link.on_path),
+      !BUNDLED
+        ? "development build: run it with npm run devlog"
+        : !installed
+          ? `not installed by install.sh (${ROOT}): put its bin/ on PATH yourself, or let mise do it`
+          : link.linked
+            ? link.on_path
+              ? `${link.path} -> this release`
+              : `${link.path} linked, but ~/.local/bin is not on PATH`
+            : `${link.path} ${link.target ? `points elsewhere (${link.target})` : "missing"}`,
       link.linked
-        ? link.on_path
-          ? `${link.path} -> clone`
-          : `${link.path} linked, but ~/.local/bin is not on PATH`
-        : `${link.path} missing`,
-      link.linked ? "add ~/.local/bin to PATH in your shell profile" : "./devlog link",
-      link.linked ? "human" : "agent",
+        ? "add ~/.local/bin to PATH in your shell profile"
+        : "install devlog again: curl -fsSL https://github.com/WillyWilliam00/devlog/releases/latest/download/install.sh | sh",
+      "human",
     ),
   );
   const skills = skillsStatus(cfg ? skillsOptions(cfg) : {});

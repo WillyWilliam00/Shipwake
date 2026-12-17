@@ -20,7 +20,6 @@ export function defaultConfig(): Config {
     include_repos: [],
     setup_done: false,
     update_check: true,
-    channel: "release",
     skills_agents: [],
     skills_dirs: [],
     skills_copy: false,

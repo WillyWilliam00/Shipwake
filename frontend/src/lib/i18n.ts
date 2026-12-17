@@ -258,9 +258,9 @@ const en = {
   "setup.history.collected": "Queued {{prs}} PRs and {{commits}} commits from {{repos}} repositories.",
   "setup.urls.title": "Open devlog from your devices",
   "setup.urls.lead":
-    "These addresses work from any device on your tailnet while ./devlog start is running on this machine.",
+    "These addresses work from any device on your tailnet while devlog start is running on this machine.",
   "setup.urls.lead.local":
-    "devlog runs in local-only mode: this address works on this machine while ./devlog start is running. Start Tailscale and restart devlog to open it from your other devices too.",
+    "devlog runs in local-only mode: this address works on this machine while devlog start is running. Start Tailscale and restart devlog to open it from your other devices too.",
   "settings.updates": "Check for new releases",
   "settings.updates.hint": "Shows a notice in the footer when a newer devlog is released.",
 

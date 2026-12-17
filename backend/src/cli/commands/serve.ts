@@ -7,7 +7,7 @@ import { TailscaleError } from "../../system/tailscale.ts";
 import { ERROR, intOpt, OK, run } from "../run.ts";
 
 /** Keep serving until Ctrl+C (SIGINT) or SIGTERM, then close connections and the database. */
-function untilStopped(running: Running, quiet: boolean): Promise<number> {
+export function untilStopped(running: Running, quiet: boolean): Promise<number> {
   return new Promise((done) => {
     let stopping = false;
     const onSignal = () => {

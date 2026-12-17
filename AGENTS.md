@@ -76,8 +76,8 @@ created by the phase that adds their first file.
 - Never approve or exclude a repository for the human (`devlog repos approve|exclude`): tell them which repositories await approval and let them decide.
 - Never log in or switch accounts for the human: no `gh auth login`, `gh auth switch`, `tailscale up`/`login`. Give them the exact command and wait.
 - Never put customer data in the repository: no database, real config, repository names, code, tickets, commit messages or PR titles of the owner's clients, in code, tests, fixtures, docs, commits or PR descriptions. Screenshots, examples and tests use invented data (`devlog demo`) only.
-- Never check out branches or tags in the owner's clone or `git pull` it: installs follow the latest release (the first `./devlog start` moves a fresh clone there, then only `devlog update` changes it). `main` is the development branch, used only with `./devlog start --dev` (`channel = "dev"`).
-- Never edit files in the clone the owner runs devlog from: configuration and data live in `~/.config/devlog` and `~/.local/share/devlog`, and local changes block `devlog update`.
+- Never run install.sh, `devlog update` or `devlog uninstall` for the owner unless they ask; when testing them, use a temporary `HOME`. Never create tags or GitHub Releases: release-please makes them, and the release workflow attaches the bundle.
+- Never edit files in the installed app (`~/.local/share/devlog/app/`): configuration and data live in `~/.config/devlog` and `~/.local/share/devlog`, and `devlog update` replaces the app folder.
 
 ## Always
 
@@ -89,18 +89,20 @@ created by the phase that adds their first file.
 
 Node >= 22.16 (node:sqlite with FTS5). `npm ci` installs every workspace.
 
-| Command             | What it does                                                                         |
-| ------------------- | ------------------------------------------------------------------------------------ |
-| `npm run dev`       | backend in watch mode (API on 8792) and Vite (8793, all interfaces, proxies `/api`)  |
-| `npm run devlog`    | the new CLI from the sources (`npm run devlog -- search webhook`), data in `.dev/`   |
-| `npm test`          | old tests (node:test), Vitest in every workspace and for the hooks and scripts       |
-| `npm run test:e2e`  | builds the frontend, then Playwright (Chromium) against the real server on port 8794 |
-| `npm run lint`      | ESLint on the new workspaces (`npm run format` / `format:check` for Prettier)        |
-| `npm run typecheck` | tsc for the old code and every workspace                                             |
-| `npm run knip`      | unused files, exports and dependencies in the new workspaces                         |
-| `npm run jscpd`     | copy-paste detection in the new workspaces                                           |
-| `npm run build`     | production build of the frontend                                                     |
-| `npm run check`     | all of the above except dev, build and test:e2e, as CI runs them                     |
+| Command                | What it does                                                                           |
+| ---------------------- | -------------------------------------------------------------------------------------- |
+| `npm run dev`          | backend in watch mode (API on 8792) and Vite (8793, all interfaces, proxies `/api`)    |
+| `npm run devlog`       | the new CLI from the sources (`npm run devlog -- search webhook`), data in `.dev/`     |
+| `npm test`             | old tests (node:test), Vitest in every workspace and for the hooks and scripts         |
+| `npm run test:e2e`     | builds the frontend, then Playwright (Chromium) against the real server on port 8794   |
+| `npm run lint`         | ESLint on the new workspaces (`npm run format` / `format:check` for Prettier)          |
+| `npm run typecheck`    | tsc for the old code and every workspace                                               |
+| `npm run knip`         | unused files, exports and dependencies in the new workspaces                           |
+| `npm run jscpd`        | copy-paste detection in the new workspaces                                             |
+| `npm run build`        | production build of the frontend                                                       |
+| `npm run bundle`       | the release archive (tsdown server + built frontend + skills) in `dist/release/`       |
+| `npm run test:install` | install.sh, update, rollback and uninstall from local bundles in a temporary HOME      |
+| `npm run check`        | all of the above except dev, build, bundle, test:e2e and test:install, as CI runs them |
 
 Ports: never 3773 or 8790 (an installed devlog); override with `DEVLOG_API_PORT` / `DEVLOG_WEB_PORT` (and
 `DEVLOG_E2E_PORT` for Playwright). Stop every dev

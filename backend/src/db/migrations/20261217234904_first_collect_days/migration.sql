@@ -1,0 +1,1 @@
+ALTER TABLE `collect_runs` ADD `first_collect_days` integer;

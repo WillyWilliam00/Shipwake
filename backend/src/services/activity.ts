@@ -1,6 +1,6 @@
 // GET /api/activity: queue progress, the latest collection and the change counters. A few small queries, cheap enough
 // for the web UI to poll every second.
-import type { Activity, Area, CollectRun, QueueProgress } from "@shipwake/shared";
+import { firstCollect, type Activity, type Area, type CollectRun, type QueueProgress } from "@shipwake/shared";
 import { desc, eq, gte, isNotNull, and } from "drizzle-orm";
 import type { Conn } from "../db/client.ts";
 import { changeCounters, collectRuns, sources, tasks, taskSources } from "../db/schema.ts";
@@ -68,6 +68,7 @@ function lastCollectRun(conn: Conn): CollectRun | null {
     skipped: r.skipped,
     errors: r.errors,
     error: r.error,
+    first_collect: r.firstCollectDays ? firstCollect(r.since, r.firstCollectDays) : null,
   };
 }
 

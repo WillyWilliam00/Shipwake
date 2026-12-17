@@ -31,6 +31,8 @@ const en = {
   "activity.collect.current": "now {{repo}}",
   "activity.collect.found": "{{prs}} PRs and {{commits}} commits found",
   "activity.collect.done": "Last collection: {{prs}} PRs and {{commits}} commits from {{repos}} repositories.",
+  "activity.collect.first": "First collect: only the last {{days}} days (since {{since}}).",
+  "activity.collect.first.older": "To include older work, queue more months or run",
   "activity.collect.failed": "The last collection failed: {{error}}",
   "activity.collect.label": "Repositories collected",
 

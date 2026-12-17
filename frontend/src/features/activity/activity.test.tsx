@@ -86,6 +86,7 @@ describe("ActivityStatus", () => {
             skipped: 0,
             errors: 0,
             error: null,
+            first_collect: null,
           },
         }),
       ),

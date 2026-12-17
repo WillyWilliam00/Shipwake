@@ -612,6 +612,16 @@ direct. When a later collect finds a still pending commit that these rules exclu
 with a note saying why; recorded sources are never changed.
 Everything is queued in `sources` with a unique `(repo, kind, ref)`, so collecting is idempotent.
 
+A collect without `--since` goes back to a day before the last collect, and only 30 days on the first one.
+That first window is a silent limit an owner easily takes for "everything", so the first collect says it
+(0.5.1): the CLI prints "First collect: only the last 30 days (since …). To include older work run shipwake
+collect --since …", `--json` carries `since` and `first_collect` (`days`, `since`, `older_since`), and
+the web UI shows the same note under the last collection, from `collect_runs.first_collect_days` (migration
+`first_collect_days`, so a collect started from the CLI shows it too). The suggested date is the first of
+the month a year earlier: a concrete command to copy, not a recommendation of how far to go. The web UI's
+"Collect new work" (no months chosen) now runs `shipwake collect` without `--since` instead of `--since 1d`,
+so it collects since the last collect like the CLI, and a first one from the web says how far it went too.
+
 ## gh, not a token of our own
 
 All GitHub access goes through the `gh` CLI the developer already uses. When the configured account is

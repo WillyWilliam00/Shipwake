@@ -129,12 +129,12 @@ export class AppState {
     return this.demo && who.login ? ["owner", who] : [role, who];
   }
 
-  /** Start `shipwake collect --since <since>` in a child process; progress lines update the job. */
-  startCollect(since: string): CollectJob {
+  /** Start `shipwake collect [--since <since>]` in a child process; progress lines update the job. */
+  startCollect(since: string | null): CollectJob {
     if (this.job.running) throw new ShipwakeError("conflict", "a collection is already running");
     const job: CollectJob = { ...idleJob(), running: true, since };
     this.job = job;
-    this.runCli(["collect", "--since", since, "--json"], (line) => {
+    this.runCli(["collect", ...(since ? ["--since", since] : []), "--json"], (line) => {
       const m = /^ {2}(\S+): \+/.exec(line);
       if (m) Object.assign(job, { current: m[1], repos_done: job.repos_done + 1 });
     })

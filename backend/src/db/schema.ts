@@ -221,6 +221,8 @@ export const collectRuns = sqliteTable(
     errors: integer().notNull().default(0),
     /** Why the collection as a whole failed. */
     error: text(),
+    /** Set on a first collect without --since: it went back only this many days. */
+    firstCollectDays: integer("first_collect_days"),
   },
   (t) => [check("collect_runs_status", sql`${t.status} IN ('running','finished','failed')`)],
 );

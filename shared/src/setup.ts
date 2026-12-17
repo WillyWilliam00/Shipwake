@@ -153,7 +153,31 @@ export type QueueCounts = z.infer<typeof queueCountsSchema>;
 
 const collectErrorSchema = z.object({ repo: z.string().nullable(), error: z.string() });
 
+/** How far back a first collect without --since goes. */
+export const FIRST_COLLECT_DAYS = 30;
+
+/** A first collect without --since went back only `days` days, to `since`; `older_since` is a date to go further. */
+export const firstCollectSchema = z.object({
+  days: z.number(),
+  /** YYYY-MM-DD */
+  since: z.string(),
+  /** YYYY-MM-DD: the first of the month a year before `since`, for `shipwake collect --since <older_since>`. */
+  older_since: z.string(),
+});
+export type FirstCollect = z.infer<typeof firstCollectSchema>;
+
+/** The first-collect note for a collection that started at `since` (an ISO date or timestamp). */
+export function firstCollect(since: string, days = FIRST_COLLECT_DAYS): FirstCollect {
+  const d = new Date(since);
+  const older = new Date(Date.UTC(d.getUTCFullYear() - 1, d.getUTCMonth(), 1));
+  return { days, since: d.toISOString().slice(0, 10), older_since: older.toISOString().slice(0, 10) };
+}
+
 export const collectResultSchema = z.object({
+  /** YYYY-MM-DD: the day the collection went back to. */
+  since: z.string(),
+  /** Set on a first collect without --since. */
+  first_collect: firstCollectSchema.nullable(),
   repos: z.number(),
   prs: z.number(),
   commits: z.number(),
@@ -176,7 +200,7 @@ export const collectJobSchema = z.object({
 export type CollectJob = z.infer<typeof collectJobSchema>;
 
 export const collectStartSchema = z.strictObject({
-  /** Months to look back; omitted: the last day. */
+  /** Months to look back; omitted: since the last collect (the last 30 days on the first). */
   months: z.number().int().min(1).max(60).optional(),
 });
 

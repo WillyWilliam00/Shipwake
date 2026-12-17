@@ -304,8 +304,9 @@ describe("the owner's writes", () => {
 
   it("shows the setup page and starts one collection at a time", async () => {
     let release: (out: string) => void = () => {};
+    const calls: string[][] = [];
     const runCli = (args: string[], onLine?: (line: string) => void) => {
-      expect(args.slice(0, 3)).toEqual(["collect", "--since", "3m"]);
+      calls.push(args);
       onLine?.("  acme/shop: +1 PRs, +0 commits");
       return new Promise<string>((resolve) => (release = resolve));
     };
@@ -318,11 +319,43 @@ describe("the owner's writes", () => {
     expect(started.status).toBe(202);
     expect(state.job).toMatchObject({ running: true, current: "acme/shop", repos_done: 1 });
     expect((await owner.api.collect.$post({ json: {} })).status).toBe(409);
+    const first = { days: 30, since: "2026-11-17", older_since: "2025-11-01" };
     release(
-      JSON.stringify({ repos: 1, prs: 1, commits: 0, skipped: 0, pending: 1, awaiting_approval: [], errors: [] }),
+      JSON.stringify({
+        since: "2026-09-17",
+        first_collect: null,
+        repos: 1,
+        prs: 1,
+        commits: 0,
+        skipped: 0,
+        pending: 1,
+        awaiting_approval: [],
+        errors: [],
+      }),
     );
     await new Promise((r) => setTimeout(r, 0));
     expect(state.job).toMatchObject({ running: false, result: { prs: 1 } });
+    // without months: since the last collect (the last 30 days on the first), so no --since
+    expect((await owner.api.collect.$post({ json: {} })).status).toBe(202);
+    release(
+      JSON.stringify({
+        since: first.since,
+        first_collect: first,
+        repos: 0,
+        prs: 0,
+        commits: 0,
+        skipped: 0,
+        pending: 0,
+        awaiting_approval: [],
+        errors: [],
+      }),
+    );
+    await new Promise((r) => setTimeout(r, 0));
+    expect(state.job.result?.first_collect).toEqual(first);
+    expect(calls).toEqual([
+      ["collect", "--since", "3m", "--json"],
+      ["collect", "--json"],
+    ]);
   });
 });
 

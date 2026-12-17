@@ -18,7 +18,7 @@ describe("openDb", () => {
   it("migrates a fresh database: every table, and FTS5 kept in sync by triggers", () => {
     db = openDb(":memory:");
     expect(pendingMigrations(db)).toEqual([]);
-    expect(schemaVersion(db)).toBe(3);
+    expect(schemaVersion(db)).toBe(4);
     db.insert(tasks)
       .values({ repo: "acme/shop", key: "SHOP-1", title: "Café webhooks", summary: "Webhooks for the café." })
       .run();
@@ -39,13 +39,13 @@ describe("openDb", () => {
     expect(db.get<{ journal_mode: string }>(sql`PRAGMA journal_mode`)?.journal_mode).toBe("wal");
     expect(db.get<{ foreign_keys: number }>(sql`PRAGMA foreign_keys`)?.foreign_keys).toBe(1);
     expect(migrateDb(db, path)).toEqual({ applied: [] });
-    // pretend the last migration (the index of the profile's date ranges) has not run yet
+    // pretend the last migration (collect_runs.first_collect_days) has not run yet
     db.run(sql`DELETE FROM __drizzle_migrations WHERE id = (SELECT max(id) FROM __drizzle_migrations)`);
-    db.run(sql`DROP INDEX sources_merged_at`);
+    db.run(sql`ALTER TABLE collect_runs DROP COLUMN first_collect_days`);
     expect(pendingMigrations(db)).toHaveLength(1);
     const r = migrateDb(db, path);
     expect(r.applied).toHaveLength(1);
     expect(r.backup && existsSync(r.backup)).toBe(true);
-    expect(readdirSync(dir).some((f) => f.startsWith("shipwake.db.bak-2-"))).toBe(true);
+    expect(readdirSync(dir).some((f) => f.startsWith("shipwake.db.bak-3-"))).toBe(true);
   });
 });

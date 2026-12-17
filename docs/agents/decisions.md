@@ -1,10 +1,10 @@
 # Design decisions
 
-Why devlog is built the way it is. Change these deliberately.
+Why Shipwake is built the way it is. Change these deliberately.
 
 ## The rewrite (done)
 
-devlog was rewritten from scratch on a modern stack, one pull request per phase, merged in order:
+Shipwake was rewritten from scratch on a modern stack, one pull request per phase, merged in order:
 
 0. the new structure, every library installed and configured, the agent skills and rules, CI; no features;
 1. backend: Drizzle schema on node:sqlite, services, Hono API with Zod, the CLI commands, the product skills;
@@ -12,7 +12,7 @@ devlog was rewritten from scratch on a modern stack, one pull request per phase,
 3. distribution in the Uptime Kuma style (below);
 4. removal of the old code, README and docs rewritten.
 
-The rewrite is complete: phase 4 removed the old implementation (`src/`, `web/`, `tests/` and the `./devlog` launcher),
+The rewrite is complete: phase 4 removed the old implementation (`src/`, `web/`, `tests/` and the `./shipwake` launcher),
 which until then stayed untouched and tested by CI as the reference for features. The phase sections below are kept as
 the record of what each phase decided. The sections after "The rewrite" are the product decisions, valid for the new
 code unless marked as history: where one talks about zero dependencies, no build step, vanilla JS or a git clone, it
@@ -20,21 +20,21 @@ describes the old implementation, and the rewrite replaced that choice on purpos
 
 ### No backward compatibility
 
-Nobody uses devlog yet. The rewrite keeps no compatibility with 0.x databases, configs or installs: no migration from
+Nobody uses Shipwake yet. The rewrite keeps no compatibility with 0.x databases, configs or installs: no migration from
 the old schema (the Drizzle migrations start from an empty database), no config conversion, no upgrade path from a
 0.x clone. This keeps the new code free of legacy branches; the old migrations and the 0.2.0 upgrade notes are history.
 
 ### Layout: npm workspaces
 
 ```
-frontend/  @devlog/frontend  React app (Vite): routes/, features/<area>/, components/ui (shadcn), components/, lib/
-backend/   @devlog/backend   Node server + CLI: cli/commands/, server/ (Hono, routes/), db/, services/, github/, system/
-shared/    @devlog/shared    Zod schemas and types used by both
+frontend/  @shipwake/frontend  React app (Vite): routes/, features/<area>/, components/ui (shadcn), components/, lib/
+backend/   @shipwake/backend   Node server + CLI: cli/commands/, server/ (Hono, routes/), db/, services/, github/, system/
+shared/    @shipwake/shared    Zod schemas and types used by both
 skills/                      product skills (devlog-record, devlog-recall)
 ```
 
-Three workspaces, not one package, so that the boundaries are checkable: the frontend may import `@devlog/shared` and
-only `import type` from `@devlog/backend` (for `AppType`), the backend never imports the frontend, and shared depends
+Three workspaces, not one package, so that the boundaries are checkable: the frontend may import `@shipwake/shared` and
+only `import type` from `@shipwake/backend` (for `AppType`), the backend never imports the frontend, and shared depends
 on nothing of ours. ESLint enforces these. Workspaces import each other's TypeScript sources directly (`exports`
 points at `src/index.ts`): no build step between them. The backend layers routes -> services -> db, and the CLI calls
 the same services. The per-workspace rules are in `frontend/AGENTS.md` and `backend/AGENTS.md`.
@@ -96,17 +96,17 @@ queries, always with a declared result type.
 
 ### Distribution in the Uptime Kuma style (phase 3)
 
-Users never clone the repository: each GitHub Release carries one platform-independent archive with everything devlog
+Users never clone the repository: each GitHub Release carries one platform-independent archive with everything Shipwake
 needs to run, and install.sh installs it. Node 22.16+ is the only requirement (`node:sqlite` is inside Node). Developers
 clone and run the sources. What was built is in "Phase 3: installed from a release bundle" below.
 
 ### Dev skills are separate from product skills
 
-The agents that build devlog get project-level development skills: shadcn's official skill and Vercel's
+The agents that build Shipwake get project-level development skills: shadcn's official skill and Vercel's
 `vercel-react-best-practices`, installed with `npx skills add … -p` into `.agents/skills/` (read by Codex and the other
 agents that use the shared folder) and linked from `.claude/skills/` (Claude Code), pinned in `skills-lock.json`; and
 the skills shipped inside installed packages (TanStack, drizzle-kit, tsdown) through TanStack Intent, allowed by
-`intent.skills` in package.json. Product skills (`skills/devlog-*`) are what `devlog skills install` puts in a user's
+`intent.skills` in package.json. Product skills (`skills/devlog-*`) are what `shipwake skills install` puts in a user's
 home. The two never mix: the installer installs only the product skill names it lists, `.gitattributes` keeps the dev
 skills out of source archives, and the phase 3 asset contains only product skills.
 
@@ -160,11 +160,11 @@ only by prose. What each hook does is described in CONTRIBUTING.md ("Guards and 
   Drizzle schema does not describe.
 - **guard-paths** protects shadcn components,
   generated files (route tree, entry JSON schema, migrations, package-lock.json), databases, `.env*`, `config.toml`,
-  `.git/`, the user's devlog config and data (XDG folders), the installed devlog skills, the denylist and
+  `.git/`, the user's Shipwake config and data (XDG folders), the installed Shipwake skills, the denylist and
   `.claude/settings.local.json`, which is the human's override and the way they turn off a rule that is wrong. The
   messages name the right way (generator, CLI, `npx shadcn add`).
 - **The customer denylist stays local** (owner's decision). It lives only in the clone's common git folder,
-  `$(git rev-parse --git-common-dir)/devlog-denylist.txt`: every worktree of a clone sees the same file, and git never
+  `$(git rev-parse --git-common-dir)/shipwake-denylist.txt`: every worktree of a clone sees the same file, and git never
   commits it. There is no repository secret and no environment variable for it: a CI secret would be one more copy of
   the client list, and the scan that matters runs before the commit exists. CI's `leaks` job scans only for secrets,
   in the pull request's diff, its commit messages, its title and its body; it lives in its own workflow so that editing
@@ -194,7 +194,7 @@ only by prose. What each hook does is described in CONTRIBUTING.md ("Guards and 
 
 `npm run dev` runs the backend with `node --watch` (type stripping, API on 8792) and Vite on 8793 with a proxy for
 `/api`. Vite binds all interfaces and allows `.ts.net` and the machine's hostname, read at runtime with
-`os.hostname()`, so no personal hostname is committed. 8790 stays free for an installed devlog. Lint, knip and jscpd
+`os.hostname()`, so no personal hostname is committed. 8790 stays free for an installed Shipwake. Lint, knip and jscpd
 cover the workspaces and `scripts/`. Git hooks (lefthook) format and lint staged files,
 type-check and run commitlint; `package.json` allows lefthook's install script (npm 11 blocks dependency install
 scripts by default), and lefthook skips installing when `CI` is set. CI runs lint, typecheck, Vitest on Node 22.16, 22
@@ -210,10 +210,10 @@ raise the floor for developers.
 
 ### Phase 1: the backend on the new stack
 
-`@devlog/backend` does what the old CLI and server do; `./devlog` keeps running the old code until phase 3, and the
-new CLI runs from the sources with `npm run devlog -- <command>`. Both development entry points (`npm run devlog`,
-`npm run dev`) default `DEVLOG_CONFIG` and `DEVLOG_DB` to `<repo>/.dev/` (git-ignored), so working on devlog never
-touches the config or database of a devlog installed on the same machine; a new development database for
+`@shipwake/backend` does what the old CLI and server do; `./shipwake` keeps running the old code until phase 3, and the
+new CLI runs from the sources with `npm run shipwake -- <command>`. Both development entry points (`npm run shipwake`,
+`npm run dev`) default `SHIPWAKE_CONFIG` and `SHIPWAKE_DB` to `<repo>/.dev/` (git-ignored), so working on Shipwake never
+touches the config or database of a Shipwake installed on the same machine; a new development database for
 `npm run dev` starts with the demo data. The development server answers any Host header: it listens on 127.0.0.1
 only, behind Vite's proxy, which forwards the browser's Host.
 
@@ -224,11 +224,11 @@ only, behind Vite's proxy, which forwards the browser's Host.
   with the FTS5 tables and their triggers. Drizzle has no column collation, so repository and technology names use a
   small `customType` whose SQL type is `text COLLATE NOCASE`. Drizzle's migrator records migrations in
   `__drizzle_migrations` (no more `user_version`); before it applies pending migrations to a database that already
-  ran some, the file is copied next to itself (`devlog.db.bak-<n>-<time>`, `VACUUM INTO`). The node-sqlite driver
+  ran some, the file is copied next to itself (`shipwake.db.bak-<n>-<time>`, `VACUUM INTO`). The node-sqlite driver
   reads integers of builder queries as BigInt and only columns convert them back, so every `sql<number>` field
   carries `.mapWith(Number)`.
-- **One entry schema**: the Zod `entrySchema` in `@devlog/shared` validates `devlog add`, the edit commands and the
-  API; `schema/entry.schema.json` (for agents) is generated from it with `z.toJSONSchema` (`devlog schema` prints the
+- **One entry schema**: the Zod `entrySchema` in `@shipwake/shared` validates `shipwake add`, the edit commands and the
+  API; `schema/entry.schema.json` (for agents) is generated from it with `z.toJSONSchema` (`shipwake schema` prints the
   same) and a test fails when the file is stale. Validation messages keep the old `$.path: message` form.
 - **Layering**: routes and commands call `services/`; only `services/` and `db/` touch the database. The GitHub side
   of collecting (gh wrapper, search discovery) is in `github/`, the queueing in `services/collect.ts`. gh output is
@@ -242,7 +242,7 @@ only, behind Vite's proxy, which forwards the browser's Host.
   `DELETE technologies/ignored/:name`, `GET repos`, `POST repos/:owner/:name/approve|exclude`, `GET|POST collect`,
   `GET setup`, `POST setup/discover`, `GET|PATCH config`, `GET skills` (new), `POST skills/install`, `GET update`.
   Technologies are addressed by id instead of by name in a body; lists in `PATCH` bodies (`keywords`,
-  `technologies`) replace the current ones, as the learning editor did. `POST /api/link` is gone with `devlog link`
+  `technologies`) replace the current ones, as the learning editor did. `POST /api/link` is gone with `shipwake link`
   (phase 3); the setup page still reports the link.
 - **One error shape**: `{ "error": { "code", "message", "details"? } }` with codes `invalid` (400), `forbidden`
   (403), `not_found` (404), `conflict` (409), `too_large` (413), `unsupported_media_type` (415), `unknown_host`
@@ -254,9 +254,9 @@ only, behind Vite's proxy, which forwards the browser's Host.
   refused, and cross-site `fetch` writes carry an `Origin`.
 - **CLI, same names, options and output**, with a few changes: `tech` without a subcommand lists; help and option
   errors come from commander (exit 2 as before); an unknown task, learning, technology or repository exits 1 (not
-  found) where some commands exited 2, while invalid input still exits 2; `devlog init` rejects an unknown
+  found) where some commands exited 2, while invalid input still exits 2; `shipwake init` rejects an unknown
   `--others`/`--network` value up front; the config is validated when saved. `start`, `update` and `link` stay in the
-  old code until phase 3; `devlog serve` runs the new server.
+  old code until phase 3; `shipwake serve` runs the new server.
 
 - **Live progress by adaptive polling, not Server-Sent Events**: `GET /api/activity` (readers too) returns the queue
   progress (counts, last recorded task, time left from the pace of the latest recordings, kept in
@@ -268,11 +268,11 @@ only, behind Vite's proxy, which forwards the browser's Host.
   interrupted. The web UI (phase 2) polls it every second while `active`, every 15 seconds otherwise and on window
   focus, and invalidates only the queries of the areas whose counter changed. Chosen over Server-Sent Events before
   phase 1 was merged: polling is simpler (no long-lived connections, listeners, heartbeats or `PRAGMA data_version` poller to
-  manage) and devlog has one local user, for whom a few small queries a second cost nothing.
+  manage) and Shipwake has one local user, for whom a few small queries a second cost nothing.
 
 ### Phase 2: the web UI in React
 
-`@devlog/frontend` does what the old `web/` does, on the typed API of phase 1; the server of phase 1 serves its build
+`@shipwake/frontend` does what the old `web/` does, on the typed API of phase 1; the server of phase 1 serves its build
 (`frontend/dist`, SPA fallback). Choices made on the way:
 
 - **Live progress** follows the polling decision above: one `activity` query in the root layout (1 s while `active`,
@@ -292,10 +292,10 @@ only, behind Vite's proxy, which forwards the browser's Host.
   tasks, learnings and technologies and runs actions (go to…, technologies to review, collect for the owner). The
   collection is followed through `/api/activity` rather than the old `collect/status` polling.
 - **Zod is a frontend dependency** (same range as shared): route search params are validated with Zod schemas in the
-  routes, and the edit forms extend the field rules of `@devlog/shared` (keywords typed as a comma-separated line).
+  routes, and the edit forms extend the field rules of `@shipwake/shared` (keywords typed as a comma-separated line).
 - **Tests on three levels**: component tests with msw, integration tests that run the real Hono app in the test's
-  process (the backend exports `@devlog/backend/testing` for them only: a temporary demo database and `app.request` as
-  hc's fetch), and Playwright on the built UI served by the real server (`devlog --demo serve` on a fresh demo
+  process (the backend exports `@shipwake/backend/testing` for them only: a temporary demo database and `app.request` as
+  hc's fetch), and Playwright on the built UI served by the real server (`shipwake --demo serve` on a fresh demo
   database in `.dev/e2e/`, port 8794), Chromium only, at desktop and 375 px (pages are also checked at 320 px).
 - **Entry chunk**: React DOM, the router, TanStack Query and Zod make about 200 kB gzipped; pages, Markdown/Shiki and
   each Shiki language are separate chunks. The chunk-size warning limit is raised to 700 kB rather than splitting
@@ -305,18 +305,18 @@ only, behind Vite's proxy, which forwards the browser's Host.
 
 - **The bundle.** `npm run bundle` (`scripts/bundle.ts`, what CI runs) builds the frontend, bundles the CLI and server
   with tsdown (`backend/tsdown.config.ts`: one ESM file `lib/cli.mjs`, every npm dependency inlined, only Node
-  built-ins imported; `deps.onlyImport: []` fails the build otherwise) and packs `devlog-<version>.tar.gz` with one top
-  folder: `bin/devlog` (POSIX sh launcher), `lib/` (`cli.mjs`, `demo-data.json`), `frontend/dist`, `migrations/`
+  built-ins imported; `deps.onlyImport: []` fails the build otherwise) and packs `shipwake-<version>.tar.gz` with one top
+  folder: `bin/shipwake` (POSIX sh launcher), `lib/` (`cli.mjs`, `demo-data.json`), `frontend/dist`, `migrations/`
   (Drizzle 1.0 keeps one folder per migration with its `migration.sql` and no journal; the snapshots are drizzle-kit's
   only and stay out), `seed/aliases.toml`, `schema/entry.schema.json`, the product skills `skills/devlog-*` (never dev
   skills), LICENSE, a short README and VERSION. About 2.4 MB. `SHA256SUMS` covers the archive and install.sh, which
   ride along as separate assets.
-- **Finding assets.** `backend/src/system/paths.ts` decides once: a folder with `VERSION` and `bin/devlog` above the
-  running module is a bundle, anything else is a development build (the sources of a clone, `npm run devlog`). Every
+- **Finding assets.** `backend/src/system/paths.ts` decides once: a folder with `VERSION` and `bin/shipwake` above the
+  running module is a bundle, anything else is a development build (the sources of a clone, `npm run shipwake`). Every
   asset path, the version (VERSION or package.json) and the CLI entry the server spawns for collections come from
   there; nothing assumes a git checkout. `--version`, `doctor` and the footer say `X.Y.Z (release)` or
-  `X.Y.Z (development build)`; the config's `channel` is gone, since how devlog runs now tells.
-- **Node flags.** `node:sqlite` needs no flag from Node 22.13 (it is unflagged on every version devlog supports) but
+  `X.Y.Z (development build)`; the config's `channel` is gone, since how Shipwake runs now tells.
+- **Node flags.** `node:sqlite` needs no flag from Node 22.13 (it is unflagged on every version Shipwake supports) but
   still prints an ExperimentalWarning on some, so the launcher runs `node --disable-warning=ExperimentalWarning`. The
   bundle is plain JavaScript, so type stripping is not involved. The launcher checks Node >= 22.16 before anything else
   and says how to get it. CI builds on `lts/*` (tsdown needs 22.18) and runs the bundle on 22.16.
@@ -327,9 +327,9 @@ only, behind Vite's proxy, which forwards the browser's Host.
   uploads the archive, SHA256SUMS and install.sh with `gh release upload --clobber` (so a re-run replaces them). Only
   that job has `contents: write`, `id-token: write` and `attestations: write`; the workflow default is read-only. Tags
   and releases are never made by hand.
-- **Attestations, not signatures of our own.** `gh attestation verify devlog-X.Y.Z.tar.gz --repo
-WillyWilliam00/devlog` proves the archive came from this repository's workflow, with no key for us to keep. The
-  checksum guards the download; the attestation guards the source. install.sh and `devlog update` check the
+- **Attestations, not signatures of our own.** `gh attestation verify shipwake-X.Y.Z.tar.gz --repo
+WillyWilliam00/Shipwake` proves the archive came from this repository's workflow, with no key for us to keep. The
+  checksum guards the download; the attestation guards the source. install.sh and `shipwake update` check the
   attestation whenever gh is installed and logged in (and refuse when it does not verify), and say it was skipped
   otherwise, since requiring gh would make gh a requirement of installing.
 - **install.sh** is POSIX sh for Linux and macOS, shellcheck-clean, idempotent, no sudo. It finds the release from
@@ -338,54 +338,70 @@ WillyWilliam00/devlog` proves the archive came from this repository's workflow, 
   `sha256sum` or `shasum -a 256` (macOS), extraction `tar -xzf` (GNU and BSD). The `app/current` and `app/previous`
   links are switched by renaming a new link over the old one with Node (`fs.renameSync`, i.e. rename(2)), because
   `mv` cannot do it portably (GNU needs `-T`; BSD `mv` follows a link to a directory) and `ln -sfn` / `ln -sfh` remove
-  and recreate. `--prefix DIR` installs into `DIR/share/devlog/app` and `DIR/bin` (default `~/.local`); the path of
-  the link it made is kept in `app/bin-link` for uninstall. A `devlog` that is not a link is never overwritten. When
+  and recreate. `--prefix DIR` installs into `DIR/share/shipwake/app` and `DIR/bin` (default `~/.local`); the path of
+  the link it made is kept in `app/bin-link` for uninstall. A `shipwake` that is not a link is never overwritten. When
   stdin is a pipe (`curl … | sh`) it asks through `/dev/tty` if there is one, and not at all otherwise or with
-  `--yes`. `DEVLOG_DOWNLOAD_URL` replaces the GitHub Releases URL for tests.
-- **Update and rollback.** `devlog update` lists releases from the GitHub API (through gh when it is logged in, else
-  the public API without a token; `DEVLOG_RELEASES_API` for tests), downloads the latest archive and SHA256SUMS with
+  `--yes`. `SHIPWAKE_DOWNLOAD_URL` replaces the GitHub Releases URL for tests.
+- **Update and rollback.** `shipwake update` lists releases from the GitHub API (through gh when it is logged in, else
+  the public API without a token; `SHIPWAKE_RELEASES_API` for tests), downloads the latest archive and SHA256SUMS with
   `fetch`, verifies exactly like install.sh, extracts beside the current version, makes the old one `previous`, removes
   older ones and switches `current`. The running process keeps its own files (the launcher resolves the real path),
-  so the new version takes over at the next `devlog start`, which backs up the database before migrating. Skills that
-  devlog installed are refreshed by the new version's own `skills install`. `--rollback` swaps `current` and
+  so the new version takes over at the next `shipwake start`, which backs up the database before migrating. Skills that
+  Shipwake installed are refreshed by the new version's own `skills install`. `--rollback` swaps `current` and
   `previous`; the database keeps migrations a newer version applied (they are forward-only), and the backup made
   before them is next to it. The web footer's notice uses the same release list, cached a day. `update` and
   `uninstall` refuse in a development build and say to use git; a copy not installed by install.sh (extracted by hand,
   or by mise) is left to whoever installed it.
-- **Uninstall** removes devlog's skills (only folders with the `.devlog-version` marker or links to them), the
-  `devlog` link (only if it points into the app folder) and the app folder. `--purge` also deletes
-  `~/.local/share/devlog` and `~/.config/devlog`, after typing "purge" at a terminal, or with `--yes`; without a
+- **Uninstall** removes Shipwake's skills (only folders with the `.shipwake-version` marker or links to them), the
+  `shipwake` link (only if it points into the app folder) and the app folder. `--purge` also deletes
+  `~/.local/share/shipwake` and `~/.config/shipwake`, after typing "purge" at a terminal, or with `--yes`; without a
   terminal and without `--yes` it refuses (exit 2).
-- **`devlog start` moved to the new CLI** without the old git logic (no switching a clone to a tag, no `--dev`);
-  `devlog link` is gone, install.sh links instead.
+- **`shipwake start` moved to the new CLI** without the old git logic (no switching a clone to a tag, no `--dev`);
+  `shipwake link` is gone, install.sh links instead.
 - **mise.** mise's `github:` backend scores release assets: an archive gets +10, a name starting with the repository's
   +20, checksum files a penalty, and an asset that names no OS or architecture loses nothing; it strips the single top
   folder and puts `bin/` on PATH, and it verifies the checksum file and the attestation itself. So
-  `mise use -g github:WillyWilliam00/devlog` works with no special naming or options (checked against mise's
+  `mise use -g github:WillyWilliam00/Shipwake` works with no special naming or options (checked against mise's
   `src/backend/asset_matcher.rs` and its github backend docs); such a copy updates with `mise upgrade`.
 - **Tests.** Vitest covers version comparison, the release list, checksum mismatches, attestation results, extract,
   switch, prune, rollback and removal (mocked `fetch` and gh, real tar in temporary folders). `npm run test:install`
   (`scripts/test-install.sh`, CI's `install` job on Node 22.16) builds the bundle and a fake 0.0.1, serves them from a
   local folder laid out like GitHub Releases with a fake releases API, and in a temporary HOME runs install.sh (a bad
-  checksum is refused), `devlog start` with `/api/health` and the index page, `update --check`, `update`, two
+  checksum is refused), `shipwake start` with `/api/health` and the index page, `update --check`, `update`, two
   rollbacks, install.sh piped from curl, `uninstall` (data kept) and `uninstall --purge`. CI stays Ubuntu only: macOS
   is checked by hand before a release (CONTRIBUTING.md).
 
 ### Phase 4: the old implementation removed
 
-- **Removed**: `src/`, `web/`, `tests/`, the `./devlog` launcher, the legacy `test` CI job (`test (22.16)`, `test (22)`,
+- **Removed**: `src/`, `web/`, `tests/`, the `./shipwake` launcher, the legacy `test` CI job (`test (22.16)`, `test (22)`,
   `test (lts/*)`), the `test:legacy` and `typecheck:legacy` scripts (the root tsconfig now type-checks only the tooling:
   `typecheck:tooling`), their exclusions in ESLint, knip and Prettier, and guard-paths' rule for those folders.
 - **Release channel leftovers removed**: `channel` in the example config and the `not-at-tag` update reason (with
   `at_tag` and its footer message) could no longer happen with a bundle install. The version info keeps `release` or
-  `dev`, which says how devlog runs (a bundle or the sources), not what it follows.
+  `dev`, which says how Shipwake runs (a bundle or the sources), not what it follows.
 - **Version comparison stays without `semver`** (owner's decision): versions are plain `X.Y.Z` tags, compared by a small
   function with its tests.
 - **Docs for the bundle install**: README, `docs/agents/setup.md` (install with install.sh, never a clone) and
   `daily-update.md` (runs from any directory). The README screenshots are taken by Playwright from the demo data
-  (`frontend/e2e/readme-screenshots.ts`, `npm run screenshots -w @devlog/frontend`), so they can be regenerated when the
+  (`frontend/e2e/readme-screenshots.ts`, `npm run screenshots -w @shipwake/frontend`), so they can be regenerated when the
   UI changes. Prettier now formats the README, CONTRIBUTING.md, `docs/`, `examples/` and `seed/`;
   the changelog, the generated schema and the product skills stay excluded.
+
+## Renamed from devlog to Shipwake before the first release (2026-12-17)
+
+The project was called devlog until the rewrite was done; it was renamed to Shipwake before its first release.
+Everything moved at once, with no backward compatibility (nobody used it yet, see "No backward compatibility"):
+the command (`shipwake`), the packages (`@shipwake/*`), the user's folders (`~/.config/shipwake`,
+`~/.local/share/shipwake`, `~/.local/bin/shipwake`), the `SHIPWAKE_*` environment variables, the product skills
+(`shipwake-record`, `shipwake-recall`), the release assets (`shipwake-<version>.tar.gz`), the repository
+(`WillyWilliam00/Shipwake`; GitHub redirects the old URLs) and the leak scan's denylist (`.git/shipwake-denylist.txt`).
+There are no aliases for the old command and no migration of old folders.
+
+- **Shipwake** in prose, in the UI and in the repository name (`WillyWilliam00/Shipwake`), **shipwake** for the
+  command, packages, files and folders.
+- `CHANGELOG.md` keeps its history under the old name (release-please owns it).
+- The old name cannot come back: `scripts/old-name.test.ts` fails when `git grep -i` finds it in any tracked file but
+  `CHANGELOG.md` and this file.
 
 ## "Your profile" is computed, never written
 
@@ -469,39 +485,39 @@ technology is one edit away, a wrong one pollutes the page and returns on the ne
 A pull request can close several tickets. Tasks and sources are many-to-many (`task_sources`): such a PR
 is recorded as one entry per ticket, each with the same source, so every ticket stays its own task and
 search finds each one by its key. A source's queue state (pending, done, skipped) stays on the source.
-`devlog add` only ever adds links; it never moves a source from one task to another.
+`shipwake add` only ever adds links; it never moves a source from one task to another.
 
 Up to 0.1.0 a source had a single task, so a PR with three tickets was often recorded as one task whose
 ticket was "A-1 A-2 A-3". The 0.2.0 migration moves the existing links to `task_sources` but does not
 split those tasks: splitting cannot be done without guessing (which part of the summary, the solution and
 the learnings belongs to which ticket; whether "A-1 follow-up" is a list of keys at all), and a migration
-that rewrites what the owner wrote cannot be reviewed. `devlog doctor` lists such tasks instead, and
-`devlog task split ID` splits one explicitly: one task per key, linked to the same sources, each starting
-with a copy of the text, keywords, technologies and learnings, to be refined with `devlog task edit` and
-`devlog learning edit|delete`. A key that already has its own task keeps its own text and only gains the
+that rewrites what the owner wrote cannot be reviewed. `shipwake doctor` lists such tasks instead, and
+`shipwake task split ID` splits one explicitly: one task per key, linked to the same sources, each starting
+with a copy of the text, keywords, technologies and learnings, to be refined with `shipwake task edit` and
+`shipwake learning edit|delete`. A key that already has its own task keeps its own text and only gains the
 links. Only ticket fields made of keys (`ABC-123`) separated by spaces, commas or semicolons are split.
 
 ## Corrections go through the CLI too
 
-`devlog add` matches a task's learnings by title, so re-running an extraction updates them; a wrong title
-cannot be fixed that way, it would add a second learning. `devlog learning edit` and `devlog task edit`
-change titles, text, keywords and technologies in place, and `devlog learning delete` removes a learning;
+`shipwake add` matches a task's learnings by title, so re-running an extraction updates them; a wrong title
+cannot be fixed that way, it would add a second learning. `shipwake learning edit` and `shipwake task edit`
+change titles, text, keywords and technologies in place, and `shipwake learning delete` removes a learning;
 the web UI offers the same for learnings to the owner. Full-text search follows through the triggers.
-A technology left without tasks and learnings is listed by `devlog tech review` as unused and deleted only
-on request (`devlog tech delete`, which refuses while it is still linked): an empty technology may be about
+A technology left without tasks and learnings is listed by `shipwake tech review` as unused and deleted only
+on request (`shipwake tech delete`, which refuses while it is still linked): an empty technology may be about
 to be used again, and its aliases are worth keeping until the owner decides.
 
 ## "Not a technology" is remembered
 
 Some names the agent tags are not technologies for the owner (an internal service that was only involved,
-a team name). Removing one used to take an edit per task and learning plus `devlog tech delete`, and the
-next extraction created it again. `devlog tech ignore NAME` (the "Not a technology" button on the review
+a team name). Removing one used to take an edit per task and learning plus `shipwake tech delete`, and the
+next extraction created it again. `shipwake tech ignore NAME` (the "Not a technology" button on the review
 card and the technology page) does it in one transaction: unlinks it from every task and learning,
-deletes it, and stores its normalized name and aliases in `ignored_techs` (migration 0003). `devlog add`
+deletes it, and stores its normalized name and aliases in `ignored_techs` (migration 0003). `shipwake add`
 then drops those names, also as a parent or in a learning, and reports them in `ignored_technologies`:
 not an error, because rejecting the whole entry over one tag would stop the agent's run for nothing. The
 skill tells the agent not to re-add them under another spelling. Edits (`task edit --add-tech`, the
-learning editor) refuse an ignored name with a message pointing to `devlog tech unignore`, since there the
+learning editor) refuse an ignored name with a message pointing to `shipwake tech unignore`, since there the
 owner is choosing it explicitly. Unignoring restores the whole group of names but not the links removed,
 which are gone with the technology; the next entry naming it creates it again. The ignore list is data,
 not config: it is about this log's content, like aliases.
@@ -511,7 +527,7 @@ not config: it is about this log's content, like aliases.
 A technology the agent created can be a name the owner does not recognize when reviewing it ("Vaul"). Every
 technology in the web UI (the review cards, the table of all technologies, the technology page) has a
 "Where from?" button that opens a native modal `<dialog>` with the tasks and learnings tagged with it, each
-with its pull requests and commits linked to GitHub; `devlog tech show NAME` prints the same, and both read
+with its pull requests and commits linked to GitHub; `shipwake tech show NAME` prints the same, and both read
 `GET /api/tech/:id/sources`, which readers can use like the other read endpoints. The data is only what is
 already recorded (`task_tech`, `learning_tech`, `task_sources`); a learning's sources are its task's. There
 is deliberately no description of the technology or documentation link: the record skill would have to
@@ -522,9 +538,9 @@ loaded on open, one per page, and closes when a link inside it is followed.
 
 Search finds every repository the user touched, including ones they would not want in their log (a
 client's repository, a one-off contribution). collect therefore still queues a never-seen repository's
-sources, so nothing is lost, but marks the repository `pending-approval` in `repos`, and `devlog queue`
+sources, so nothing is lost, but marks the repository `pending-approval` in `repos`, and `shipwake queue`
 does not hand those sources to the agent (they are counted as `awaiting_approval`). The owner keeps or
-excludes it (`devlog repos approve|exclude`, or the notice shown to the owner on every page and in
+excludes it (`shipwake repos approve|exclude`, or the notice shown to the owner on every page and in
 Settings › Repositories); the agent never decides, it tells the human. Excluding adds the repository to
 the config's `exclude_repos` and marks its queued sources skipped with a note. The config stays the
 source of truth for manual choices: `include_repos` are approved, `exclude_owners`/`exclude_repos` are
@@ -552,12 +568,12 @@ as a duplicate. Search expands a technology in the query to all its names.
 
 GitHub's `contributionsCollection` returns nothing for most organization repositories, so repositories
 are discovered with the search API (merged PRs and commits by the user), then filtered by
-config exclusions and extended with manual additions. For each repository devlog lists the user's merged
+config exclusions and extended with manual additions. For each repository Shipwake lists the user's merged
 PRs and the commits they authored on central branches (main, master, staging, develop, production by
 default): direct commits and merges are work too.
 Discovery never pages through every hit, because search allows 30 requests per minute and GitHub's secondary
 rate limit stops bursts: it searches once with 100 results, then again excluding the repositories already
-seen (`-repo:a/b`) until nothing new turns up, and gets exact counts for `devlog repos` from one `repo:`
+seen (`-repo:a/b`) until nothing new turns up, and gets exact counts for `shipwake repos` from one `repo:`
 search's `total_count` where a round was incomplete. Search calls are spaced about 2 s apart, and every gh
 call that hits a rate limit waits (`retry-after`, the primary limit's reset, or 60 s doubling, at most about
 5 minutes per call) and is retried; other errors fail at once. Commits that belong to one of the user's PRs (its
@@ -572,7 +588,7 @@ Everything is queued in `sources` with a unique `(repo, kind, ref)`, so collecti
 ## gh, not a token of our own
 
 All GitHub access goes through the `gh` CLI the developer already uses. When the configured account is
-not the active one, devlog passes that account's token to `gh` through `GH_TOKEN` for its own calls,
+not the active one, Shipwake passes that account's token to `gh` through `GH_TOKEN` for its own calls,
 so the active account is never switched.
 
 ## Tailscale or local only, identity instead of tokens
@@ -583,10 +599,10 @@ everything, other tailnet users can read (or nothing, per config), loopback is t
 passwords or tokens to leak. Because loopback is trusted, the server also refuses unknown `Host` headers
 (DNS rebinding) and cross-origin or non-JSON writes (CSRF).
 
-Without Tailscale devlog runs in local-only mode instead of refusing to start (up to 0.2.0 it refused):
+Without Tailscale Shipwake runs in local-only mode instead of refusing to start (up to 0.2.0 it refused):
 it binds 127.0.0.1 alone, prints `http://localhost:<port>`, the loopback caller is the owner and there are
 no readers (non-loopback callers are refused without asking `tailscale whois`, should one ever get in).
-Tailscale is what makes devlog useful from a phone, but it is a second install and a login, and a
+Tailscale is what makes Shipwake useful from a phone, but it is a second install and a login, and a
 developer who only wants the log on their own machine should not need it. The mode is chosen at start:
 `--local` or config `network = "local"` force local only; `network = "auto"` (default) uses Tailscale when
 `tailscale ip -4` answers; `network = "tailscale"` refuses to start without it, for owners who would
@@ -612,11 +628,11 @@ Kiro CLI 3.7.1+ and Factory Droid (sources: agentskills.io's client implementati
 skills docs, vercel-labs/skills `src/agents/definitions.ts`). Claude Code reads only `~/.claude/skills`
 (or `$CLAUDE_CONFIG_DIR/skills`) and follows symlinks. Aider has no skills support.
 
-So devlog always writes one real copy to `~/.agents/skills/<name>/`, with a `.devlog-version` marker
+So Shipwake always writes one real copy to `~/.agents/skills/<name>/`, with a `.shipwake-version` marker
 (version and source), even when no agent is detected yet, and links `<claude dir>/skills/<name>` to it
 when Claude Code is present (`claude` on PATH, `~/.claude` or `$CLAUDE_CONFIG_DIR`), copying if the
-symlink fails. One copy means one place to refresh: `devlog update` reinstalls the skills after switching to
-the new version, wherever devlog had installed them. The agents are one table in `backend/src/system/skills.ts` (id, name,
+symlink fails. One copy means one place to refresh: `shipwake update` reinstalls the skills after switching to
+the new version, wherever Shipwake had installed them. The agents are one table in `backend/src/system/skills.ts` (id, name,
 detection markers, own skills folder, reads the shared folder or not), so supporting another agent is one
 row. `--agent`, `--skills-dir` and `--copy` are saved in the config, so updates install to the same places.
 
@@ -626,14 +642,14 @@ and any folder the owner adds, keeps the installer simple. An agent that reads b
 and `~/.agents/skills` may list each skill twice; both are the same files, and that is documented
 rather than worked around.
 
-devlog never overwrites or deletes a skill folder without its marker (or a symlink to its shared copy): it
-reports it, and `doctor` asks the human to move it. The one exception is a copy made by devlog 0.2.0 or
-older, from before the marker: a folder whose `SKILL.md` names the skill and devlog and holds no file devlog
+Shipwake never overwrites or deletes a skill folder without its marker (or a symlink to its shared copy): it
+reports it, and `doctor` asks the human to move it. The one exception is a copy made by Shipwake 0.2.0 or
+older, from before the marker: a folder whose `SKILL.md` names the skill and Shipwake and holds no file Shipwake
 never shipped is replaced, since otherwise every existing install would have to be cleaned by hand.
 
 ## Copy buttons work on plain http
 
-The Clipboard API exists only in secure contexts (https or localhost), and devlog is usually opened over
+The Clipboard API exists only in secure contexts (https or localhost), and Shipwake is usually opened over
 plain http from another device (`http://<tailscale-name>:8790`), where `navigator.clipboard` is undefined.
 Every copy button goes through one helper (`frontend/src/lib/clipboard.ts`): the
 Clipboard API when it exists, otherwise `document.execCommand("copy")` on a hidden textarea, run
@@ -644,8 +660,8 @@ region, so the result is never silent.
 
 ## Entries go through temporary files, and tests clean up
 
-The devlog-record skill writes each entry to a temporary file (`/tmp/devlog-entry-<ticket>.json`) and runs
-`devlog add FILE`, instead of piping a heredoc into `devlog add -`: agent permission systems often block
+The devlog-record skill writes each entry to a temporary file (`/tmp/shipwake-entry-<ticket>.json`) and runs
+`shipwake add FILE`, instead of piping a heredoc into `shipwake add -`: agent permission systems often block
 heredocs and pipes, and a file is easy to fix and re-run after a validation error. Those files hold the
 owner's work (ticket text, code details), so the skill deletes each one once it is recorded and checks
 that none is left at the end.
@@ -656,38 +672,38 @@ when a run left a new `devlog-*` folder in the temp dir.
 
 ## Installed from a git clone, running the latest release (history: the old implementation)
 
-Replaced by the release bundle (phase 3 above): users never clone the repository, `devlog update` downloads releases,
+Replaced by the release bundle (phase 3 above): users never clone the repository, `shipwake update` downloads releases,
 and the config's `channel` and the "not on the release tag" update notice are gone. The old design:
 
-devlog runs from its clone through the `./devlog` launcher; `devlog link` puts it on PATH. Configuration
+Shipwake runs from its clone through the `./shipwake` launcher; `shipwake link` puts it on PATH. Configuration
 and data live outside the clone (XDG paths), so the clone stays pristine.
 
 `main` is the development branch: it can be ahead of the last release, half-migrated, or broken between
 commits. Users should run what was released, so a clone is moved to a release tag:
 
-- The first `./devlog start` of an unconfigured clone that sits on a branch runs `git fetch --tags`, picks
+- The first `./shipwake start` of an unconfigured clone that sits on a branch runs `git fetch --tags`, picks
   the highest `vX.Y.Z` tag in semver order, and checks it out (refusing if tracked files have local
   changes, which it never touches). It then re-runs itself from the release's code to finish the setup.
   With no release yet it stays on the branch and warns that the version is unreleased.
-- Afterwards the version never changes by itself. Only `devlog update` moves it, and only to the latest
+- Afterwards the version never changes by itself. Only `shipwake update` moves it, and only to the latest
   release tag, backing up the database and running forward-only migrations first. It compares the checked-out
   commit with the tag's commit, not only the version string: a clone on `main` just before the release commit
   already says that version in `package.json` but is not the release, so it is moved to the tag. A clone whose
   version is newer than every release is never moved back, and neither is one whose database schema is newer
   than the tag's migrations.
-- `./devlog start --dev` (config `channel = "dev"`) never moves the clone. It is for working on devlog;
-  such a clone is updated with `git pull`, and `devlog update` says so instead of acting.
-- `devlog doctor` and the web footer show the version and channel, so it is always clear what runs.
+- `./shipwake start --dev` (config `channel = "dev"`) never moves the clone. It is for working on Shipwake;
+  such a clone is updated with `git pull`, and `shipwake update` says so instead of acting.
+- `shipwake doctor` and the web footer show the version and channel, so it is always clear what runs.
 
 release-please stays the only way releases are made (see Releases below).
 
 ## No automatic start (for now)
 
-devlog runs only while `devlog start` runs in a terminal; Ctrl+C stops it cleanly (connections closed,
+Shipwake runs only while `shipwake start` runs in a terminal; Ctrl+C stops it cleanly (connections closed,
 database checkpointed). A background service (systemd user unit, launchd agent) was built and then
 deferred: it adds platform-specific code that CI cannot exercise on macOS, needs extra steps to survive
-logout (`loginctl enable-linger`), must be restarted after every `devlog update`, and hides where and
-whether devlog is running. While devlog is young, an explicit foreground process is simpler to
+logout (`loginctl enable-linger`), must be restarted after every `shipwake update`, and hides where and
+whether Shipwake is running. While Shipwake is young, an explicit foreground process is simpler to
 understand, debug and update. Automatic start may come back later as an opt-in.
 
 ## Releases

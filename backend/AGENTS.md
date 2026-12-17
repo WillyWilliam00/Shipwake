@@ -1,4 +1,4 @@
-# backend (@devlog/backend): rules for agents
+# backend (@shipwake/backend): rules for agents
 
 The Node server and the CLI: Hono with Zod validation, Drizzle ORM on `node:sqlite`. Read the root
 [AGENTS.md](../AGENTS.md) first. Load the Drizzle skill through Intent before touching `src/db/` or `drizzle.config.ts`
@@ -17,7 +17,7 @@ The Node server and the CLI: Hono with Zod validation, Drizzle ORM on `node:sqli
 | `src/github/`         | The `gh` wrapper (retries, rate limits) and repository discovery; queueing is in services.         |
 | `src/system/`         | Tailscale, network, release and update, skills install.                                            |
 | `src/index.ts`        | What other workspaces may import: types only (`AppType`).                                          |
-| `src/dev.ts`          | `npm run devlog`: the CLI with the development defaults of `src/dev-env.ts` (data in `.dev/`).     |
+| `src/dev.ts`          | `npm run shipwake`: the CLI with the development defaults of `src/dev-env.ts` (data in `.dev/`).   |
 | `src/test-helpers.ts` | Invented entries, in-memory databases, temporary folders (`server/test-state.ts`: an API state).   |
 
 ## Rules
@@ -32,12 +32,12 @@ The Node server and the CLI: Hono with Zod validation, Drizzle ORM on `node:sqli
   expressible in the schema: they go in a custom drizzle-kit migration (`npx drizzle-kit generate --custom --name …`
   in `backend/`). Migrations are generated, forward-only and never edited once released.
 - **Zod at every route.** Validate params, query and JSON bodies with `zValidator` from `@hono/zod-validator`, with
-  schemas from `@devlog/shared` when the frontend uses them too. Responses are typed from the same schemas.
+  schemas from `@shipwake/shared` when the frontend uses them too. Responses are typed from the same schemas.
 - **Routes are chained** (`new Hono().get(…).post(…)`) and mounted with `.route()` in `app.ts`, so `AppType` stays
   complete; the frontend sees only that type.
 - **node:sqlite only.** No native modules (no better-sqlite3). The driver is `drizzle-orm/node-sqlite`; its queries
   are synchronous under the hood. WAL mode, foreign keys on.
-- **Never imports the frontend** (ESLint enforces it). Shared types and schemas live in `@devlog/shared`.
+- **Never imports the frontend** (ESLint enforces it). Shared types and schemas live in `@shipwake/shared`.
 - **Erasable TypeScript** (Node type stripping in dev; tsdown bundles for releases): no enums, namespaces or
   parameter properties; local imports end in `.ts`.
 - **Tests** next to the code (`*.test.ts`) with Vitest: routes through `testClient` from `hono/testing`, databases

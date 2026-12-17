@@ -1,4 +1,4 @@
-# frontend (@devlog/frontend): rules for agents
+# frontend (@shipwake/frontend): rules for agents
 
 The web UI: React 19 + Vite, TanStack Router (file routes), TanStack Query, Tailwind CSS v4 and shadcn/ui. Read the root
 [AGENTS.md](../AGENTS.md) first. Load the dev skills that match the task: `shadcn` and `vercel-react-best-practices`
@@ -25,7 +25,7 @@ The web UI: React 19 + Vite, TanStack Router (file routes), TanStack Query, Tail
 - **Data only through query hooks.** Server data is read and written only by TanStack Query hooks
   (`useQuery`/`useMutation` with `queryOptions`) in `src/features/<area>/`, which call the typed `hc` client from
   `src/lib/api.ts`. Never `fetch` in a component (ESLint forbids `fetch` outside `src/lib`). Validate responses with the
-  Zod schemas from `@devlog/shared` through `read(api.….$get(), schema)`, which also turns the API's error shape into an
+  Zod schemas from `@shipwake/shared` through `read(api.….$get(), schema)`, which also turns the API's error shape into an
   `ApiError`. Mutations invalidate the queries they change (`invalidate()`); the quick owner actions (keep, merge, "Not
   a technology", approve/exclude, learning delete, undo) are optimistic through `optimistic()` in `src/lib`: rollback and
   a toast on error.
@@ -33,8 +33,8 @@ The web UI: React 19 + Vite, TanStack Router (file routes), TanStack Query, Tail
   `["me"]`): the activity poll (`features/activity`) invalidates by these roots when the API's change counters move.
 - **Strings in `src/lib/i18n.ts`.** Every UI string goes through `t("key", { var })` (i18next conventions: `{{var}}`,
   `_one`/`_other` plurals by `count`), so a translation library can replace it later.
-- **Types from the backend, code from shared.** The frontend may import `@devlog/shared` and only `import type` from
-  `@devlog/backend` (for `AppType`); no `node:*` modules or Node globals. ESLint enforces it.
+- **Types from the backend, code from shared.** The frontend may import `@shipwake/shared` and only `import type` from
+  `@shipwake/backend` (for `AppType`); no `node:*` modules or Node globals. ESLint enforces it.
 - **Routes stay thin.** A route file wires the URL to feature components; logic and markup live in `features/`.
   Search params are validated (Zod) in the route.
 - **Reuse before creating.** Before writing a component, search `src/components/ui/`, `src/components/` and
@@ -48,7 +48,7 @@ The web UI: React 19 + Vite, TanStack Router (file routes), TanStack Query, Tail
   languages loaded on demand). Never render markdown ad hoc or with `dangerouslySetInnerHTML`; raw HTML stays off.
 - **Command palette** (Ctrl+K / ⌘K) is built on shadcn's `Command` (cmdk); notifications use `sonner` through
   `components/ui/sonner`.
-- **Forms** use TanStack Form with Zod schemas from `@devlog/shared`; tables use TanStack Table with shadcn's `Table`.
+- **Forms** use TanStack Form with Zod schemas from `@shipwake/shared`; tables use TanStack Table with shadcn's `Table`.
 - **Accessibility.** Semantic elements first (`button`, `a`, `nav`, `main`, headings in order), a label for every
   control, visible focus, keyboard reachable dialogs and menus (Radix through shadcn handles focus traps), `role="status"`
   or toasts for async results, text alternatives for icons that carry meaning, color never the only signal. The UI is
@@ -56,13 +56,13 @@ The web UI: React 19 + Vite, TanStack Router (file routes), TanStack Query, Tail
 - **Tests** next to the code (`*.test.tsx`): Vitest + Testing Library + user-event, network mocked with msw
   (`src/test/msw.ts`, unhandled requests fail). Query by role and label, as a user would. Three levels: component tests
   with msw (every state: loading skeleton, empty, error, owner vs reader, optimistic rollback), a few integration tests
-  in `src/test/integration/` against the real Hono app (`@devlog/backend/testing`: hc's fetch is `app.request`, on a
+  in `src/test/integration/` against the real Hono app (`@shipwake/backend/testing`: hc's fetch is `app.request`, on a
   temporary demo database), and Playwright in `e2e/` (`npm run test:e2e`: build, then Chromium at desktop and phone
   width against the real server with a fresh demo database). Only Chromium is installed.
 
 ## Vercel React best practices: what does not apply
 
-The `vercel-react-best-practices` skill targets Next.js too. devlog is a client-rendered Vite SPA served by its own
+The `vercel-react-best-practices` skill targets Next.js too. Shipwake is a client-rendered Vite SPA served by its own
 Node server, so skip:
 
 - every `server-*` rule (RSC, server actions, `React.cache`, `after()`, LRU caches): there are no React Server

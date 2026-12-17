@@ -19,7 +19,7 @@ export default defineConfig(
     "tests/",
     "skills/",
     ".agents/",
-    ".claude/",
+    ".claude/skills/",
     "**/dist/",
     "**/coverage/",
     "frontend/src/routeTree.gen.ts",
@@ -44,7 +44,14 @@ export default defineConfig(
 
   // Node code: backend, shared, tooling.
   {
-    files: ["backend/**/*.ts", "shared/**/*.ts", "scripts/**/*.ts", "*.js", "frontend/*.ts"],
+    files: [
+      "backend/**/*.ts",
+      "shared/**/*.ts",
+      "scripts/**/*.ts",
+      ".claude/hooks/**/*.ts",
+      "*.{js,ts}",
+      "frontend/*.ts",
+    ],
     languageOptions: { globals: globals.node },
   },
 

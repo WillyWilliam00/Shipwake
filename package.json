@@ -22,9 +22,10 @@
     "dev": "node --experimental-strip-types --disable-warning=ExperimentalWarning scripts/dev.ts",
     "devlog": "node --experimental-strip-types --disable-warning=ExperimentalWarning backend/src/dev.ts",
     "build": "npm run build -w @devlog/frontend",
-    "test": "npm run test:legacy && npm run test:workspaces",
+    "test": "npm run test:legacy && npm run test:workspaces && npm run test:tooling",
     "test:legacy": "node --experimental-strip-types --disable-warning=ExperimentalWarning --test \"tests/**/*.test.ts\"",
     "test:workspaces": "npm run test --workspaces --if-present",
+    "test:tooling": "vitest run",
     "typecheck": "npm run typecheck:legacy && npm run typecheck --workspaces --if-present",
     "typecheck:legacy": "tsc --noEmit -p .",
     "lint": "eslint .",
@@ -53,7 +54,8 @@
     "prettier": "^3.10.3",
     "prettier-plugin-tailwindcss": "^0.8.1",
     "typescript": "^6.0.3",
-    "typescript-eslint": "^8.76.0"
+    "typescript-eslint": "^8.76.0",
+    "vitest": "^5.1.2"
   },
   "allowScripts": {
     "lefthook": true

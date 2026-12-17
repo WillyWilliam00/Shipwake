@@ -34,6 +34,7 @@
     "knip": "knip",
     "jscpd": "jscpd",
     "scan-leaks": "node --experimental-strip-types --disable-warning=ExperimentalWarning scripts/scan-leaks.ts",
+    "check:deps": "node --experimental-strip-types --disable-warning=ExperimentalWarning scripts/check-deps-recorded.ts",
     "check": "npm run format:check && npm run lint && npm run typecheck && npm run knip && npm run jscpd && npm test",
     "hooks:install": "lefthook install",
     "skills:list": "intent list",

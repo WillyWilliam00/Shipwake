@@ -2,6 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import {
   BookOpenIcon,
+  ChartColumnIcon,
   CpuIcon,
   DownloadIcon,
   HistoryIcon,
@@ -142,6 +143,11 @@ export function CommandPalette() {
       run: () => void navigate({ to: "/search", search: text.trim() ? { q: text.trim() } : {} }),
     },
     { icon: <CpuIcon />, label: t("palette.go.tech"), run: () => void navigate({ to: "/tech", search: {} }) },
+    {
+      icon: <ChartColumnIcon />,
+      label: t("palette.go.profile"),
+      run: () => void navigate({ to: "/profile", search: {} }),
+    },
     ...(owner
       ? [
           {

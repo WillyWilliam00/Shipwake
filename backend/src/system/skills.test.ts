@@ -49,7 +49,7 @@ const lstatSafe = (p: string) => {
 describe("skills installer", () => {
   it("has one row per agent; Claude Code is the only one needing its own folder", () => {
     expect(new Set(AGENTS.map((a) => a.id)).size).toBe(AGENTS.length);
-    expect(AGENTS.filter((a) => a.skillsDir).map((a) => a.id)).toEqual(["claude"]);
+    expect(AGENTS.filter((a) => a.skillsDirs).map((a) => a.id)).toEqual(["claude"]);
     for (const id of [
       "codex",
       "gemini",
@@ -76,7 +76,11 @@ describe("skills installer", () => {
     const cfgDir = join(e.home, "claude-config");
     const withVar = { ...e, env: { ...e.env, CLAUDE_CONFIG_DIR: cfgDir } };
     expect(detectAgents(withVar)[0]?.id).toBe("claude");
-    expect(targets({}, withVar).find((x) => x.id === "claude")?.dir).toBe(join(cfgDir, "skills"));
+    expect(
+      targets({}, withVar)
+        .filter((x) => x.id === "claude")
+        .map((x) => x.dir),
+    ).toEqual([join(cfgDir, "skills"), join(e.home, ".claude", "skills")]);
   });
 
   it("writes a real copy with a marker in ~/.agents/skills and a symlink for Claude Code", () => {
@@ -106,6 +110,46 @@ describe("skills installer", () => {
     expect(s.targets.map((x) => x.kind)).toEqual(["shared", "agent"]);
     expect(installSkills({}, e).conflicts).toEqual([]);
     expect(skillsStatus({}, e).ok).toBe(true);
+  });
+
+  it("with CLAUDE_CONFIG_DIR links into it and into ~/.claude/skills; status and uninstall cover both", () => {
+    const base = sandbox();
+    const cfgDir = join(base.home, "claude-work");
+    const e = { ...base, env: { ...base.env, CLAUDE_CONFIG_DIR: cfgDir } };
+    const dirs = [join(cfgDir, "skills"), join(e.home, ".claude", "skills")];
+    const r = installSkills({}, e);
+    expect(r.conflicts).toEqual([]);
+    for (const dir of dirs) {
+      for (const name of SKILLS) {
+        expect(lstatSync(join(dir, name)).isSymbolicLink()).toBe(true);
+        expect(readlinkSync(join(dir, name))).toBe(join(e.home, ".agents", "skills", name));
+      }
+    }
+    expect(r.agents.find((a) => a.id === "claude")?.how).toBe(`link in ${dirs[0]} and ${dirs[1]}`);
+    const s = skillsStatus({}, e);
+    expect(s.ok).toBe(true);
+    expect(s.targets.filter((x) => x.kind === "agent").map((x) => x.dir)).toEqual(dirs);
+    // a folder of the owner's own in ~/.claude/skills is reported, never replaced or removed
+    rmSync(join(dirs[1], "shipwake-recall"));
+    const mine = join(dirs[1], "shipwake-recall");
+    mkdirSync(mine);
+    writeFileSync(join(mine, "SKILL.md"), "my own version\n");
+    expect(installSkills({}, e).conflicts.map((c) => c.path)).toEqual([mine]);
+    const u = uninstallSkills({}, e);
+    expect(u.removed.sort()).toEqual(
+      [
+        join(dirs[0], "shipwake-record"),
+        join(dirs[0], "shipwake-recall"),
+        join(dirs[1], "shipwake-record"),
+        join(e.home, ".agents", "skills", "shipwake-record"),
+        join(e.home, ".agents", "skills", "shipwake-recall"),
+      ].sort(),
+    );
+    expect(u.kept.map((k) => k.path)).toEqual([mine]);
+    expect(readFileSync(join(mine, "SKILL.md"), "utf8")).toBe("my own version\n");
+    // CLAUDE_CONFIG_DIR pointing at ~/.claude is one folder, not two
+    const same = { ...base, env: { ...base.env, CLAUDE_CONFIG_DIR: join(base.home, ".claude") } };
+    expect(targets({}, same).filter((x) => x.id === "claude")).toHaveLength(1);
   });
 
   it("writes only the shared copy without Claude Code; --agent claude adds the link anyway", () => {

@@ -173,13 +173,13 @@ Everything stays on your machine: Shipwake has no account, no cloud service and 
 your own `gh` (and to the GitHub Releases API to look for updates); the reading and judging is done by the coding
 agent you already use.
 
-| What          | Where                                                                          |
-| ------------- | ------------------------------------------------------------------------------ |
-| Database      | `~/.local/share/shipwake/shipwake.db` (plus backups before migrations)         |
-| Configuration | `~/.config/shipwake/config.toml` ([example](examples/config.example.toml))     |
-| The app       | `~/.local/share/shipwake/app/<version>`, replaced by `shipwake update`         |
-| The command   | `~/.local/bin/shipwake`                                                        |
-| Agent skills  | `~/.agents/skills/shipwake-*`, linked from `~/.claude/skills/` for Claude Code |
+| What          | Where                                                                                                             |
+| ------------- | ----------------------------------------------------------------------------------------------------------------- |
+| Database      | `~/.local/share/shipwake/shipwake.db` (plus backups before migrations)                                            |
+| Configuration | `~/.config/shipwake/config.toml` ([example](examples/config.example.toml))                                        |
+| The app       | `~/.local/share/shipwake/app/<version>`, replaced by `shipwake update`                                            |
+| The command   | `~/.local/bin/shipwake`                                                                                           |
+| Agent skills  | `~/.agents/skills/shipwake-*`, linked from `~/.claude/skills/` (and `$CLAUDE_CONFIG_DIR/skills/`) for Claude Code |
 
 `$XDG_DATA_HOME` and `$XDG_CONFIG_HOME` are respected. The app folder holds no data, so updating or reinstalling never
 touches it.
@@ -199,7 +199,7 @@ refuse to run without it.
 
 **Agent skills.** `shipwake skills install` (or the wizard's skills step) puts `shipwake-record` and `shipwake-recall` in
 `~/.agents/skills/`, the shared folder read by Codex, Gemini CLI, Cursor, GitHub Copilot, OpenCode and others, and
-links them from `~/.claude/skills/` when Claude Code is installed. `--agent ID` and `--skills-dir PATH` add more
+links them from `~/.claude/skills/` when Claude Code is installed (and from `$CLAUDE_CONFIG_DIR/skills/` too when that is set). `--agent ID` and `--skills-dir PATH` add more
 places, `--copy` writes copies instead of links; `shipwake skills status` shows where they are. Shipwake never overwrites
 or deletes a skill folder it did not create.
 

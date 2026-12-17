@@ -69,7 +69,7 @@ export function requirements(network: NetworkSetting = loadConfig().network): Ch
   );
   out.push(tailscaleCheck(network));
   const clis = detectAgents(undefined, { cliOnly: true })
-    .filter((a) => a.readsShared || a.skillsDir)
+    .filter((a) => a.readsShared || a.skillsDirs)
     .map((a) => a.name);
   out.push(
     check(

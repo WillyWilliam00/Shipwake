@@ -18,7 +18,7 @@
     "frontend": {
       // shadcn components (src/components/ui) are entries: they are added before pages use them.
       // src/lib/utils.ts is the `utils` alias shadcn's CLI expects (components.json).
-      "entry": ["src/main.tsx", "src/routes/**/*.tsx", "src/components/ui/*.tsx", "src/lib/utils.ts"],
+      "entry": ["src/main.tsx", "src/routes/**/*.tsx", "src/components/ui/*.tsx", "src/lib/utils.ts", "e2e/*.spec.ts"],
       "project": ["src/**/*.{ts,tsx,css}"],
     },
   },

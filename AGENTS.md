@@ -89,19 +89,21 @@ created by the phase that adds their first file.
 
 Node >= 22.16 (node:sqlite with FTS5). `npm ci` installs every workspace.
 
-| Command             | What it does                                                                        |
-| ------------------- | ----------------------------------------------------------------------------------- |
-| `npm run dev`       | backend in watch mode (API on 8792) and Vite (8793, all interfaces, proxies `/api`) |
-| `npm run devlog`    | the new CLI from the sources (`npm run devlog -- search webhook`), data in `.dev/`  |
-| `npm test`          | old tests (node:test), Vitest in every workspace and for the hooks and scripts      |
-| `npm run lint`      | ESLint on the new workspaces (`npm run format` / `format:check` for Prettier)       |
-| `npm run typecheck` | tsc for the old code and every workspace                                            |
-| `npm run knip`      | unused files, exports and dependencies in the new workspaces                        |
-| `npm run jscpd`     | copy-paste detection in the new workspaces                                          |
-| `npm run build`     | production build of the frontend                                                    |
-| `npm run check`     | all of the above except dev and build, as CI runs them                              |
+| Command             | What it does                                                                         |
+| ------------------- | ------------------------------------------------------------------------------------ |
+| `npm run dev`       | backend in watch mode (API on 8792) and Vite (8793, all interfaces, proxies `/api`)  |
+| `npm run devlog`    | the new CLI from the sources (`npm run devlog -- search webhook`), data in `.dev/`   |
+| `npm test`          | old tests (node:test), Vitest in every workspace and for the hooks and scripts       |
+| `npm run test:e2e`  | builds the frontend, then Playwright (Chromium) against the real server on port 8794 |
+| `npm run lint`      | ESLint on the new workspaces (`npm run format` / `format:check` for Prettier)        |
+| `npm run typecheck` | tsc for the old code and every workspace                                             |
+| `npm run knip`      | unused files, exports and dependencies in the new workspaces                         |
+| `npm run jscpd`     | copy-paste detection in the new workspaces                                           |
+| `npm run build`     | production build of the frontend                                                     |
+| `npm run check`     | all of the above except dev, build and test:e2e, as CI runs them                     |
 
-Ports: never 3773 or 8790 (an installed devlog); override with `DEVLOG_API_PORT` / `DEVLOG_WEB_PORT`. Stop every dev
+Ports: never 3773 or 8790 (an installed devlog); override with `DEVLOG_API_PORT` / `DEVLOG_WEB_PORT` (and
+`DEVLOG_E2E_PORT` for Playwright). Stop every dev
 server you start. Lint, knip and jscpd cover only `frontend/`, `backend/`, `shared/` and `scripts/`.
 
 - TypeScript everywhere, `strict`. The backend runs through Node type stripping: erasable syntax only (no enums,

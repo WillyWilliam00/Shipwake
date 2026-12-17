@@ -4,13 +4,13 @@ import { kindSchema } from "./entry.ts";
 
 const id = z.number().int();
 /** A calendar day, YYYY-MM-DD (UTC, like every date devlog stores). */
-const daySchema = z.iso.date();
+export const daySchema = z.iso.date();
 
 /** A period: both days included. Without `from` it starts at the first recorded work (all time); `to` defaults to today. */
-const fromNotAfterTo = (q: { from?: string | undefined; to?: string | undefined }) =>
+export const fromNotAfterTo = (q: { from?: string | undefined; to?: string | undefined }) =>
   !q.from || !q.to || q.from <= q.to;
-const fromNotAfterToError = { message: "must not be after to", path: ["from"] };
-const periodFields = { from: daySchema.optional(), to: daySchema.optional() };
+export const fromNotAfterToError = { message: "must not be after to", path: ["from"] };
+export const periodFields = { from: daySchema.optional(), to: daySchema.optional() };
 
 export const periodQuerySchema = z.object(periodFields).refine(fromNotAfterTo, fromNotAfterToError);
 export type PeriodQuery = z.infer<typeof periodQuerySchema>;

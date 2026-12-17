@@ -372,8 +372,9 @@ only, behind Vite's proxy, which forwards the browser's Host.
 The profile page answers "what kind of developer am I, according to the work I actually did" from what is already
 recorded: no new table, no score kept anywhere, nothing for the agent or the owner to fill in. Everything is a query
 over a period (`from`/`to`, days included; without `from`, all time), readable by readers like the other pages:
-`GET /api/profile` (totals, technologies, tasks per repository) and `GET /api/technologies/:id/usage` (a
-technology's first and last use, tasks per month, the technologies used with it).
+`GET /api/profile` (totals, technologies, tasks per repository), `GET /api/technologies/:id/usage` (a
+technology's first and last use, tasks per month, the technologies used with it), `GET /api/activity/heatmap` and
+`GET /api/activity/days/:date` (below).
 
 - **Work is dated by its sources**: the day (UTC, like every stored date) a PR was merged or a commit was made. A task
   counts in a period when one of its PRs or commits falls in it, so a ticket worked on in March and May counts in both
@@ -391,10 +392,16 @@ technology's first and last use, tasks per month, the technologies used with it)
   records it, and inferring it from titles, branch names or commit prefixes would be a guess presented as a fact (most
   PR titles are free prose). The profile shows the share of tasks by repository instead. If it comes back, it should
   be a field the record skill fills, not a heuristic.
+- **Heatmap**: one cell per day like a contribution graph, counting either the tasks worked on that day or the PRs
+  merged and commits made (`by=tasks|sources`), filtered by repository (the task's) and technology (tagged on the
+  task); only days with work are sent, the client draws the empty ones. For all time the grid starts at the first
+  recorded work whatever the filters, so switching a filter does not reshape it. Clicking a day reads
+  `activity/days/:date`: that day's tasks with that day's PRs and commits. The grid is a small component of ours,
+  not a chart library: a table of buttons with labels is what screen readers and keyboards need.
 - **Speed**: every count starts from one Drizzle subquery over task-source links joined to their source and task,
   filtered by a text range on `sources.merged_at` (ISO dates compare as text), which a new index
-  (`sources_merged_at`) serves. Technology counts go through the existing `task_tech` indexes. A few thousand tasks
-  take milliseconds.
+  (`sources_merged_at`) serves. Technology counts go through the existing `task_tech` indexes. Measured on 3,000
+  invented tasks over three years: about 11 ms for a profile, 5 ms for an all-time heatmap, under 1 ms for a day.
 - **Demo data covers a year** (still invented): about sixty tasks across five repositories with technologies that come
   and go (jQuery, Webpack and Jenkins fading, Vitest and GitHub Actions growing), so the profile and screenshots look
   like real use.

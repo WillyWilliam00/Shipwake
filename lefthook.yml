@@ -1,4 +1,11 @@
-# Git hooks, installed by `npm install` (package.json allows lefthook's install script; skipped when CI is set) or `npm run hooks:install`.
+# Git hooks, installed by `npm install` (package.json allows lefthook's install script; skipped when CI is set) or
+# `npm run hooks:install`. They live in the clone's common .git/hooks, so every git worktree of a clone runs them, each
+# with its own lefthook.yml and node_modules. They cover every agent and human; never skip them (--no-verify, LEFTHOOK=0).
+# What each job does and how to change one: CONTRIBUTING.md, "Guards and hooks".
+
+# Fail instead of silently skipping the hooks when lefthook is not installed (run `npm ci` in the worktree).
+assert_lefthook_installed: true
+
 pre-commit:
   parallel: true
   jobs:
@@ -22,3 +29,16 @@ commit-msg:
       run: npx commitlint --edit {1}
     - name: leaks
       run: npm run -s scan-leaks -- --message-file {1}
+
+pre-push:
+  piped: true
+  jobs:
+    - name: not main
+      run: node --experimental-strip-types --disable-warning=ExperimentalWarning scripts/check-push.ts
+      use_stdin: true
+    - name: dependencies recorded
+      run: npm run -s check:deps
+    - name: typecheck
+      run: npm run typecheck
+    - name: vitest
+      run: npm run test:workspaces && npm run test:tooling

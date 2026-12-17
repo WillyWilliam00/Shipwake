@@ -134,7 +134,7 @@ Codex (`.codex/hooks.json`) and Cursor (`.cursor/hooks.json`).
 | Hook                                      | What it does                                                                                                                                                                                                          |
 | ----------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `guard-bash` (before shell commands)      | Blocks gh/tailscale account changes, pushes to main and force-pushes, merges and repository settings, skipping git hooks, `drizzle-kit push`, `sqlite3` writes outside `.dev/` and temp, risky `rm -r`, the denylist. |
-| `guard-paths` (before file edits)         | Blocks the old `src/`, `web/`, `tests/` (until phase 4), shadcn `components/ui/`, generated files, databases, `.env*`, `config.toml`, `.git/`, the user's devlog data and installed skills, the denylist.             |
+| `guard-paths` (before file edits)         | Blocks shadcn `components/ui/`, generated files, databases, `.env*`, `config.toml`, `.git/`, the user's devlog data and installed skills, the denylist.                                                               |
 | `fmt-lint-on-edit` (after file edits)     | Prettier and `eslint --fix` on the edited file; remaining ESLint errors come back to you: fix them now. Flags a stale `schema/entry.schema.json` and reminds of migrations.                                           |
 | `stop-check` (when you finish)            | Typecheck of the touched workspaces and `vitest related`; failures come back to you.                                                                                                                                  |
 | `denylist-notice` (session start)         | When the clone has no customer denylist: tell the human once. Never create, read or fill it yourself.                                                                                                                 |
@@ -147,7 +147,6 @@ Codex (`.codex/hooks.json`) and Cursor (`.cursor/hooks.json`).
   its tests, or turn a hook off for themselves (`.claude/settings.local.json`, Codex `/hooks`).
 - The agent hooks cover only the agents configured above; git hooks and CI cover every agent and human. They are a safety net,
   not a sandbox: the rules apply even where no hook catches you.
-- The `src/`, `web/`, `tests/` rule of guard-paths is removed in phase 4, together with the old code.
 
 ### Skills: dev skills vs product skills
 

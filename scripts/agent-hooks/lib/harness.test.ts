@@ -23,8 +23,12 @@ describe("Claude Code", () => {
       }),
     ).toEqual({ cwd: "/work/devlog/backend", command: "git push origin main", files: [], stopActive: false });
     expect(
-      claude("guard-paths", { cwd: "/work/devlog", tool_name: "Write", tool_input: { file_path: "src/cli.ts" } }).files,
-    ).toEqual(["/work/devlog/src/cli.ts"]);
+      claude("guard-paths", {
+        cwd: "/work/devlog",
+        tool_name: "Write",
+        tool_input: { file_path: "backend/src/cli/main.ts" },
+      }).files,
+    ).toEqual(["/work/devlog/backend/src/cli/main.ts"]);
     expect(
       claude("guard-paths", { cwd: "/w", tool_name: "NotebookEdit", tool_input: { notebook_path: "/w/n.ipynb" } })
         .files,
@@ -129,9 +133,9 @@ describe("Cursor", () => {
       ...roots,
       hook_event_name: "preToolUse",
       tool_name: "Write",
-      tool_input: { file_path: "src/cli.ts" },
+      tool_input: { file_path: "backend/src/cli/main.ts" },
     };
-    expect(parseInput("cursor", "guard-paths", write, {}).files).toEqual(["/work/devlog/src/cli.ts"]);
+    expect(parseInput("cursor", "guard-paths", write, {}).files).toEqual(["/work/devlog/backend/src/cli/main.ts"]);
     const edited = {
       ...roots,
       hook_event_name: "afterFileEdit",

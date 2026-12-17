@@ -1,6 +1,5 @@
-// Agent hook before a file edit: blocks writes to the old code, generated files, secrets, databases and the user's
-// devlog data. Rules and their limits: lib/path-rules.ts. The rule for src/, web/ and tests/ goes away in phase 4 of
-// the rewrite, with the old code.
+// Agent hook before a file edit: blocks writes to shadcn components, generated files, secrets, databases and the
+// user's devlog data. Rules and their limits: lib/path-rules.ts.
 import { existsSync, realpathSync } from "node:fs";
 import { homedir } from "node:os";
 import { basename, dirname, join } from "node:path";

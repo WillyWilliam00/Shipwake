@@ -10,9 +10,6 @@ const ctx: PathContext = {
 
 describe("guard-paths", () => {
   it.each([
-    ["/work/devlog/src/cli.ts", "old implementation"],
-    ["/work/devlog/web/app.js", "old implementation"],
-    ["/work/devlog/tests/cli.test.ts", "old implementation"],
     ["/work/devlog/frontend/src/components/ui/button.tsx", "npx shadcn@latest add"],
     ["/work/devlog/frontend/src/routeTree.gen.ts", "TanStack Router"],
     ["/work/devlog/schema/entry.schema.json", "npm run devlog -- schema"],

@@ -24,12 +24,6 @@ const under = (prefix: string) => (rel: string) => rel.startsWith(prefix);
 /** Rules for paths inside the repository, matched on the path relative to its root with `/` separators. */
 const REPO_RULES: Rule[] = [
   {
-    // Removed in phase 4 of the rewrite, together with the old code.
-    matches: (rel) => /^(src|web|tests)\//.test(rel),
-    message:
-      "src/, web/ and tests/ are the old implementation, kept unchanged as the reference for the rewrite until phase 4 removes them. Port the behaviour into frontend/, backend/ or shared/ instead.",
-  },
-  {
     matches: under("frontend/src/components/ui/"),
     message:
       "frontend/src/components/ui/ holds shadcn components: add them with `npx shadcn@latest add <name>` (in frontend/) and compose them in src/components/ or src/features/; never edit them.",

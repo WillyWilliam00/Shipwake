@@ -38,7 +38,7 @@ The Node server and the CLI: Hono with Zod validation, Drizzle ORM on `node:sqli
 - **node:sqlite only.** No native modules (no better-sqlite3). The driver is `drizzle-orm/node-sqlite`; its queries
   are synchronous under the hood. WAL mode, foreign keys on.
 - **Never imports the frontend** (ESLint enforces it). Shared types and schemas live in `@devlog/shared`.
-- **Erasable TypeScript** (Node type stripping in dev; tsdown bundles for releases in phase 3): no enums, namespaces or
+- **Erasable TypeScript** (Node type stripping in dev; tsdown bundles for releases): no enums, namespaces or
   parameter properties; local imports end in `.ts`.
 - **Tests** next to the code (`*.test.ts`) with Vitest: routes through `testClient` from `hono/testing`, databases
   `:memory:` or in a temporary folder removed after the test. Invented data only.

@@ -1,10 +1,6 @@
-# Docs and data files not formatted yet.
-/docs/agents/decisions.md
+# Generated (changelog, release manifest, entry schema) or shipped as written (product skills).
 /schema/
-/seed/
-/examples/
 /skills/
-/CONTRIBUTING.md
 /CHANGELOG.md
 /.release-please-manifest.json
 # Installed dev skills and generated files.

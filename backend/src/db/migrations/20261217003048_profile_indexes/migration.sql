@@ -1,0 +1,1 @@
+CREATE INDEX `sources_merged_at` ON `sources` (`merged_at`);

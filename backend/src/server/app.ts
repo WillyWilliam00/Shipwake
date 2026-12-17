@@ -3,6 +3,7 @@ import { guard, onError, fail, type AppEnv } from "./http.ts";
 import { activityRoutes } from "./routes/activity.ts";
 import { healthRoutes } from "./routes/health.ts";
 import { meRoutes } from "./routes/me.ts";
+import { profileRoutes } from "./routes/profile.ts";
 import { repoRoutes } from "./routes/repos.ts";
 import { searchRoutes } from "./routes/search.ts";
 import { setupRoutes } from "./routes/setup.ts";
@@ -20,6 +21,7 @@ export function createApp(state: AppState) {
     .route("/", meRoutes(state))
     .route("/", taskRoutes(state))
     .route("/", searchRoutes(state))
+    .route("/", profileRoutes(state))
     .route("/technologies", techRoutes(state))
     .route("/repos", repoRoutes(state))
     .route("/", setupRoutes(state))

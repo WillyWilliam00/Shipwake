@@ -599,5 +599,1490 @@
       }
     ],
     "commits": []
+  },
+  {
+    "days": 75,
+    "repo": "storefront",
+    "ticket": "NW-386",
+    "title": "feat(checkout): show delivery estimates on the shipping step",
+    "summary": "The shipping step now shows an estimated delivery window for each method, computed from the warehouse cut-off time.",
+    "problem": "",
+    "solution": "",
+    "keywords": [],
+    "technologies": [
+      {
+        "name": "SFRA",
+        "kind": "framework",
+        "parent": "Salesforce Commerce Cloud"
+      },
+      {
+        "name": "JavaScript",
+        "kind": "language"
+      },
+      {
+        "name": "ISML",
+        "kind": "language"
+      }
+    ],
+    "learnings": [],
+    "prs": [
+      {
+        "number": 443,
+        "additions": 120,
+        "deletions": 14
+      }
+    ],
+    "commits": []
+  },
+  {
+    "days": 79,
+    "repo": "payments-api",
+    "ticket": "NW-383",
+    "title": "fix(refunds): round partial refunds to the currency's minor unit",
+    "summary": "Partial refunds in JPY failed because amounts were sent with two decimals; amounts are now rounded with the currency's own exponent.",
+    "problem": "",
+    "solution": "",
+    "keywords": [],
+    "technologies": [
+      {
+        "name": "TypeScript",
+        "kind": "language"
+      },
+      {
+        "name": "Node.js",
+        "kind": "platform"
+      },
+      {
+        "name": "Adyen",
+        "kind": "service"
+      }
+    ],
+    "learnings": [
+      {
+        "title": "Currencies do not all have two decimals",
+        "body": "JPY has no minor unit and some currencies have three. Read the exponent from ISO 4217 data instead of multiplying by 100 everywhere.",
+        "technologies": ["Adyen"],
+        "keywords": []
+      }
+    ],
+    "prs": [
+      {
+        "number": 210,
+        "additions": 38,
+        "deletions": 9
+      }
+    ],
+    "commits": [
+      {
+        "sha": "48ac31239023b22d06bdc03aaf4873a8f6cd2b73",
+        "branch": "develop",
+        "message": "fix typo in the review comments",
+        "offset_days": 1
+      }
+    ]
+  },
+  {
+    "days": 83,
+    "repo": "search-service",
+    "ticket": "NW-380",
+    "title": "feat: synonyms managed from a versioned file",
+    "summary": "Search synonyms now live in a JSON file in the repository and are pushed to Algolia by CI, instead of being edited by hand in the dashboard.",
+    "problem": "",
+    "solution": "",
+    "keywords": [],
+    "technologies": [
+      {
+        "name": "Algolia",
+        "kind": "service"
+      },
+      {
+        "name": "TypeScript",
+        "kind": "language"
+      },
+      {
+        "name": "GitHub Actions",
+        "kind": "tool"
+      }
+    ],
+    "learnings": [],
+    "prs": [
+      {
+        "number": 36,
+        "additions": 210,
+        "deletions": 40
+      }
+    ],
+    "commits": []
+  },
+  {
+    "days": 88,
+    "repo": "infra",
+    "ticket": "NW-377",
+    "title": "ci: cache npm downloads across workflow runs",
+    "summary": "Workflows reuse the npm cache keyed by the lockfile, cutting install time from four minutes to under one.",
+    "problem": "",
+    "solution": "",
+    "keywords": [],
+    "technologies": [
+      {
+        "name": "GitHub Actions",
+        "kind": "tool"
+      }
+    ],
+    "learnings": [],
+    "prs": [
+      {
+        "number": 67,
+        "additions": 18,
+        "deletions": 6
+      }
+    ],
+    "commits": []
+  },
+  {
+    "days": 92,
+    "repo": "storefront",
+    "ticket": "NW-374",
+    "title": "refactor: drop jQuery from the mini cart",
+    "summary": "The mini cart is rewritten with plain DOM APIs and event delegation, the last component that needed jQuery on the cart page.",
+    "problem": "",
+    "solution": "",
+    "keywords": [],
+    "technologies": [
+      {
+        "name": "JavaScript",
+        "kind": "language"
+      },
+      {
+        "name": "jQuery",
+        "kind": "library"
+      },
+      {
+        "name": "SFRA",
+        "kind": "framework",
+        "parent": "Salesforce Commerce Cloud"
+      }
+    ],
+    "learnings": [
+      {
+        "title": "Event delegation survives re-rendered markup",
+        "body": "Listeners bound directly to elements are lost when a remote include replaces them. One listener on a stable container with `closest()` keeps working after every refresh.",
+        "technologies": ["JavaScript"],
+        "keywords": []
+      }
+    ],
+    "prs": [
+      {
+        "number": 436,
+        "additions": 180,
+        "deletions": 260
+      }
+    ],
+    "commits": [
+      {
+        "sha": "199570bcf0f54e3abba35f9d511769aed855fa8a",
+        "branch": "develop",
+        "message": "fix typo in the review comments",
+        "offset_days": 1
+      },
+      {
+        "sha": "0a517d01e60f03c3972384e5cab54a47b25f37c1",
+        "branch": "develop",
+        "message": "address review: clearer names",
+        "offset_days": 2
+      }
+    ]
+  },
+  {
+    "days": 97,
+    "repo": "payments-api",
+    "ticket": "NW-371",
+    "title": "test: move the payments suite from Jest to Vitest",
+    "summary": "The payments test suite runs on Vitest now, with the same assertions and half the startup time.",
+    "problem": "",
+    "solution": "",
+    "keywords": [],
+    "technologies": [
+      {
+        "name": "Vitest",
+        "kind": "tool"
+      },
+      {
+        "name": "Jest",
+        "kind": "tool"
+      },
+      {
+        "name": "TypeScript",
+        "kind": "language"
+      }
+    ],
+    "learnings": [],
+    "prs": [
+      {
+        "number": 205,
+        "additions": 95,
+        "deletions": 120
+      }
+    ],
+    "commits": []
+  },
+  {
+    "days": 103,
+    "repo": "infra",
+    "ticket": "NW-368",
+    "title": "feat: staging environment per pull request",
+    "summary": "Each pull request on the storefront gets a short-lived staging sandbox, created and destroyed by a workflow.",
+    "problem": "",
+    "solution": "",
+    "keywords": [],
+    "technologies": [
+      {
+        "name": "GitHub Actions",
+        "kind": "tool"
+      },
+      {
+        "name": "Terraform",
+        "kind": "tool"
+      },
+      {
+        "name": "AWS",
+        "kind": "platform"
+      }
+    ],
+    "learnings": [],
+    "prs": [
+      {
+        "number": 64,
+        "additions": 260,
+        "deletions": 12
+      }
+    ],
+    "commits": [
+      {
+        "sha": "c9a448dff3d7d2ded4181941349069c545ada103",
+        "branch": "develop",
+        "message": "fix typo in the review comments",
+        "offset_days": 1
+      }
+    ]
+  },
+  {
+    "days": 108,
+    "repo": "storefront",
+    "ticket": "NW-365",
+    "title": "fix: newsletter consent lost on guest checkout",
+    "summary": "The consent checkbox value is now copied to the order before the guest basket is converted.",
+    "problem": "",
+    "solution": "",
+    "keywords": [],
+    "technologies": [
+      {
+        "name": "SFRA",
+        "kind": "framework",
+        "parent": "Salesforce Commerce Cloud"
+      },
+      {
+        "name": "JavaScript",
+        "kind": "language"
+      }
+    ],
+    "learnings": [],
+    "prs": [
+      {
+        "number": 429,
+        "additions": 24,
+        "deletions": 5
+      }
+    ],
+    "commits": []
+  },
+  {
+    "days": 114,
+    "repo": "search-service",
+    "ticket": "NW-362",
+    "title": "perf: batch index updates during catalog import",
+    "summary": "Catalog imports send index updates in batches of 1,000 objects, so a full import finishes in minutes instead of hours.",
+    "problem": "",
+    "solution": "",
+    "keywords": [],
+    "technologies": [
+      {
+        "name": "Algolia",
+        "kind": "service"
+      },
+      {
+        "name": "Node.js",
+        "kind": "platform"
+      },
+      {
+        "name": "TypeScript",
+        "kind": "language"
+      }
+    ],
+    "learnings": [
+      {
+        "title": "Batch writes to a search index",
+        "body": "Search APIs rate-limit per request, not per object. Grouping updates in batches and waiting on the last task id keeps imports fast and ordered.",
+        "technologies": ["Algolia"],
+        "keywords": []
+      }
+    ],
+    "prs": [
+      {
+        "number": 34,
+        "additions": 70,
+        "deletions": 22
+      }
+    ],
+    "commits": []
+  },
+  {
+    "days": 121,
+    "repo": "payments-api",
+    "ticket": "NW-358",
+    "title": "feat: PayPal Pay Later messaging",
+    "summary": "Product and cart pages can show PayPal Pay Later offers, configured per country.",
+    "problem": "",
+    "solution": "",
+    "keywords": [],
+    "technologies": [
+      {
+        "name": "PayPal",
+        "kind": "service"
+      },
+      {
+        "name": "TypeScript",
+        "kind": "language"
+      },
+      {
+        "name": "Node.js",
+        "kind": "platform"
+      }
+    ],
+    "learnings": [],
+    "prs": [
+      {
+        "number": 200,
+        "additions": 140,
+        "deletions": 10
+      }
+    ],
+    "commits": []
+  },
+  {
+    "days": 127,
+    "repo": "infra",
+    "ticket": "NW-355",
+    "title": "ci: replace the Jenkins deploy job with GitHub Actions",
+    "summary": "Storefront deployments run from a GitHub Actions workflow with environment approvals; the Jenkins job is archived.",
+    "problem": "",
+    "solution": "",
+    "keywords": [],
+    "technologies": [
+      {
+        "name": "GitHub Actions",
+        "kind": "tool"
+      },
+      {
+        "name": "Jenkins",
+        "kind": "tool"
+      },
+      {
+        "name": "SFCC",
+        "kind": "platform"
+      }
+    ],
+    "learnings": [
+      {
+        "title": "Environment approvals replace manual deploy gates",
+        "body": "GitHub environments can require a reviewer before a job that targets them starts, which replaces the manual 'promote' button of the old pipeline.",
+        "technologies": ["GitHub Actions"],
+        "keywords": []
+      }
+    ],
+    "prs": [
+      {
+        "number": 61,
+        "additions": 190,
+        "deletions": 0
+      }
+    ],
+    "commits": [
+      {
+        "sha": "90f00cb535473583c8eb062259484b4b37a72cc3",
+        "branch": "develop",
+        "message": "fix typo in the review comments",
+        "offset_days": 1
+      },
+      {
+        "sha": "04261ff0087c1a426b3fa7a8801c1c9739df52db",
+        "branch": "develop",
+        "message": "address review: clearer names",
+        "offset_days": 2
+      }
+    ]
+  },
+  {
+    "days": 133,
+    "repo": "storefront",
+    "ticket": "NW-352",
+    "title": "fix: double tracking events on the product page",
+    "summary": "Analytics events were sent twice when the variation selector re-rendered; the listener is now attached once.",
+    "problem": "",
+    "solution": "",
+    "keywords": [],
+    "technologies": [
+      {
+        "name": "JavaScript",
+        "kind": "language"
+      },
+      {
+        "name": "SFRA",
+        "kind": "framework",
+        "parent": "Salesforce Commerce Cloud"
+      }
+    ],
+    "learnings": [],
+    "prs": [
+      {
+        "number": 422,
+        "additions": 16,
+        "deletions": 11
+      }
+    ],
+    "commits": []
+  },
+  {
+    "days": 140,
+    "repo": "payments-api",
+    "ticket": "NW-349",
+    "title": "refactor: schema-validated webhook payloads",
+    "summary": "Incoming webhook payloads are parsed with Zod schemas, and malformed ones are rejected with a clear log line.",
+    "problem": "",
+    "solution": "",
+    "keywords": [],
+    "technologies": [
+      {
+        "name": "Zod",
+        "kind": "library"
+      },
+      {
+        "name": "TypeScript",
+        "kind": "language"
+      },
+      {
+        "name": "Adyen",
+        "kind": "service"
+      }
+    ],
+    "learnings": [],
+    "prs": [
+      {
+        "number": 195,
+        "additions": 130,
+        "deletions": 60
+      }
+    ],
+    "commits": []
+  },
+  {
+    "days": 146,
+    "repo": "storefront",
+    "ticket": "NW-346",
+    "title": "build: split vendor bundles",
+    "summary": "The storefront build emits a separate vendor chunk, so a code change no longer invalidates the whole cached bundle.",
+    "problem": "",
+    "solution": "",
+    "keywords": [],
+    "technologies": [
+      {
+        "name": "Webpack",
+        "kind": "tool"
+      },
+      {
+        "name": "JavaScript",
+        "kind": "language"
+      }
+    ],
+    "learnings": [],
+    "prs": [
+      {
+        "number": 415,
+        "additions": 40,
+        "deletions": 18
+      }
+    ],
+    "commits": []
+  },
+  {
+    "days": 153,
+    "repo": "infra",
+    "ticket": "NW-343",
+    "title": "feat: nightly database backups with retention",
+    "summary": "PostgreSQL backups run nightly to object storage with 30 days of retention and a monthly restore test.",
+    "problem": "",
+    "solution": "",
+    "keywords": [],
+    "technologies": [
+      {
+        "name": "PostgreSQL",
+        "kind": "service"
+      },
+      {
+        "name": "AWS",
+        "kind": "platform"
+      },
+      {
+        "name": "Terraform",
+        "kind": "tool"
+      }
+    ],
+    "learnings": [],
+    "prs": [
+      {
+        "number": 58,
+        "additions": 85,
+        "deletions": 3
+      }
+    ],
+    "commits": [
+      {
+        "sha": "b65cf52ae788453bcc8897d92aed0416539c5fa1",
+        "branch": "develop",
+        "message": "fix typo in the review comments",
+        "offset_days": 1
+      }
+    ]
+  },
+  {
+    "days": 160,
+    "repo": "search-service",
+    "ticket": "NW-340",
+    "title": "feat: typo tolerance tuned for SKUs",
+    "summary": "Searches for product codes no longer match unrelated codes one letter apart: typo tolerance is disabled on the SKU attribute.",
+    "problem": "",
+    "solution": "",
+    "keywords": [],
+    "technologies": [
+      {
+        "name": "Algolia",
+        "kind": "service"
+      }
+    ],
+    "learnings": [],
+    "prs": [
+      {
+        "number": 32,
+        "additions": 12,
+        "deletions": 2
+      }
+    ],
+    "commits": []
+  },
+  {
+    "days": 168,
+    "repo": "storefront",
+    "ticket": "NW-337",
+    "title": "fix: broken layout of the account page on small screens",
+    "summary": "The order history table becomes a list of cards below 600 pixels.",
+    "problem": "",
+    "solution": "",
+    "keywords": [],
+    "technologies": [
+      {
+        "name": "CSS",
+        "kind": "language"
+      },
+      {
+        "name": "HTML",
+        "kind": "language"
+      },
+      {
+        "name": "ISML",
+        "kind": "language"
+      }
+    ],
+    "learnings": [],
+    "prs": [
+      {
+        "number": 408,
+        "additions": 60,
+        "deletions": 25
+      }
+    ],
+    "commits": []
+  },
+  {
+    "days": 175,
+    "repo": "payments-api",
+    "ticket": "NW-334",
+    "title": "feat: Redis lock around refund processing",
+    "summary": "Refunds for the same order are serialized with a short Redis lock, closing a race between the back office and the webhook.",
+    "problem": "",
+    "solution": "",
+    "keywords": [],
+    "technologies": [
+      {
+        "name": "Redis",
+        "kind": "service"
+      },
+      {
+        "name": "Node.js",
+        "kind": "platform"
+      },
+      {
+        "name": "TypeScript",
+        "kind": "language"
+      }
+    ],
+    "learnings": [
+      {
+        "title": "A lock needs an expiry and an owner",
+        "body": "Set the lock with NX and PX and store a random token; release it only if the token still matches, or a slow worker frees someone else's lock.",
+        "technologies": ["Redis"],
+        "keywords": []
+      }
+    ],
+    "prs": [
+      {
+        "number": 190,
+        "additions": 75,
+        "deletions": 8
+      }
+    ],
+    "commits": []
+  },
+  {
+    "days": 183,
+    "repo": "infra",
+    "ticket": "NW-331",
+    "title": "chore: upgrade the Node image to 22 LTS",
+    "summary": "Every service image moves to Node 22, with the test suites green on both versions during the switch.",
+    "problem": "",
+    "solution": "",
+    "keywords": [],
+    "technologies": [
+      {
+        "name": "Docker",
+        "kind": "tool"
+      },
+      {
+        "name": "Node.js",
+        "kind": "platform"
+      }
+    ],
+    "learnings": [],
+    "prs": [
+      {
+        "number": 55,
+        "additions": 14,
+        "deletions": 14
+      }
+    ],
+    "commits": [
+      {
+        "sha": "f29c9f427a345e1c7cb6d767fc7d065718313e3e",
+        "branch": "develop",
+        "message": "fix typo in the review comments",
+        "offset_days": 1
+      }
+    ]
+  },
+  {
+    "days": 190,
+    "repo": "storefront",
+    "ticket": "NW-328",
+    "title": "fix: store locator map blank on Safari",
+    "summary": "The map script was blocked by a missing Content Security Policy entry; the policy now lists the tile server.",
+    "problem": "",
+    "solution": "",
+    "keywords": [],
+    "technologies": [
+      {
+        "name": "JavaScript",
+        "kind": "language"
+      },
+      {
+        "name": "SFCC",
+        "kind": "platform"
+      }
+    ],
+    "learnings": [],
+    "prs": [
+      {
+        "number": 401,
+        "additions": 6,
+        "deletions": 1
+      }
+    ],
+    "commits": []
+  },
+  {
+    "days": 198,
+    "repo": "payments-api",
+    "ticket": "NW-325",
+    "title": "feat: payment method surcharges for invoices",
+    "summary": "Invoice payments can carry a configurable surcharge shown in the order summary.",
+    "problem": "",
+    "solution": "",
+    "keywords": [],
+    "technologies": [
+      {
+        "name": "TypeScript",
+        "kind": "language"
+      },
+      {
+        "name": "Node.js",
+        "kind": "platform"
+      },
+      {
+        "name": "PostgreSQL",
+        "kind": "service"
+      }
+    ],
+    "learnings": [],
+    "prs": [
+      {
+        "number": 185,
+        "additions": 150,
+        "deletions": 20
+      }
+    ],
+    "commits": []
+  },
+  {
+    "days": 206,
+    "repo": "storefront",
+    "ticket": "NW-322",
+    "title": "perf: lazy-load images below the fold",
+    "summary": "Product grid images below the first row load lazily, improving Largest Contentful Paint on category pages.",
+    "problem": "",
+    "solution": "",
+    "keywords": [],
+    "technologies": [
+      {
+        "name": "HTML",
+        "kind": "language"
+      },
+      {
+        "name": "JavaScript",
+        "kind": "language"
+      },
+      {
+        "name": "ISML",
+        "kind": "language"
+      }
+    ],
+    "learnings": [],
+    "prs": [
+      {
+        "number": 394,
+        "additions": 30,
+        "deletions": 12
+      }
+    ],
+    "commits": []
+  },
+  {
+    "days": 214,
+    "repo": "infra",
+    "ticket": "NW-319",
+    "title": "ci: run unit tests on every pull request",
+    "summary": "Jenkins runs the storefront unit tests on each pull request and blocks merging on failures.",
+    "problem": "",
+    "solution": "",
+    "keywords": [],
+    "technologies": [
+      {
+        "name": "Jenkins",
+        "kind": "tool"
+      },
+      {
+        "name": "Mocha",
+        "kind": "tool"
+      }
+    ],
+    "learnings": [],
+    "prs": [
+      {
+        "number": 52,
+        "additions": 44,
+        "deletions": 0
+      }
+    ],
+    "commits": []
+  },
+  {
+    "days": 222,
+    "repo": "storefront",
+    "ticket": "NW-316",
+    "title": "feat(pdp): size guide modal",
+    "summary": "Product pages open the size guide in an accessible modal dialog loaded on demand.",
+    "problem": "",
+    "solution": "",
+    "keywords": [],
+    "technologies": [
+      {
+        "name": "jQuery",
+        "kind": "library"
+      },
+      {
+        "name": "SFRA",
+        "kind": "framework",
+        "parent": "Salesforce Commerce Cloud"
+      },
+      {
+        "name": "ISML",
+        "kind": "language"
+      }
+    ],
+    "learnings": [],
+    "prs": [
+      {
+        "number": 387,
+        "additions": 110,
+        "deletions": 4
+      }
+    ],
+    "commits": [
+      {
+        "sha": "6e02112e3276542bc2202f5b4c6d5a25d066238d",
+        "branch": "develop",
+        "message": "fix typo in the review comments",
+        "offset_days": 1
+      }
+    ]
+  },
+  {
+    "days": 231,
+    "repo": "payments-api",
+    "ticket": "NW-313",
+    "title": "fix: PayPal capture retried after timeout",
+    "summary": "A capture that timed out is now looked up before retrying, so customers are never charged twice.",
+    "problem": "",
+    "solution": "",
+    "keywords": [],
+    "technologies": [
+      {
+        "name": "PayPal",
+        "kind": "service"
+      },
+      {
+        "name": "Node.js",
+        "kind": "platform"
+      }
+    ],
+    "learnings": [
+      {
+        "title": "Look up before retrying a payment call",
+        "body": "A timeout does not mean failure. Query the operation by your own reference before retrying, and send an idempotency key so the provider can deduplicate.",
+        "technologies": ["PayPal"],
+        "keywords": []
+      }
+    ],
+    "prs": [
+      {
+        "number": 180,
+        "additions": 48,
+        "deletions": 12
+      }
+    ],
+    "commits": []
+  },
+  {
+    "days": 240,
+    "repo": "storefront",
+    "ticket": "NW-310",
+    "title": "build: Webpack 5 upgrade",
+    "summary": "The storefront build moves to Webpack 5 with asset modules instead of file-loader.",
+    "problem": "",
+    "solution": "",
+    "keywords": [],
+    "technologies": [
+      {
+        "name": "Webpack",
+        "kind": "tool"
+      },
+      {
+        "name": "JavaScript",
+        "kind": "language"
+      }
+    ],
+    "learnings": [],
+    "prs": [
+      {
+        "number": 380,
+        "additions": 90,
+        "deletions": 140
+      }
+    ],
+    "commits": [
+      {
+        "sha": "50c37ddf11146f40edeb9be75c98597c49a06430",
+        "branch": "develop",
+        "message": "fix typo in the review comments",
+        "offset_days": 1
+      },
+      {
+        "sha": "661d4b10ad49cd2638875fe97e82032ffb797894",
+        "branch": "develop",
+        "message": "address review: clearer names",
+        "offset_days": 2
+      }
+    ]
+  },
+  {
+    "days": 248,
+    "repo": "infra",
+    "ticket": "NW-307",
+    "title": "feat: error tracking for the payments API",
+    "summary": "Errors from the payments API are reported to Sentry with the order number and without card data.",
+    "problem": "",
+    "solution": "",
+    "keywords": [],
+    "technologies": [
+      {
+        "name": "Sentry",
+        "kind": "service"
+      },
+      {
+        "name": "Node.js",
+        "kind": "platform"
+      }
+    ],
+    "learnings": [],
+    "prs": [
+      {
+        "number": 49,
+        "additions": 36,
+        "deletions": 2
+      }
+    ],
+    "commits": []
+  },
+  {
+    "days": 257,
+    "repo": "storefront",
+    "ticket": "NW-304",
+    "title": "fix: coupon field accepts trailing spaces",
+    "summary": "Coupon codes are trimmed before lookup.",
+    "problem": "",
+    "solution": "",
+    "keywords": [],
+    "technologies": [
+      {
+        "name": "SFRA",
+        "kind": "framework",
+        "parent": "Salesforce Commerce Cloud"
+      },
+      {
+        "name": "JavaScript",
+        "kind": "language"
+      }
+    ],
+    "learnings": [],
+    "prs": [
+      {
+        "number": 373,
+        "additions": 4,
+        "deletions": 1
+      }
+    ],
+    "commits": []
+  },
+  {
+    "days": 265,
+    "repo": "payments-api",
+    "ticket": "NW-301",
+    "title": "feat: Fastify instead of the hand-written HTTP layer",
+    "summary": "The payments API runs on Fastify with schema-based validation of every route.",
+    "problem": "",
+    "solution": "",
+    "keywords": [],
+    "technologies": [
+      {
+        "name": "Fastify",
+        "kind": "framework"
+      },
+      {
+        "name": "Node.js",
+        "kind": "platform"
+      },
+      {
+        "name": "TypeScript",
+        "kind": "language"
+      }
+    ],
+    "learnings": [],
+    "prs": [
+      {
+        "number": 175,
+        "additions": 420,
+        "deletions": 380
+      }
+    ],
+    "commits": [
+      {
+        "sha": "b866edd8dd38f79cdde93ac94c68c99eda2577ab",
+        "branch": "develop",
+        "message": "fix typo in the review comments",
+        "offset_days": 1
+      },
+      {
+        "sha": "8cab4c5f3753176a9aa8fad5861b7b5219fea6a1",
+        "branch": "develop",
+        "message": "address review: clearer names",
+        "offset_days": 2
+      },
+      {
+        "sha": "8f558b34a0706f44c68637f438b62945416df0c0",
+        "branch": "develop",
+        "message": "update snapshot",
+        "offset_days": 3
+      }
+    ]
+  },
+  {
+    "days": 274,
+    "repo": "storefront",
+    "ticket": "NW-298",
+    "title": "feat: wishlist sharing by link",
+    "summary": "Customers can share a wishlist through a link that shows it read-only.",
+    "problem": "",
+    "solution": "",
+    "keywords": [],
+    "technologies": [
+      {
+        "name": "SFRA",
+        "kind": "framework",
+        "parent": "Salesforce Commerce Cloud"
+      },
+      {
+        "name": "ISML",
+        "kind": "language"
+      },
+      {
+        "name": "jQuery",
+        "kind": "library"
+      }
+    ],
+    "learnings": [],
+    "prs": [
+      {
+        "number": 366,
+        "additions": 160,
+        "deletions": 10
+      }
+    ],
+    "commits": []
+  },
+  {
+    "days": 283,
+    "repo": "infra",
+    "ticket": "NW-295",
+    "title": "chore: Terraform state moved to a locked remote backend",
+    "summary": "Terraform state lives in a remote bucket with locking, so two people can no longer apply at once.",
+    "problem": "",
+    "solution": "",
+    "keywords": [],
+    "technologies": [
+      {
+        "name": "Terraform",
+        "kind": "tool"
+      },
+      {
+        "name": "AWS",
+        "kind": "platform"
+      }
+    ],
+    "learnings": [
+      {
+        "title": "Remote state needs locking",
+        "body": "Without a lock table two applies can interleave and corrupt the state file. Configure the backend's lock before anyone else applies.",
+        "technologies": ["Terraform"],
+        "keywords": []
+      }
+    ],
+    "prs": [
+      {
+        "number": 46,
+        "additions": 28,
+        "deletions": 6
+      }
+    ],
+    "commits": []
+  },
+  {
+    "days": 292,
+    "repo": "storefront",
+    "ticket": "NW-292",
+    "title": "fix: jQuery validation messages in Italian",
+    "summary": "Form validation messages follow the site locale instead of always showing English.",
+    "problem": "",
+    "solution": "",
+    "keywords": [],
+    "technologies": [
+      {
+        "name": "jQuery",
+        "kind": "library"
+      },
+      {
+        "name": "JavaScript",
+        "kind": "language"
+      }
+    ],
+    "learnings": [],
+    "prs": [
+      {
+        "number": 359,
+        "additions": 22,
+        "deletions": 3
+      }
+    ],
+    "commits": []
+  },
+  {
+    "days": 301,
+    "repo": "payments-api",
+    "ticket": "NW-289",
+    "title": "test: contract tests for the order service",
+    "summary": "Mocha contract tests check the payloads the payments API sends to the order service.",
+    "problem": "",
+    "solution": "",
+    "keywords": [],
+    "technologies": [
+      {
+        "name": "Mocha",
+        "kind": "tool"
+      },
+      {
+        "name": "Node.js",
+        "kind": "platform"
+      }
+    ],
+    "learnings": [],
+    "prs": [
+      {
+        "number": 170,
+        "additions": 130,
+        "deletions": 0
+      }
+    ],
+    "commits": []
+  },
+  {
+    "days": 312,
+    "repo": "storefront",
+    "ticket": "NW-286",
+    "title": "feat: express checkout buttons on the cart",
+    "summary": "The cart page shows express checkout buttons that skip the shipping step for returning customers.",
+    "problem": "",
+    "solution": "",
+    "keywords": [],
+    "technologies": [
+      {
+        "name": "SFRA",
+        "kind": "framework",
+        "parent": "Salesforce Commerce Cloud"
+      },
+      {
+        "name": "PayPal",
+        "kind": "service"
+      },
+      {
+        "name": "JavaScript",
+        "kind": "language"
+      }
+    ],
+    "learnings": [],
+    "prs": [
+      {
+        "number": 352,
+        "additions": 140,
+        "deletions": 22
+      }
+    ],
+    "commits": [
+      {
+        "sha": "8e625bd08a8d7967336c656b5992070766d693fa",
+        "branch": "develop",
+        "message": "fix typo in the review comments",
+        "offset_days": 1
+      }
+    ]
+  },
+  {
+    "days": 322,
+    "repo": "infra",
+    "ticket": "NW-283",
+    "title": "ci: Jenkins agents in Docker",
+    "summary": "Jenkins builds run in disposable Docker agents, so builds no longer depend on what was installed on the server.",
+    "problem": "",
+    "solution": "",
+    "keywords": [],
+    "technologies": [
+      {
+        "name": "Jenkins",
+        "kind": "tool"
+      },
+      {
+        "name": "Docker",
+        "kind": "tool"
+      }
+    ],
+    "learnings": [],
+    "prs": [
+      {
+        "number": 43,
+        "additions": 60,
+        "deletions": 30
+      }
+    ],
+    "commits": []
+  },
+  {
+    "days": 333,
+    "repo": "storefront",
+    "ticket": "NW-280",
+    "title": "fix: product badges overlap on retina screens",
+    "summary": "Badges on product tiles are positioned with flexbox instead of absolute offsets.",
+    "problem": "",
+    "solution": "",
+    "keywords": [],
+    "technologies": [
+      {
+        "name": "CSS",
+        "kind": "language"
+      },
+      {
+        "name": "ISML",
+        "kind": "language"
+      }
+    ],
+    "learnings": [],
+    "prs": [
+      {
+        "number": 345,
+        "additions": 18,
+        "deletions": 20
+      }
+    ],
+    "commits": []
+  },
+  {
+    "days": 344,
+    "repo": "storefront",
+    "ticket": "NW-277",
+    "title": "build: source maps for production errors",
+    "summary": "Production bundles ship hidden source maps uploaded to error tracking.",
+    "problem": "",
+    "solution": "",
+    "keywords": [],
+    "technologies": [
+      {
+        "name": "Webpack",
+        "kind": "tool"
+      }
+    ],
+    "learnings": [],
+    "prs": [
+      {
+        "number": 338,
+        "additions": 12,
+        "deletions": 1
+      }
+    ],
+    "commits": []
+  },
+  {
+    "days": 356,
+    "repo": "payments-api",
+    "ticket": "NW-274",
+    "title": "fix: webhook signature check rejects valid requests",
+    "summary": "The HMAC is now computed over the raw body instead of the re-serialized JSON.",
+    "problem": "",
+    "solution": "",
+    "keywords": [],
+    "technologies": [
+      {
+        "name": "Node.js",
+        "kind": "platform"
+      },
+      {
+        "name": "Adyen",
+        "kind": "service"
+      }
+    ],
+    "learnings": [
+      {
+        "title": "Verify signatures over the raw body",
+        "body": "Parsing and re-serializing JSON changes key order and whitespace, so the HMAC no longer matches. Keep the raw bytes for verification.",
+        "technologies": ["Node.js"],
+        "keywords": []
+      }
+    ],
+    "prs": [
+      {
+        "number": 165,
+        "additions": 10,
+        "deletions": 8
+      }
+    ],
+    "commits": []
+  },
+  {
+    "days": 368,
+    "repo": "storefront",
+    "ticket": "NW-271",
+    "title": "feat: recently viewed products",
+    "summary": "Product pages remember the last ten products viewed in the session and show them in a carousel.",
+    "problem": "",
+    "solution": "",
+    "keywords": [],
+    "technologies": [
+      {
+        "name": "jQuery",
+        "kind": "library"
+      },
+      {
+        "name": "SFRA",
+        "kind": "framework",
+        "parent": "Salesforce Commerce Cloud"
+      },
+      {
+        "name": "ISML",
+        "kind": "language"
+      }
+    ],
+    "learnings": [],
+    "prs": [
+      {
+        "number": 331,
+        "additions": 130,
+        "deletions": 6
+      }
+    ],
+    "commits": []
+  },
+  {
+    "days": 377,
+    "repo": "infra",
+    "ticket": "NW-268",
+    "title": "chore: move DNS records to code",
+    "summary": "DNS records for every environment are managed with Terraform.",
+    "problem": "",
+    "solution": "",
+    "keywords": [],
+    "technologies": [
+      {
+        "name": "Terraform",
+        "kind": "tool"
+      },
+      {
+        "name": "AWS",
+        "kind": "platform"
+      }
+    ],
+    "learnings": [],
+    "prs": [
+      {
+        "number": 40,
+        "additions": 80,
+        "deletions": 0
+      }
+    ],
+    "commits": []
+  },
+  {
+    "days": 48,
+    "repo": "dotfiles",
+    "ticket": null,
+    "title": "Neovim config: language servers per project",
+    "summary": "Language servers start per project from a local config file instead of globally.",
+    "problem": "",
+    "solution": "",
+    "keywords": [],
+    "technologies": [
+      {
+        "name": "Neovim",
+        "kind": "tool"
+      }
+    ],
+    "learnings": [],
+    "prs": [],
+    "commits": [
+      {
+        "sha": "7fede5fc00aec99226c1650cb35b0d4be1ba872e",
+        "branch": "main",
+        "message": "neovim config: language servers per project",
+        "offset_days": 1
+      },
+      {
+        "sha": "a501980040f45ca4c6a2888f4c8b713ed190fa97",
+        "branch": "main",
+        "message": "neovim config: language servers per project",
+        "offset_days": 2
+      }
+    ]
+  },
+  {
+    "days": 140,
+    "repo": "dotfiles",
+    "ticket": null,
+    "title": "Faster shell startup",
+    "summary": "Plugins load lazily and the prompt is cached, so a new shell opens in under 100 ms.",
+    "problem": "",
+    "solution": "",
+    "keywords": [],
+    "technologies": [],
+    "learnings": [],
+    "prs": [],
+    "commits": [
+      {
+        "sha": "54f1327ea140db6798ab2dc3dbd07009bbc66ce2",
+        "branch": "main",
+        "message": "faster shell startup",
+        "offset_days": 1
+      },
+      {
+        "sha": "ad9b8c4b7ba9e3fd896356275bfac32c30344084",
+        "branch": "main",
+        "message": "faster shell startup",
+        "offset_days": 2
+      },
+      {
+        "sha": "f4e7c38908fd700ec877f6da55332549161621f6",
+        "branch": "main",
+        "message": "faster shell startup",
+        "offset_days": 3
+      }
+    ]
+  },
+  {
+    "days": 230,
+    "repo": "dotfiles",
+    "ticket": null,
+    "title": "Git aliases for stacked branches",
+    "summary": "Aliases to rebase a stack of branches onto main in one step.",
+    "problem": "",
+    "solution": "",
+    "keywords": [],
+    "technologies": [],
+    "learnings": [],
+    "prs": [],
+    "commits": [
+      {
+        "sha": "b8e8e7a8ad375ec31c99f768e98b616531592ad4",
+        "branch": "main",
+        "message": "git aliases for stacked branches",
+        "offset_days": 1
+      },
+      {
+        "sha": "7f7e34aed24d3161945ee3f4de008c936a11a279",
+        "branch": "main",
+        "message": "git aliases for stacked branches",
+        "offset_days": 2
+      }
+    ]
   }
 ]

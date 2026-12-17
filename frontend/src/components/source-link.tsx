@@ -1,4 +1,4 @@
-import type { TaskRef, TaskSource } from "@devlog/shared";
+import type { TaskRef, TaskSource } from "@shipwake/shared";
 import { Link } from "@tanstack/react-router";
 import { t } from "@/lib/i18n";
 

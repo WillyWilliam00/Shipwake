@@ -1,7 +1,7 @@
 // Corrections after the fact: edit or delete a learning, edit a task (fields, keywords, technologies), split a task
 // recorded with several tickets. Shared by the CLI and the API; every change runs in one transaction and full-text
 // search follows through the triggers.
-import { learningFields, taskFields, type EditResult } from "@devlog/shared";
+import { learningFields, taskFields, type EditResult } from "@shipwake/shared";
 import { and, eq, isNull, like, ne, or, sql } from "drizzle-orm";
 import type { z } from "zod";
 import type { Conn } from "../db/client.ts";
@@ -10,7 +10,7 @@ import { formatIssues, joinKeywords, nowIso, refreshDates, splitKeywords } from 
 import { invalid, notFound } from "./errors.ts";
 import { lookup, newTechsSince, refreshDenormalized, requireTech, resolve, techIds } from "./techs.ts";
 
-/** Validate one field with the rule `devlog add` uses. */
+/** Validate one field with the rule `shipwake add` uses. */
 function checkField(schema: z.ZodType<string, string>, name: string, value: string): string {
   const parsed = schema.safeParse(value, { reportInput: true });
   if (!parsed.success) {
@@ -140,7 +140,7 @@ export interface LearningPatch {
   technologies?: TechChange;
 }
 
-/** Change a learning. This is how a wrong title is fixed: `devlog add` matches learnings by title. */
+/** Change a learning. This is how a wrong title is fixed: `shipwake add` matches learnings by title. */
 export function editLearning(conn: Conn, id: number, patch: LearningPatch): EditResult {
   return conn.transaction(
     (tx) => {
@@ -185,7 +185,7 @@ export function editLearning(conn: Conn, id: number, patch: LearningPatch): Edit
         if (tx.insert(learningTech).values({ learningId: id, techId }).onConflictDoNothing().run().changes) {
           techsChanged = true;
         }
-        // as in `devlog add`: a learning's technologies are also technologies of its task
+        // as in `shipwake add`: a learning's technologies are also technologies of its task
         if (l.taskId) tx.insert(taskTech).values({ taskId: l.taskId, techId }).onConflictDoNothing().run();
       }
       if (techsChanged) changed.push("technologies");
@@ -234,7 +234,7 @@ export interface SplitCandidate {
   keys: string[];
 }
 
-/** Tasks recorded with several tickets in one, to split with `devlog task split`. */
+/** Tasks recorded with several tickets in one, to split with `shipwake task split`. */
 export function splitCandidates(conn: Conn): SplitCandidate[] {
   return conn
     .select({ id: tasks.id, repo: tasks.repo, ticket: tasks.ticket, title: tasks.title })

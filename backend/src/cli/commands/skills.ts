@@ -1,5 +1,5 @@
 import { Command } from "@commander-js/extra-typings";
-import type { InstallResult } from "@devlog/shared";
+import type { InstallResult } from "@shipwake/shared";
 import { loadConfig, saveConfig, skillsOptions } from "../../system/config.ts";
 import { agentById, AGENTS, expandDir, installSkills, skillsStatus, uninstallSkills } from "../../system/skills.ts";
 import { ATTENTION, collectValues, OK, run, UsageError } from "../run.ts";
@@ -10,7 +10,7 @@ function installText(r: InstallResult): string {
     `agents: ${agents || "none detected (the copy in ~/.agents/skills is there for when you install one)"}`,
     ...r.installed.map(
       (i) =>
-        `${i.how === "link" ? "linked" : "copied"} ${i.path}${i.replaced ? " (replaced an older devlog copy)" : ""}`,
+        `${i.how === "link" ? "linked" : "copied"} ${i.path}${i.replaced ? " (replaced an older Shipwake copy)" : ""}`,
     ),
     ...r.conflicts.map((c) => `skipped ${c.path}: ${c.reason}`),
   ].join("\n");
@@ -63,15 +63,15 @@ const status = () =>
           ),
         ];
         if (s.conflicts.length)
-          lines.push("", "Folders not made by devlog are never overwritten: move them away first.");
-        if (!s.ok) lines.push("", "Install or refresh: devlog skills install");
+          lines.push("", "Folders not made by Shipwake are never overwritten: move them away first.");
+        if (!s.ok) lines.push("", "Install or refresh: shipwake skills install");
         out.emit(s, lines.join("\n"));
         return s.ok ? OK : ATTENTION;
       }),
     );
 
 const uninstall = () =>
-  new Command("uninstall").description("remove devlog's copies and links").action((_opts, cmd) =>
+  new Command("uninstall").description("remove Shipwake's copies and links").action((_opts, cmd) =>
     run(cmd, ({ out }) => {
       const r = uninstallSkills(skillsOptions(loadConfig()));
       const lines = [...r.removed.map((p) => `removed ${p}`), ...r.kept.map((k) => `kept ${k.path}: ${k.reason}`)];
@@ -82,7 +82,7 @@ const uninstall = () =>
 
 export const skillsCommand = () =>
   new Command("skills")
-    .description("install the devlog skills for your coding agents")
+    .description("install the Shipwake skills for your coding agents")
     .addCommand(install())
     .addCommand(status())
     .addCommand(uninstall());

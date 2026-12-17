@@ -1,4 +1,4 @@
-import type { Entry } from "@devlog/shared";
+import type { Entry } from "@shipwake/shared";
 import { describe, expect, it } from "vitest";
 import { entry, memoryDb } from "../test-helpers.ts";
 import { add } from "./entries.ts";

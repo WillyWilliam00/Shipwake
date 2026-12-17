@@ -8,7 +8,7 @@ import {
   techOriginsSchema,
   unignoreResultSchema,
   type TechSummary,
-} from "@devlog/shared";
+} from "@shipwake/shared";
 import { queryOptions, useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { api, read } from "@/lib/api";

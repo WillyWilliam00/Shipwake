@@ -23,7 +23,7 @@ interface Save<T> {
 
 /**
  * Owner: an Edit button and its form dialog for a record (a task, a learning). The form (TanStack Form) validates with
- * `schema`, built from the field rules of @devlog/shared, and sends what it outputs; the dialog stays open with the
+ * `schema`, built from the field rules of @shipwake/shared, and sends what it outputs; the dialog stays open with the
  * server's message until the change is saved.
  */
 export function EditDialog<T>({

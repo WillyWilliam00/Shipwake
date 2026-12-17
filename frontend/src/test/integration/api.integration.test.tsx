@@ -1,7 +1,7 @@
 // The UI against the real API in the same process: the hc client's fetch is the Hono app's `app.request`, on a
 // temporary copy of the demo database (invented data). Nothing is mocked between the components and SQLite.
-import { demoApi, type DemoApi } from "@devlog/backend/testing";
-import { meSchema, repoListSchema, techListSchema, ignoredListSchema } from "@devlog/shared";
+import { demoApi, type DemoApi } from "@shipwake/backend/testing";
+import { meSchema, repoListSchema, techListSchema, ignoredListSchema } from "@shipwake/shared";
 import { screen, within } from "@testing-library/react";
 import { useState } from "react";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";

@@ -13,7 +13,7 @@ export function untilStopped(running: Running, quiet: boolean): Promise<number> 
     const onSignal = () => {
       if (stopping) process.exit(ERROR); // second Ctrl+C: do not wait
       stopping = true;
-      if (!quiet) console.error("\nstopping devlog…");
+      if (!quiet) console.error("\nstopping Shipwake…");
       running.stop().then(
         () => done(OK),
         () => done(ERROR),
@@ -48,7 +48,7 @@ export const serveCommand = () =>
         const local = running.network.mode === "local" ? " (local only)" : "";
         out.emit(
           { urls: running.urls, network: running.network.mode },
-          `devlog ${VERSION} listening on ${running.urls.join(", ")}${local} (Ctrl+C stops it)`,
+          `Shipwake ${VERSION} listening on ${running.urls.join(", ")}${local} (Ctrl+C stops it)`,
         );
         return untilStopped(running, out.json);
       }),

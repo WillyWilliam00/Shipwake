@@ -35,7 +35,10 @@ runAgentHook("stop-check", ({ cwd, stopActive }) => {
   const hash = createHash("sha256").update(base);
   for (const f of changed) hash.update(f).update(readFileSync(join(root, f)));
   const digest = hash.digest("hex");
-  const stamp = resolve(root, git(["rev-parse", "--git-path", "devlog-stop-check"], root) ?? ".git/devlog-stop-check");
+  const stamp = resolve(
+    root,
+    git(["rev-parse", "--git-path", "shipwake-stop-check"], root) ?? ".git/shipwake-stop-check",
+  );
   if (existsSync(stamp) && readFileSync(stamp, "utf8") === digest) return allow;
 
   const failures: string[] = [];

@@ -1,6 +1,6 @@
 #!/bin/sh
-# devlog launcher of a release bundle: checks Node and runs the bundled CLI (lib/cli.mjs).
-# ~/.local/bin/devlog links here through <app>/current, so it follows symlinks to find the bundle.
+# Shipwake launcher of a release bundle: checks Node and runs the bundled CLI (lib/cli.mjs).
+# ~/.local/bin/shipwake links here through <app>/current, so it follows symlinks to find the bundle.
 set -eu
 
 src=$0
@@ -13,7 +13,7 @@ root=$(cd -P "$(dirname "$src")/.." && pwd)
 
 need="22.16.0"
 if ! command -v node >/dev/null 2>&1; then
-  echo "devlog: Node.js $need or newer is required and was not found on PATH." >&2
+  echo "shipwake: Node.js $need or newer is required and was not found on PATH." >&2
   echo "Install it from https://nodejs.org/ (or with a version manager: mise use -g node@lts, nvm install --lts)." >&2
   exit 1
 fi
@@ -22,7 +22,7 @@ major=${have%%.*}
 rest=${have#*.}
 minor=${rest%%.*}
 if [ "$major" -lt 22 ] || { [ "$major" -eq 22 ] && [ "$minor" -lt 16 ]; }; then
-  echo "devlog: Node.js $need or newer is required (found $have)." >&2
+  echo "shipwake: Node.js $need or newer is required (found $have)." >&2
   echo "Update it from https://nodejs.org/ (or: mise use -g node@lts, nvm install --lts)." >&2
   exit 1
 fi

@@ -1,4 +1,4 @@
-import type { Activity, CollectRun } from "@devlog/shared";
+import type { Activity, CollectRun } from "@shipwake/shared";
 import { Link } from "@tanstack/react-router";
 import { useState } from "react";
 import { Progress } from "@/components/ui/progress";

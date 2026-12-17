@@ -1,4 +1,4 @@
-import type { Trend } from "@devlog/shared";
+import type { Trend } from "@shipwake/shared";
 import { MinusIcon, SparklesIcon, TrendingDownIcon, TrendingUpIcon } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { t } from "@/lib/i18n";

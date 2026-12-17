@@ -1,10 +1,10 @@
 // Installing the product skills (skills/<name>/) for every coding agent on this machine.
 //
 // ~/.agents/skills/<name>/ is the shared location most agents read (Codex, Gemini CLI, Cursor, Copilot, OpenCode,
-// Amp, Goose, Windsurf, Cline, Kiro CLI, Factory Droid, …): devlog always writes a real copy there, with a
-// `.devlog-version` marker. Agents that do not read it get a symlink to that copy in their own folder (today only
+// Amp, Goose, Windsurf, Cline, Kiro CLI, Factory Droid, …): Shipwake always writes a real copy there, with a
+// `.shipwake-version` marker. Agents that do not read it get a symlink to that copy in their own folder (today only
 // Claude Code, in ~/.claude/skills or $CLAUDE_CONFIG_DIR/skills), or a copy if symlinking fails or --copy is given.
-// Folders without devlog's marker are never overwritten or deleted: they are reported.
+// Folders without Shipwake's marker are never overwritten or deleted: they are reported.
 import {
   cpSync,
   existsSync,
@@ -22,12 +22,12 @@ import {
 } from "node:fs";
 import { homedir } from "node:os";
 import { dirname, join, relative, resolve } from "node:path";
-import type { InstallResult, SkillsStatus } from "@devlog/shared";
+import type { InstallResult, SkillsStatus } from "@shipwake/shared";
 import { SKILLS_DIR, VERSION } from "./paths.ts";
 import { which } from "./which.ts";
 
 export const SKILLS = ["devlog-record", "devlog-recall"];
-export const MARKER = ".devlog-version";
+export const MARKER = ".shipwake-version";
 
 /** The home and environment to install into (a temporary one in tests). */
 export interface Env {
@@ -45,13 +45,13 @@ export interface AgentDef {
   vars?: string[];
   /** Reads ~/.agents/skills: nothing more to do for it. */
   readsShared: boolean;
-  /** Its own skills folder, for agents that do not read the shared one (devlog links into it). */
+  /** Its own skills folder, for agents that do not read the shared one (Shipwake links into it). */
   skillsDir?: (e: Env) => string;
   note?: string;
 }
 
 /**
- * Every agent devlog knows. Adding one is one row. Sources: agentskills.io client implementation guide, Claude Code
+ * Every agent Shipwake knows. Adding one is one row. Sources: agentskills.io client implementation guide, Claude Code
  * skills docs, vercel-labs/skills src/agents/definitions.ts.
  */
 export const AGENTS: AgentDef[] = [
@@ -116,15 +116,15 @@ function files(dir: string, base = dir): string[] {
 const LEGACY_FILES = new Set(["SKILL.md", join("references", "examples.md")]);
 
 /**
- * A copy made by devlog 0.2.0 or older, before the marker existed: SKILL.md names this skill and devlog, and there
- * is no file devlog never shipped. Replacing it is the upgrade path; anything else is left alone.
+ * A copy made by Shipwake 0.2.0 or older, before the marker existed: SKILL.md names this skill and Shipwake, and there
+ * is no file Shipwake never shipped. Replacing it is the upgrade path; anything else is left alone.
  */
 function isLegacyCopy(dir: string, name: string): boolean {
   try {
     const skill = readFileSync(join(dir, "SKILL.md"), "utf8");
     return (
       new RegExp(`^---\\r?\\nname: ${name}\\r?\\n`).test(skill) &&
-      skill.includes("devlog") &&
+      skill.includes("shipwake") &&
       files(dir).every((f) => LEGACY_FILES.has(f))
     );
   } catch {
@@ -132,7 +132,7 @@ function isLegacyCopy(dir: string, name: string): boolean {
   }
 }
 
-/** Who owns `path` (a skill folder or link): nobody yet, devlog (link to the shared copy, marker, legacy copy), or someone else. */
+/** Who owns `path` (a skill folder or link): nobody yet, Shipwake (link to the shared copy, marker, legacy copy), or someone else. */
 export function owner(path: string, name: string, e: Env = defaultEnv()): Owner {
   let st;
   try {
@@ -188,7 +188,7 @@ function remove(path: string) {
 
 /** Write a real copy with the marker: into a temporary sibling first, so a failure never leaves half a skill. */
 function writeCopy(dest: string, name: string) {
-  const tmp = join(dirname(dest), `.${name}.devlog-tmp`);
+  const tmp = join(dirname(dest), `.${name}.shipwake-tmp`);
   rmSync(tmp, { recursive: true, force: true });
   mkdirSync(dirname(dest), { recursive: true });
   cpSync(join(SKILLS_DIR, name), tmp, { recursive: true });
@@ -250,7 +250,7 @@ function agentsSummary(opts: SkillsOptions, e: Env) {
   }));
 }
 
-const notOurs = `not installed by devlog (no ${MARKER}); move it away and run devlog skills install again`;
+const notOurs = `not installed by Shipwake (no ${MARKER}); move it away and run shipwake skills install again`;
 
 export function installSkills(opts: SkillsOptions = {}, e: Env = defaultEnv()): InstallResult {
   const result: InstallResult = { installed: [], conflicts: [], agents: agentsSummary(opts, e) };
@@ -322,12 +322,12 @@ export function skillsStatus(opts: SkillsOptions = {}, e: Env = defaultEnv()): S
   };
 }
 
-/** True when devlog's skills are installed anywhere (so an update refreshes them). */
+/** True when Shipwake's skills are installed anywhere (so an update refreshes them). */
 export function skillsPresent(opts: SkillsOptions = {}, e: Env = defaultEnv()): boolean {
   return targets(opts, e).some((t) => SKILLS.some((name) => isOurs(owner(join(t.dir, name), name, e))));
 }
 
-/** Remove devlog's skills: links and marked (or legacy) copies, in every known folder. Others are left and reported. */
+/** Remove Shipwake's skills: links and marked (or legacy) copies, in every known folder. Others are left and reported. */
 export function uninstallSkills(
   opts: SkillsOptions = {},
   e: Env = defaultEnv(),
@@ -345,7 +345,7 @@ export function uninstallSkills(
       const o = owner(p, name, e);
       if (o === "missing") continue;
       if (o === "foreign") {
-        kept.push({ path: p, reason: `not installed by devlog (no ${MARKER})` });
+        kept.push({ path: p, reason: `not installed by Shipwake (no ${MARKER})` });
         continue;
       }
       remove(p);

@@ -5,7 +5,7 @@ test("the profile follows the period and opens a day from the heatmap with the k
   await page.goto("/");
   await page.getByRole("navigation", { name: "Primary" }).getByRole("link", { name: "Profile" }).click();
   await expect(page.getByRole("heading", { level: 1, name: "Your profile" })).toBeVisible();
-  await expect(page).toHaveTitle("Your profile · devlog");
+  await expect(page).toHaveTitle("Your profile · Shipwake");
   const totals = page.getByLabel("Totals");
   await expect(totals).toContainText("Tasks");
 

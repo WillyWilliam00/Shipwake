@@ -1,4 +1,4 @@
-import { searchResponseSchema } from "@devlog/shared";
+import { searchResponseSchema } from "@shipwake/shared";
 import { keepPreviousData, queryOptions } from "@tanstack/react-query";
 import { api, read } from "@/lib/api";
 

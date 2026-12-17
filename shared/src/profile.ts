@@ -3,7 +3,7 @@ import { z } from "zod";
 import { kindSchema } from "./entry.ts";
 
 const id = z.number().int();
-/** A calendar day, YYYY-MM-DD (UTC, like every date devlog stores). */
+/** A calendar day, YYYY-MM-DD (UTC, like every date Shipwake stores). */
 export const daySchema = z.iso.date();
 
 /** A period: both days included. Without `from` it starts at the first recorded work (all time); `to` defaults to today. */

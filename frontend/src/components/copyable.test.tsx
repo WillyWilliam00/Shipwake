@@ -11,9 +11,9 @@ describe("Copyable", () => {
   it("copies with the Clipboard API", async () => {
     const user = userEvent.setup();
     const writeText = vi.spyOn(navigator.clipboard, "writeText").mockResolvedValue();
-    render(<Copyable text="devlog update" />);
-    await user.click(screen.getByRole("button", { name: "Copy devlog update" }));
-    expect(writeText).toHaveBeenCalledWith("devlog update");
+    render(<Copyable text="shipwake update" />);
+    await user.click(screen.getByRole("button", { name: "Copy shipwake update" }));
+    expect(writeText).toHaveBeenCalledWith("shipwake update");
     expect(screen.getByRole("status")).toHaveTextContent("Copied");
   });
 

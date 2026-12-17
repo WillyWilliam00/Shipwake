@@ -25,7 +25,7 @@ function portBusy(port: number): Promise<boolean> {
 export const startCommand = () =>
   new Command("start")
     .description(
-      "create the config and database if missing and run devlog in the foreground (Ctrl+C stops it); with Tailscale " +
+      "create the config and database if missing and run Shipwake in the foreground (Ctrl+C stops it); with Tailscale " +
         "running it is reachable from your devices, otherwise (or with --local) from this machine only",
     )
     .option("--port <n>", "port (the config's, 8790 by default)")
@@ -56,7 +56,7 @@ export const startCommand = () =>
         } catch (e) {
           return out.error(
             `${(e as Error).message}. The config says network = "tailscale": start Tailscale (\`sudo tailscale up\`), ` +
-              'or set network = "auto" (or run with --local) to use devlog from this machine only.',
+              'or set network = "auto" (or run with --local) to use Shipwake from this machine only.',
           );
         }
         const page = cfg.setup_done || globals.demo ? "" : "setup";
@@ -64,7 +64,7 @@ export const startCommand = () =>
           const urls = urlsFor(net, port).map((u) => u + page);
           out.emit(
             { running: true, urls, network: net.mode, created },
-            `devlog is already running (in another terminal?): ${urls[0]}`,
+            `Shipwake is already running (in another terminal?): ${urls[0]}`,
           );
           return OK;
         }
@@ -79,17 +79,17 @@ export const startCommand = () =>
         }
         const running = await serve({ dbFile, port, network: net, demo: !!globals.demo });
         const urls = running.urls.map((u) => u + page);
-        const lines = [`devlog ${versionInfo().label} is running. Open:`, ...urls.map((u) => `  ${u}`)];
+        const lines = [`Shipwake ${versionInfo().label} is running. Open:`, ...urls.map((u) => `  ${u}`)];
         if (net.mode === "local") {
           lines.push(
             net.reason === "no-tailscale"
-              ? `Local only: Tailscale is not running (${net.detail}), so devlog listens on this machine only. ` +
-                  "Install and start Tailscale (https://tailscale.com/download) and restart devlog to open it from your other devices."
-              : "Local only: devlog listens on this machine only.",
+              ? `Local only: Tailscale is not running (${net.detail}), so Shipwake listens on this machine only. ` +
+                  "Install and start Tailscale (https://tailscale.com/download) and restart Shipwake to open it from your other devices."
+              : "Local only: Shipwake listens on this machine only.",
           );
         }
         if (created.length) lines.push(`created: ${created.join(", ")}`);
-        lines.push("Press Ctrl+C to stop. devlog is reachable only while this keeps running.");
+        lines.push("Press Ctrl+C to stop. Shipwake is reachable only while this keeps running.");
         out.emit({ running: true, urls, network: net.mode, created }, lines.join("\n"));
         return untilStopped(running, out.json);
       }),

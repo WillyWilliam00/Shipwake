@@ -1,5 +1,5 @@
 // `npm run dev`: the backend in watch mode and Vite (which proxies /api to it), stopped together.
-// Ports: DEVLOG_API_PORT (8792) and DEVLOG_WEB_PORT (8793). 8790 stays free for an installed devlog.
+// Ports: SHIPWAKE_API_PORT (8792) and SHIPWAKE_WEB_PORT (8793). 8790 stays free for an installed shipwake.
 import { spawn, type ChildProcess } from "node:child_process";
 
 const children: ChildProcess[] = [];
@@ -12,7 +12,7 @@ function stop(code: number) {
   process.exitCode = code;
 }
 
-for (const workspace of ["@devlog/backend", "@devlog/frontend"]) {
+for (const workspace of ["@shipwake/backend", "@shipwake/frontend"]) {
   const child = spawn("npm", ["run", "dev", "-w", workspace], { stdio: "inherit" });
   child.on("exit", (code) => stop(code ?? 1));
   children.push(child);

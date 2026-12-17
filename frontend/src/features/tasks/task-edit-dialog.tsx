@@ -1,4 +1,4 @@
-import { taskFields, type TaskDetail } from "@devlog/shared";
+import { taskFields, type TaskDetail } from "@shipwake/shared";
 import { z } from "zod";
 import { EditDialog } from "@/components/edit-dialog";
 import { csv } from "@/lib/csv";
@@ -28,7 +28,7 @@ const fields = [
   { name: "technologies", label: t("task.field.technologies"), description: t("field.csv") },
 ];
 
-/** Owner: edit a task's text, keywords and technologies (the CLI's `devlog task edit`). */
+/** Owner: edit a task's text, keywords and technologies (the CLI's `shipwake task edit`). */
 export function TaskEditDialog({ task }: { task: TaskDetail }) {
   const edit = useEditTask(task.id);
   return (

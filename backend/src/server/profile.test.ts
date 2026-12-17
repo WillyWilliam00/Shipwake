@@ -1,4 +1,4 @@
-import { apiErrorSchema, dayWorkSchema, heatmapSchema, profileSchema, techProfileSchema } from "@devlog/shared";
+import { apiErrorSchema, dayWorkSchema, heatmapSchema, profileSchema, techProfileSchema } from "@shipwake/shared";
 import { testClient } from "hono/testing";
 import { describe, expect, it } from "vitest";
 import { add } from "../services/entries.ts";

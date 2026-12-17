@@ -1,6 +1,6 @@
 # Generic technology aliases. Applied lazily: when an entry mentions any of these names,
-# devlog creates the canonical technology (marked as known) with all its aliases.
-# Add widely used names only; personal or company-specific ones belong in `devlog tech merge`.
+# Shipwake creates the canonical technology (marked as known) with all its aliases.
+# Add widely used names only; personal or company-specific ones belong in `shipwake tech merge`.
 
 [[tech]]
 name = "Salesforce Commerce Cloud"

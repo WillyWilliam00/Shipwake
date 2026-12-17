@@ -14,7 +14,7 @@ async function confirmPurge(what: string[]): Promise<boolean> {
   const rl = createInterface({ input: process.stdin, output: process.stderr });
   try {
     const answer = await rl.question(
-      `This deletes your devlog data for good:\n${what.map((w) => `  ${w}`).join("\n")}\nType "purge" to confirm: `,
+      `This deletes your Shipwake data for good:\n${what.map((w) => `  ${w}`).join("\n")}\nType "purge" to confirm: `,
     );
     return answer.trim() === "purge";
   } finally {
@@ -25,7 +25,7 @@ async function confirmPurge(what: string[]): Promise<boolean> {
 export const uninstallCommand = () =>
   new Command("uninstall")
     .description(
-      "remove devlog (the installed versions, the devlog command and devlog's skills); the database and config " +
+      "remove Shipwake (the installed versions, the shipwake command and Shipwake's skills); the database and config " +
         "stay unless --purge",
     )
     .option("--purge", "also delete the database and the config (asks to confirm)")
@@ -36,8 +36,8 @@ export const uninstallCommand = () =>
         const app = appDir();
         if (!app) {
           return out.error(
-            `this copy of devlog (${ROOT}) was not installed with install.sh: delete that folder yourself ` +
-              "(devlog skills uninstall removes the skills first).",
+            `this copy of Shipwake (${ROOT}) was not installed with install.sh: delete that folder yourself ` +
+              "(shipwake skills uninstall removes the skills first).",
           );
         }
         const data = [dataDir(), dirname(configPath())];
@@ -59,8 +59,8 @@ export const uninstallCommand = () =>
           ...removed.map((p) => `removed ${p}`),
           ...skills.kept.map((k) => `kept ${k.path}: ${k.reason}`),
           opts.purge
-            ? "devlog is uninstalled, data included."
-            : `devlog is uninstalled. Your data is still in ${data.join(" and ")} (devlog uninstall --purge, or ` +
+            ? "Shipwake is uninstalled, data included."
+            : `Shipwake is uninstalled. Your data is still in ${data.join(" and ")} (shipwake uninstall --purge, or ` +
               "delete them, to remove it).",
         ];
         out.emit({ removed, kept: skills.kept, purged: !!opts.purge }, lines.join("\n"));

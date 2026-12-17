@@ -1,4 +1,4 @@
-import type { TaskDetail as Task } from "@devlog/shared";
+import type { TaskDetail as Task } from "@shipwake/shared";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import type { ReactNode } from "react";

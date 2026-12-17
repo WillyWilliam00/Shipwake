@@ -1,4 +1,4 @@
-// Copying text. The Clipboard API exists only in secure contexts (https: or localhost); devlog is often opened over
+// Copying text. The Clipboard API exists only in secure contexts (https: or localhost); Shipwake is often opened over
 // plain http from another device (http://<tailscale-name>:8790), where navigator.clipboard is undefined.
 
 /**

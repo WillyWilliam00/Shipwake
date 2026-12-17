@@ -1,4 +1,4 @@
-import { KINDS, type Kind, type TechSummary } from "@devlog/shared";
+import { KINDS, type Kind, type TechSummary } from "@shipwake/shared";
 import {
   columnFilteringFeature,
   createColumnHelper,

@@ -1,4 +1,4 @@
-import type { Me } from "@devlog/shared";
+import type { Me } from "@shipwake/shared";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import {
   createMemoryHistory,

@@ -12,7 +12,7 @@ import { StepPanel, StepSection } from "./step-panel";
 
 const PERIODS = [3, 6, 12] as const;
 
-/** Queue past work, follow the collection and the queue, and the addresses to open devlog from other devices. */
+/** Queue past work, follow the collection and the queue, and the addresses to open Shipwake from other devices. */
 export function StepHistory({ data }: { data: SetupData }) {
   const [months, setMonths] = useState<number>(6);
   const collect = useStartCollect();

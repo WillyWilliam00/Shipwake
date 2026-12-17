@@ -1,4 +1,4 @@
-import { repoDecisionSchema, repoListSchema, type RepoInfo } from "@devlog/shared";
+import { repoDecisionSchema, repoListSchema, type RepoInfo } from "@shipwake/shared";
 import { queryOptions, useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { api, read } from "@/lib/api";

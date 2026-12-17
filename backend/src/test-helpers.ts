@@ -2,7 +2,7 @@
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import type { Entry } from "@devlog/shared";
+import type { Entry } from "@shipwake/shared";
 import { count, type SQL } from "drizzle-orm";
 import type { SQLiteTable } from "drizzle-orm/sqlite-core";
 import { afterAll, afterEach } from "vitest";
@@ -27,7 +27,7 @@ afterAll(() => {
 });
 
 /** A new folder under the OS temp dir, removed once the test file is done. */
-export function tempDir(prefix = "devlog-test-"): string {
+export function tempDir(prefix = "shipwake-test-"): string {
   const dir = mkdtempSync(join(tmpdir(), prefix));
   dirs.push(dir);
   return dir;

@@ -67,13 +67,17 @@ export default defineConfig(
         "error",
         {
           paths: [
-            { name: "@devlog/backend", message: "Only `import type` from @devlog/backend.", allowTypeImports: true },
+            {
+              name: "@shipwake/backend",
+              message: "Only `import type` from @shipwake/backend.",
+              allowTypeImports: true,
+            },
             { name: "react", importNames: ["useMemo", "useCallback", "memo"], message: memoMessage },
           ],
           patterns: [
             {
-              group: ["@devlog/backend/*", "**/backend/**"],
-              message: 'Only `import type { AppType } from "@devlog/backend"`.',
+              group: ["@shipwake/backend/*", "**/backend/**"],
+              message: 'Only `import type { AppType } from "@shipwake/backend"`.',
             },
             { group: ["node:*"], message: "The frontend runs in the browser." },
           ],
@@ -127,7 +131,7 @@ export default defineConfig(
         {
           patterns: [
             {
-              group: ["@devlog/frontend", "@devlog/frontend/*", "**/frontend/**"],
+              group: ["@shipwake/frontend", "@shipwake/frontend/*", "**/frontend/**"],
               message: "The backend never imports the frontend.",
             },
           ],
@@ -143,7 +147,7 @@ export default defineConfig(
         {
           patterns: [
             {
-              group: ["@devlog/frontend", "@devlog/backend", "@devlog/*/*", "**/frontend/**", "**/backend/**"],
+              group: ["@shipwake/frontend", "@shipwake/backend", "@shipwake/*/*", "**/frontend/**", "**/backend/**"],
               message: "shared depends only on zod.",
             },
           ],

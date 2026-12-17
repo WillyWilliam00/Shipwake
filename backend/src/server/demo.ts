@@ -1,5 +1,5 @@
 // What the setup screens show in demo mode: invented, nothing is read from this machine.
-import type { DiscoveredRepo } from "@devlog/shared";
+import type { DiscoveredRepo } from "@shipwake/shared";
 
 export const DEMO_SETUP = {
   requirements: [
@@ -55,10 +55,10 @@ export const DEMO_SETUP = {
     ],
   },
   link: {
-    path: "~/.local/bin/devlog",
+    path: "~/.local/bin/shipwake",
     linked: true,
     on_path: true,
-    target: "~/.local/share/devlog/app/current/bin/devlog",
+    target: "~/.local/share/shipwake/app/current/bin/shipwake",
   },
   urls: ["http://devbox.tailnet-example.ts.net:8790/", "http://100.101.102.103:8790/"],
   network: "tailscale" as const,

@@ -1,4 +1,4 @@
-import type { Profile } from "@devlog/shared";
+import type { Profile } from "@shipwake/shared";
 import { Progress } from "@/components/ui/progress";
 import { t } from "@/lib/i18n";
 

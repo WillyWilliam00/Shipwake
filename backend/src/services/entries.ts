@@ -1,5 +1,5 @@
-// `devlog add`: validate an entry against the shared Zod schema and write it in one transaction.
-import { entrySchema, type AddResult, type Entry } from "@devlog/shared";
+// `shipwake add`: validate an entry against the shared Zod schema and write it in one transaction.
+import { entrySchema, type AddResult, type Entry } from "@shipwake/shared";
 import { and, eq, max, min, sql } from "drizzle-orm";
 import type { z } from "zod";
 import type { Conn } from "../db/client.ts";

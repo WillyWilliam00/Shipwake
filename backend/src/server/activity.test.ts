@@ -1,5 +1,5 @@
 import { join } from "node:path";
-import { activitySchema, type Activity, type Area } from "@devlog/shared";
+import { activitySchema, type Activity, type Area } from "@shipwake/shared";
 import { eq } from "drizzle-orm";
 import { afterEach, describe, expect, it } from "vitest";
 import { closeDb, openDb, type Db } from "../db/client.ts";
@@ -22,8 +22,8 @@ afterEach(() => {
 
 /** A file database, the server's state on it, and a second connection standing for the CLI (another process). */
 function setup({ others = "read" }: { others?: "read" | "none" } = {}) {
-  const dir = tempDir("devlog-activity-");
-  const dbFile = join(dir, "devlog.db");
+  const dir = tempDir("shipwake-activity-");
+  const dbFile = join(dir, "shipwake.db");
   const cfgFile = join(dir, "config.toml");
   saveConfig({ ...defaultConfig(), owner_login: "owner@example.com", github_user: "jdoe", others }, cfgFile);
   const db = openDb(dbFile);

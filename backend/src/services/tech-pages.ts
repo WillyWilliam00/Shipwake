@@ -1,5 +1,5 @@
 // A technology's page and "Where from?": the records that brought it in.
-import type { TechDetail, TechOrigins } from "@devlog/shared";
+import type { TechDetail, TechOrigins } from "@shipwake/shared";
 import { and, desc, eq, inArray, isNotNull, ne, sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/sqlite-core";
 import type { Conn } from "../db/client.ts";

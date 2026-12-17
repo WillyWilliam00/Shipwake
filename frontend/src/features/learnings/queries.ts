@@ -5,7 +5,7 @@ import {
   type Learning,
   type TaskDetail,
   type TechDetail,
-} from "@devlog/shared";
+} from "@shipwake/shared";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import type { z } from "zod";

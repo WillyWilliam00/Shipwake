@@ -5,7 +5,7 @@ import { defineConfig } from "tsdown";
 
 export default defineConfig({
   entry: { cli: "src/cli/main.ts" },
-  outDir: process.env.DEVLOG_BUNDLE_LIB ?? "dist/lib",
+  outDir: process.env.SHIPWAKE_BUNDLE_LIB ?? "dist/lib",
   format: "esm",
   platform: "node",
   target: "node22.16",

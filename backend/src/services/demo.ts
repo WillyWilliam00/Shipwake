@@ -1,8 +1,8 @@
-// `devlog demo`: a separate database filled with invented data (demo-data.json), for screenshots and for trying
-// devlog out: a year of work, so that the profile looks real. Everything in it is fictional: companies,
+// `shipwake demo`: a separate database filled with invented data (demo-data.json), for screenshots and for trying
+// Shipwake out: a year of work, so that the profile looks real. Everything in it is fictional: companies,
 // repositories, tickets, people.
 import { existsSync, readFileSync, rmSync } from "node:fs";
-import type { Entry } from "@devlog/shared";
+import type { Entry } from "@shipwake/shared";
 import { and, count, eq, notInArray } from "drizzle-orm";
 import { closeDb, openDb } from "../db/client.ts";
 import { repos, sources, tasks, technologies } from "../db/schema.ts";

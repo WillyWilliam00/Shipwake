@@ -1,5 +1,5 @@
-// `devlog collect`: find merged PRs and central-branch commits on GitHub and queue them; the queue the agent reads.
-import type { CollectResult, Config, QueueCounts } from "@devlog/shared";
+// `shipwake collect`: find merged PRs and central-branch commits on GitHub and queue them; the queue the agent reads.
+import type { CollectResult, Config, QueueCounts } from "@shipwake/shared";
 import { and, count, eq, sql } from "drizzle-orm";
 import { z } from "zod";
 import type { Conn } from "../db/client.ts";
@@ -236,7 +236,9 @@ function startRun(conn: Conn, since: Date): (set: RunUpdate) => void {
  */
 export function collect(gh: Gh, conn: Conn, cfg: Config, since: Date, progress?: CollectProgress): CollectResult {
   if (!cfg.github_user) {
-    throw new GhError("no GitHub user configured: run the setup (devlog start) or `devlog init --github-user <login>`");
+    throw new GhError(
+      "no GitHub user configured: run the setup (shipwake start) or `shipwake init --github-user <login>`",
+    );
   }
   syncRepos(conn, cfg);
   const update = startRun(conn, since);

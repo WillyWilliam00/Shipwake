@@ -11,7 +11,7 @@ const LEVELS = ["bg-muted", "bg-heat-1", "bg-heat-2", "bg-heat-3", "bg-heat-4"] 
 /** 0 for no work, else 1 to 4 by quarters of the busiest day. */
 const levelOf = (count: number, max: number) => (count ? Math.min(4, Math.max(1, Math.ceil((count / max) * 4))) : 0);
 
-/** Monday of the week of `iso` (ISO weeks, as the rest of devlog). */
+/** Monday of the week of `iso` (ISO weeks, as the rest of Shipwake). */
 const mondayOf = (iso: string) => addDays(iso, -((new Date(`${iso}T12:00:00Z`).getUTCDay() + 6) % 7));
 
 /** "Tuesday 12 March 2026: 3 tasks". */

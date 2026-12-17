@@ -1,8 +1,8 @@
 import { readFileSync } from "node:fs";
 import { Command } from "@commander-js/extra-typings";
-import type { AddResult } from "@devlog/shared";
+import type { AddResult } from "@shipwake/shared";
 import { add } from "../../services/entries.ts";
-import { DevlogError } from "../../services/errors.ts";
+import { ShipwakeError } from "../../services/errors.ts";
 import { OK, run, USAGE } from "../run.ts";
 
 const line = (r: AddResult) =>
@@ -14,7 +14,7 @@ const line = (r: AddResult) =>
 
 export const addCommand = () =>
   new Command("add")
-    .description("record entries (JSON, see `devlog schema`); one transaction per entry")
+    .description("record entries (JSON, see `shipwake schema`); one transaction per entry")
     .argument("<file>", "a JSON file with one entry or a list of entries, or - for stdin")
     .action((file, _opts, cmd) =>
       run(cmd, ({ out, db }) => {
@@ -29,12 +29,12 @@ export const addCommand = () =>
           try {
             results.push(add(db(), entry));
           } catch (e) {
-            if (!(e instanceof DevlogError) || e.code !== "invalid") throw e;
+            if (!(e instanceof ShipwakeError) || e.code !== "invalid") throw e;
             if (e.details) {
               return out.json
                 ? out.error(`entry ${i} is invalid`, USAGE, { errors: e.details, added: results })
                 : out.error(
-                    `entry ${i} is invalid (nothing written for it):\n  ${e.details.join("\n  ")}\nSchema: devlog schema`,
+                    `entry ${i} is invalid (nothing written for it):\n  ${e.details.join("\n  ")}\nSchema: shipwake schema`,
                     USAGE,
                   );
             }

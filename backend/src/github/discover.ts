@@ -1,6 +1,6 @@
 // Which repositories the user worked on: GitHub search (contributionsCollection is empty for most organization
 // repositories), never paging through every hit.
-import type { Config, DiscoveredRepo } from "@devlog/shared";
+import type { Config, DiscoveredRepo } from "@shipwake/shared";
 import { z } from "zod";
 import { repoExcluded } from "../system/config.ts";
 import type { Gh } from "./gh.ts";

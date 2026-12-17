@@ -1,8 +1,8 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://github.com/WillyWilliam00/devlog/schema/entry.schema.json",
-  "title": "devlog entry",
-  "description": "One task (one ticket) with the PRs/commits that implemented it, the technologies involved and what was learned. Input of `devlog add`.",
+  "$id": "https://github.com/WillyWilliam00/Shipwake/schema/entry.schema.json",
+  "title": "Shipwake entry",
+  "description": "One task (one ticket) with the PRs/commits that implemented it, the technologies involved and what was learned. Input of `shipwake add`.",
   "type": "object",
   "properties": {
     "task": {
@@ -144,7 +144,7 @@
             "type": "string",
             "minLength": 1,
             "maxLength": 80,
-            "description": "Canonical product name; aliases are normalized by devlog."
+            "description": "Canonical product name; aliases are normalized by shipwake."
           },
           "kind": {
             "type": "string",

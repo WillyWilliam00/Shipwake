@@ -6,7 +6,7 @@ import {
   techListQuerySchema,
   techMergeSchema,
   techReviewSchema,
-} from "@devlog/shared";
+} from "@shipwake/shared";
 import { Hono } from "hono";
 import { z } from "zod";
 import { techProfile } from "../../services/profile.ts";
@@ -30,7 +30,7 @@ export const techRoutes = (state: AppState) =>
     .get("/", validate("query", techListQuerySchema), (c) =>
       c.json({ technologies: listTechs(state.db, { onlyNew: c.req.valid("query").new === "1" }), kinds: [...KINDS] }),
     )
-    // "Not a technology": names that `devlog add` drops
+    // "Not a technology": names that `shipwake add` drops
     .get("/ignored", ownerOnly, (c) => c.json({ ignored: listIgnored(state.db) }))
     .post("/ignored", ownerOnly, validate("json", techIgnoreSchema), (c) =>
       c.json(ignoreTech(state.db, c.req.valid("json").name)),

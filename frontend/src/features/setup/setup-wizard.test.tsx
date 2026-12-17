@@ -91,7 +91,7 @@ describe("SetupWizard", () => {
     expect(await screen.findByText("Collecting from GitHub…")).toBeInTheDocument();
     expect(body).toEqual({ months: 12 });
     expect(
-      screen.getByText("Use the devlog-record skill to process the devlog queue until it is empty."),
+      screen.getByText("Use the devlog-record skill to process the Shipwake queue until it is empty."),
     ).toBeInTheDocument();
     expect(screen.getByText("10 recorded · 0 waiting · 1 skipped")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Finish setup" })).toBeInTheDocument();

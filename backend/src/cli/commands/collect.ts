@@ -24,7 +24,7 @@ export const collectCommand = () =>
           `collected since ${since.toISOString().slice(0, 10)} from ${result.repos} repos: ${result.prs} new PRs, ${result.commits} new commits${result.skipped ? `, ${result.skipped} queued commits skipped (not direct)` : ""}; ${result.pending} pending in the queue`,
           ...result.awaiting_approval.map(
             (r) =>
-              `  awaiting approval: ${r.name} (${r.prs} PRs, ${r.commits} commits): devlog repos approve|exclude ${r.name}`,
+              `  awaiting approval: ${r.name} (${r.prs} PRs, ${r.commits} commits): shipwake repos approve|exclude ${r.name}`,
           ),
           ...result.errors.map((e) => `  error in ${e.repo}: ${e.error}`),
         ].join("\n");

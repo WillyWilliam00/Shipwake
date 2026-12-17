@@ -1,5 +1,5 @@
 import { Command, Option } from "@commander-js/extra-typings";
-import type { TechSummary } from "@devlog/shared";
+import type { TechSummary } from "@shipwake/shared";
 import { techOrigins } from "../../services/tech-pages.ts";
 import {
   deleteTech,
@@ -58,9 +58,9 @@ const review = () =>
         const unused = listTechs(db()).filter((t) => !t.tasks && !t.learnings);
         const lines = items.map(row);
         if (items.length)
-          lines.push("\nKeep: devlog tech review NAME [--kind K]   Duplicate: devlog tech merge FROM INTO");
+          lines.push("\nKeep: shipwake tech review NAME [--kind K]   Duplicate: shipwake tech merge FROM INTO");
         if (unused.length)
-          lines.push("", "Unused (no task, no learning):", ...unused.map(row), "\nDelete: devlog tech delete NAME");
+          lines.push("", "Unused (no task, no learning):", ...unused.map(row), "\nDelete: shipwake tech delete NAME");
         out.emit(
           { technologies: items, unused },
           items.length || unused.length ? lines.join("\n") : "nothing to review",
@@ -132,7 +132,9 @@ const remove = () =>
 
 const ignore = () =>
   new Command("ignore")
-    .description('"not a technology": unlink it everywhere, delete it, and drop the name from every later `devlog add`')
+    .description(
+      '"not a technology": unlink it everywhere, delete it, and drop the name from every later `shipwake add`',
+    )
     .argument("<name...>")
     .action((names, _opts, cmd) =>
       run(cmd, ({ out, db }) => {
@@ -140,7 +142,7 @@ const ignore = () =>
         out.emit(
           r,
           `${r.ignored} is not a technology: removed from ${r.tasks} task(s) and ${r.learnings} learning(s); ` +
-            `devlog add drops ${r.names.join(", ")} from now on (undo: devlog tech unignore ${JSON.stringify(r.ignored)})`,
+            `shipwake add drops ${r.names.join(", ")} from now on (undo: shipwake tech unignore ${JSON.stringify(r.ignored)})`,
         );
         return OK;
       }),

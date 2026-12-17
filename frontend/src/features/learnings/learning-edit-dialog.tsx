@@ -1,4 +1,4 @@
-import { learningFields, type Learning } from "@devlog/shared";
+import { learningFields, type Learning } from "@shipwake/shared";
 import { z } from "zod";
 import { EditDialog } from "@/components/edit-dialog";
 import { csv } from "@/lib/csv";

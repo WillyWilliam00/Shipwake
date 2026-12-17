@@ -9,7 +9,7 @@ export const ERROR_CODES = [
   "unknown_host", // 421: the Host header is not one of this machine's names (DNS rebinding guard)
   "unsupported_media_type", // 415: a write without a JSON body
   "too_large", // 413
-  "upstream", // 502: gh or the devlog CLI child process failed
+  "upstream", // 502: gh or the Shipwake CLI child process failed
   "internal", // 500
 ] as const;
 export type ErrorCode = (typeof ERROR_CODES)[number];

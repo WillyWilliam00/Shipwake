@@ -1,4 +1,4 @@
-import type { Kind, TechUsage as Usage } from "@devlog/shared";
+import type { Kind, TechUsage as Usage } from "@shipwake/shared";
 import { Link } from "@tanstack/react-router";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { fmtDate } from "@/lib/format";

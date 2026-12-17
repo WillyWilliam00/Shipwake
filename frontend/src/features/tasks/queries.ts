@@ -1,4 +1,4 @@
-import { editResultSchema, recentSchema, taskDetailSchema, type taskPatchSchema } from "@devlog/shared";
+import { editResultSchema, recentSchema, taskDetailSchema, type taskPatchSchema } from "@shipwake/shared";
 import { queryOptions, useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import type { z } from "zod";

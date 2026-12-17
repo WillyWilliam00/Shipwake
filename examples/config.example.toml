@@ -1,4 +1,4 @@
-# Example ~/.config/devlog/config.toml (invented values). The setup page or `devlog init` writes it for you.
+# Example ~/.config/shipwake/config.toml (invented values). The setup page or `shipwake init` writes it for you.
 
 github_user = "alex-rivera"              # whose merged PRs and commits to read (a gh account on this machine)
 owner_login = "alex@example.com"         # Tailscale login with full access to the web UI

@@ -1,4 +1,4 @@
-import type { Profile } from "@devlog/shared";
+import type { Profile } from "@shipwake/shared";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { XIcon } from "lucide-react";

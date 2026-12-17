@@ -14,7 +14,7 @@ import {
   techDetailSchema,
   techListSchema,
   techOriginsSchema,
-} from "@devlog/shared";
+} from "@shipwake/shared";
 import { testClient } from "hono/testing";
 import { describe, expect, it, vi } from "vitest";
 import { repos, sources } from "../db/schema.ts";
@@ -31,7 +31,7 @@ import { from, testState } from "./test-state.ts";
 import { createApp } from "./app.ts";
 import { createServerApp, serve } from "./serve.ts";
 
-// GET /setup reports on this machine: gh, Tailscale, Node, coding agents, skill folders and the devlog link. The real
+// GET /setup reports on this machine: gh, Tailscale, Node, coding agents, skill folders and the shipwake link. The real
 // checks spawn processes (gh auth status, tailscale ip, agent detection) and can take seconds on a busy CI runner, so
 // these tests answer with fixed, invented results instead.
 vi.mock("../services/doctor.ts", async (importOriginal) => ({
@@ -52,7 +52,12 @@ vi.mock("../system/skills.ts", async (importOriginal) => ({
 }));
 vi.mock("../system/link.ts", async (importOriginal) => ({
   ...(await importOriginal<typeof Link>()),
-  linkStatus: vi.fn(() => ({ path: "~/.local/bin/devlog", linked: true, on_path: true, target: "~/devlog/devlog" })),
+  linkStatus: vi.fn(() => ({
+    path: "~/.local/bin/shipwake",
+    linked: true,
+    on_path: true,
+    target: "~/shipwake/shipwake",
+  })),
 }));
 
 /** The owner's API over a database with one recorded task. */
@@ -321,16 +326,16 @@ describe("the owner's writes", () => {
 
 describe("serving", () => {
   it("serves the built web UI with an SPA fallback, never files outside it", async () => {
-    const web = tempDir("devlog-web-");
+    const web = tempDir("shipwake-web-");
     mkdirSync(join(web, "assets"));
-    writeFileSync(join(web, "index.html"), "<main>devlog</main>");
+    writeFileSync(join(web, "index.html"), "<main>Shipwake</main>");
     writeFileSync(join(web, "assets", "app.js"), "console.log(1)");
     const app = createServerApp(testState(), web);
     const js = await app.request("/assets/app.js");
     expect(js.headers.get("content-type")).toBe("text/javascript; charset=utf-8");
     expect(js.headers.get("cache-control")).toMatch(/immutable/);
     const page = await app.request("/tasks/1");
-    expect(await page.text()).toBe("<main>devlog</main>");
+    expect(await page.text()).toBe("<main>Shipwake</main>");
     expect(page.headers.get("content-security-policy")).toMatch(/default-src 'self'/);
     expect((await app.request("/..%2F..%2Fpackage.json")).status).toBe(404);
     const api = await app.request("/api/unknown");

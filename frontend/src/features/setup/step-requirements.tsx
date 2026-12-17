@@ -1,4 +1,4 @@
-import type { Check } from "@devlog/shared";
+import type { Check } from "@shipwake/shared";
 import { CircleAlertIcon, CircleCheckIcon, CircleXIcon } from "lucide-react";
 import { Copyable } from "@/components/copyable";
 import { Button } from "@/components/ui/button";
@@ -18,7 +18,7 @@ function Status({ check }: { check: Check }) {
   );
 }
 
-/** What devlog needs on this machine (gh, an agent; Tailscale optional) and how to fix what is missing. */
+/** What Shipwake needs on this machine (gh, an agent; Tailscale optional) and how to fix what is missing. */
 export function StepRequirements({
   data,
   recheck,

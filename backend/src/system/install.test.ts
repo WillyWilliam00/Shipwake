@@ -5,15 +5,15 @@ import { describe, expect, it } from "vitest";
 import { tempDir } from "../test-helpers.ts";
 import { appDir, extractRelease, linkedVersion, removeInstall, rollback, setLink, switchTo } from "./install.ts";
 
-/** A minimal bundle archive devlog-<version>.tar.gz (bin/devlog and VERSION) in a temporary folder. */
+/** A minimal bundle archive shipwake-<version>.tar.gz (bin/shipwake and VERSION) in a temporary folder. */
 function fakeArchive(version: string, contents = version): string {
   const dir = tempDir();
-  const top = join(dir, `devlog-${version}`);
+  const top = join(dir, `shipwake-${version}`);
   mkdirSync(join(top, "bin"), { recursive: true });
-  writeFileSync(join(top, "bin", "devlog"), "#!/bin/sh\n", { mode: 0o755 });
+  writeFileSync(join(top, "bin", "shipwake"), "#!/bin/sh\n", { mode: 0o755 });
   writeFileSync(join(top, "VERSION"), `${contents}\n`);
-  const archive = join(dir, `devlog-${version}.tar.gz`);
-  execFileSync("tar", ["-czf", archive, "-C", dir, `devlog-${version}`]);
+  const archive = join(dir, `shipwake-${version}.tar.gz`);
+  execFileSync("tar", ["-czf", archive, "-C", dir, `shipwake-${version}`]);
   return archive;
 }
 
@@ -30,7 +30,7 @@ describe("installed layout", () => {
     const dir = app("1.0.0");
     expect(appDir(join(dir, "1.0.0"), true)).toBe(dir);
     expect(appDir(join(dir, "1.0.0"), false)).toBeNull();
-    expect(appDir(join(tempDir(), "devlog-1.0.0"), true)).toBeNull();
+    expect(appDir(join(tempDir(), "shipwake-1.0.0"), true)).toBeNull();
   });
 
   it("switches links by renaming a new one over the old", () => {
@@ -83,29 +83,29 @@ describe("update and rollback", () => {
 });
 
 describe("removeInstall", () => {
-  it("removes the app folder and the devlog links into it, nothing else", () => {
+  it("removes the app folder and the Shipwake links into it, nothing else", () => {
     const home = tempDir();
     const dir = app("1.0.0");
     const bin = join(home, ".local", "bin");
     mkdirSync(bin, { recursive: true });
-    symlinkSync(join(dir, "current", "bin", "devlog"), join(bin, "devlog"));
-    const custom = join(home, "bin", "devlog");
+    symlinkSync(join(dir, "current", "bin", "shipwake"), join(bin, "shipwake"));
+    const custom = join(home, "bin", "shipwake");
     mkdirSync(join(home, "bin"));
-    symlinkSync(join(dir, "current", "bin", "devlog"), custom);
+    symlinkSync(join(dir, "current", "bin", "shipwake"), custom);
     writeFileSync(join(dir, "bin-link"), `${custom}\n`);
     const other = join(home, "bin", "other");
     symlinkSync("/usr/bin/env", other);
-    expect(removeInstall(dir, home)).toEqual([custom, join(bin, "devlog"), dir]);
+    expect(removeInstall(dir, home)).toEqual([custom, join(bin, "shipwake"), dir]);
     expect(existsSync(dir)).toBe(false);
     expect(lstatSync(other).isSymbolicLink()).toBe(true);
   });
 
-  it("leaves a devlog command that is not a link into the app folder", () => {
+  it("leaves a shipwake command that is not a link into the app folder", () => {
     const home = tempDir();
     const dir = app("1.0.0");
     mkdirSync(join(home, ".local", "bin"), { recursive: true });
-    writeFileSync(join(home, ".local", "bin", "devlog"), "someone else's\n");
+    writeFileSync(join(home, ".local", "bin", "shipwake"), "someone else's\n");
     expect(removeInstall(dir, home)).toEqual([dir]);
-    expect(existsSync(join(home, ".local", "bin", "devlog"))).toBe(true);
+    expect(existsSync(join(home, ".local", "bin", "shipwake"))).toBe(true);
   });
 });

@@ -1,12 +1,12 @@
-// The installed copies of devlog, as install.sh lays them out (it does the same steps in sh):
+// The installed copies of Shipwake, as install.sh lays them out (it does the same steps in sh):
 //
-//   <prefix>/share/devlog/app/<version>/   one extracted release bundle per version (the current and the previous)
-//   <prefix>/share/devlog/app/current      -> <version>, switched atomically (a new link renamed over the old one)
-//   <prefix>/share/devlog/app/previous     -> <version> it replaced, for `devlog update --rollback`
-//   <prefix>/share/devlog/app/bin-link     where install.sh linked <prefix>/bin/devlog -> app/current/bin/devlog
+//   <prefix>/share/shipwake/app/<version>/   one extracted release bundle per version (the current and the previous)
+//   <prefix>/share/shipwake/app/current      -> <version>, switched atomically (a new link renamed over the old one)
+//   <prefix>/share/shipwake/app/previous     -> <version> it replaced, for `shipwake update --rollback`
+//   <prefix>/share/shipwake/app/bin-link     where install.sh linked <prefix>/bin/shipwake -> app/current/bin/shipwake
 //
-// The prefix is ~/.local by default, so the app folder sits next to the database in ~/.local/share/devlog. A running
-// devlog finds the folder from its own bundle (<app>/<version>/lib/cli.mjs), so a custom --prefix needs no config.
+// The prefix is ~/.local by default, so the app folder sits next to the database in ~/.local/share/shipwake. A running
+// Shipwake finds the folder from its own bundle (<app>/<version>/lib/cli.mjs), so a custom --prefix needs no config.
 import { execFileSync } from "node:child_process";
 import {
   existsSync,
@@ -62,15 +62,15 @@ export function extractRelease(archive: string, version: string, app: string): s
   const tmp = mkdtempSync(join(app, ".extract-"));
   try {
     execFileSync("tar", ["-xzf", archive, "-C", tmp], { stdio: ["ignore", "ignore", "pipe"] });
-    const src = join(tmp, `devlog-${version}`);
+    const src = join(tmp, `shipwake-${version}`);
     let found = "";
     try {
       found = readFileSync(join(src, "VERSION"), "utf8").trim();
     } catch {
       // checked below
     }
-    if (found !== version || !existsSync(join(src, "bin", "devlog"))) {
-      throw new Error(`${basename(archive)} does not contain devlog-${version}/bin/devlog and VERSION ${version}`);
+    if (found !== version || !existsSync(join(src, "bin", "shipwake"))) {
+      throw new Error(`${basename(archive)} does not contain shipwake-${version}/bin/shipwake and VERSION ${version}`);
     }
     const dest = join(app, version);
     if (existsSync(dest)) {
@@ -118,9 +118,9 @@ export function rollback(app: string): { from: string; to: string } {
   return { from: from ?? "?", to };
 }
 
-/** The `devlog` links that point into the app folder: the one install.sh recorded and ~/.local/bin/devlog. */
+/** The `shipwake` links that point into the app folder: the one install.sh recorded and ~/.local/bin/shipwake. */
 function binLinks(app: string, home: string): string[] {
-  const candidates = [join(home, ".local", "bin", "devlog")];
+  const candidates = [join(home, ".local", "bin", "shipwake")];
   try {
     candidates.unshift(readFileSync(join(app, "bin-link"), "utf8").trim());
   } catch {
@@ -136,7 +136,7 @@ function binLinks(app: string, home: string): string[] {
   return [...new Set(candidates.filter((p) => p && isLink(p) && inApp(p)))];
 }
 
-/** Remove the app folder and the `devlog` link(s) to it. Data and config are not touched here. */
+/** Remove the app folder and the `shipwake` link(s) to it. Data and config are not touched here. */
 export function removeInstall(app: string, home = homedir()): string[] {
   const removed: string[] = [];
   for (const link of binLinks(app, home)) {

@@ -1,5 +1,5 @@
-// What is running and whether a newer release exists. Releases are GitHub Releases of WillyWilliam00/devlog, each
-// with devlog-<version>.tar.gz, SHA256SUMS and an artifact attestation of the archive (docs/agents/decisions.md,
+// What is running and whether a newer release exists. Releases are GitHub Releases of WillyWilliam00/Shipwake, each
+// with shipwake-<version>.tar.gz, SHA256SUMS and an artifact attestation of the archive (docs/agents/decisions.md,
 // "Installed from a release bundle"). The list comes from the GitHub API: through gh when it is logged in (no rate
 // limit worth the name), else the public API without a token (60 requests an hour per address).
 import { execFile, spawnSync } from "node:child_process";
@@ -7,13 +7,13 @@ import { createHash } from "node:crypto";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { promisify } from "node:util";
-import type { UpdateInfo } from "@devlog/shared";
+import type { UpdateInfo } from "@shipwake/shared";
 import { z } from "zod";
 import { dataDir } from "./config.ts";
 import { BUNDLED, ROOT, VERSION } from "./paths.ts";
 import { which } from "./which.ts";
 
-const REPO = "WillyWilliam00/devlog";
+const REPO = "WillyWilliam00/Shipwake";
 
 function parseVersion(v: string): [number, number, number] | null {
   const m = /^v?(\d+)\.(\d+)\.(\d+)$/.exec(v.trim());
@@ -41,8 +41,8 @@ export function versionInfo(bundled = BUNDLED, version = VERSION): VersionInfo {
 
 /** Said by `update` and `uninstall` in a development build. */
 export const DEVELOPMENT_NOTE =
-  `This is a development build of devlog, run from the sources in ${ROOT}. Update it with git ` +
-  "(git pull, then npm ci); devlog update and devlog uninstall manage copies installed from a release with install.sh.";
+  `This is a development build of Shipwake, run from the sources in ${ROOT}. Update it with git ` +
+  "(git pull, then npm ci); shipwake update and shipwake uninstall manage copies installed from a release with install.sh.";
 
 // ---------------------------------------------------------------- GitHub
 
@@ -53,7 +53,7 @@ export interface ReleaseDeps {
   fetch: typeof fetch;
   /** gh when it is installed and logged in, else null (then the public API, and no attestation check). */
   gh: GhCli | null;
-  /** The releases API (DEVLOG_RELEASES_API replaces GitHub's in tests). */
+  /** The releases API (SHIPWAKE_RELEASES_API replaces GitHub's in tests). */
   api: string;
 }
 
@@ -71,7 +71,7 @@ const GITHUB_API = `https://api.github.com/repos/${REPO}/releases`;
 export const defaultDeps = (): ReleaseDeps => ({
   fetch: globalThis.fetch,
   gh: ghCli(),
-  api: process.env.DEVLOG_RELEASES_API || GITHUB_API,
+  api: process.env.SHIPWAKE_RELEASES_API || GITHUB_API,
 });
 
 const releaseSchema = z.object({
@@ -90,7 +90,7 @@ export interface Release {
   assets: Record<string, string>;
 }
 
-const archiveName = (version: string) => `devlog-${version}.tar.gz`;
+const archiveName = (version: string) => `shipwake-${version}.tar.gz`;
 
 /** Published releases (no drafts or pre-releases), newest first. */
 export async function listReleases(deps: ReleaseDeps): Promise<Release[]> {
@@ -99,7 +99,7 @@ export async function listReleases(deps: ReleaseDeps): Promise<Release[]> {
   if (deps.gh && deps.api === GITHUB_API) {
     body = JSON.parse(await deps.gh(["api", `repos/${REPO}/releases?per_page=30`]));
   } else {
-    const res = await deps.fetch(url, { headers: { Accept: "application/vnd.github+json", "User-Agent": "devlog" } });
+    const res = await deps.fetch(url, { headers: { Accept: "application/vnd.github+json", "User-Agent": "shipwake" } });
     if (!res.ok) {
       const hint = res.status === 403 || res.status === 429 ? " (rate limited: log in to gh to avoid it)" : "";
       throw new Error(`GitHub answered ${res.status} for ${url}${hint}`);
@@ -148,14 +148,14 @@ export async function checkUpdate(current = VERSION, deps: ReleaseDeps = default
 export async function findRelease(deps: ReleaseDeps, version?: string): Promise<Release> {
   const releases = await listReleases(deps);
   const found = version ? releases.find((r) => r.version === version.replace(/^v/, "")) : releases[0];
-  if (!found) throw new Error(version ? `devlog has no release ${version}` : "devlog has no release yet");
+  if (!found) throw new Error(version ? `Shipwake has no release ${version}` : "Shipwake has no release yet");
   return found;
 }
 
 const sha256 = (data: Uint8Array) => createHash("sha256").update(data).digest("hex");
 
 async function download(deps: ReleaseDeps, url: string): Promise<Uint8Array> {
-  const res = await deps.fetch(url, { headers: { "User-Agent": "devlog" } });
+  const res = await deps.fetch(url, { headers: { "User-Agent": "shipwake" } });
   if (!res.ok) throw new Error(`download failed (${res.status}): ${url}`);
   return new Uint8Array(await res.arrayBuffer());
 }

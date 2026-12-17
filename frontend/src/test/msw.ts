@@ -10,7 +10,7 @@ type Method = "get" | "post" | "patch" | "delete";
 export const reply = <T extends JsonBodyType>(method: Method, path: string, body: T, status = 200) =>
   http[method](`*/api${path}`, () => HttpResponse.json(body, { status }));
 
-/** devlog's error shape. */
+/** Shipwake's error shape. */
 export const replyError = (method: Method, path: string, status: number, message: string) =>
   http[method](`*/api${path}`, () =>
     HttpResponse.json({ error: { code: status === 404 ? "not_found" : "invalid", message } }, { status }),

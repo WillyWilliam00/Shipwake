@@ -1,5 +1,5 @@
 import { Command, Option } from "@commander-js/extra-typings";
-import { NETWORK_SETTINGS } from "@devlog/shared";
+import { NETWORK_SETTINGS } from "@shipwake/shared";
 import { loadConfig, saveConfig } from "../../system/config.ts";
 import { selfInfo } from "../../system/tailscale.ts";
 import { collectValues, intOpt, OK, run, UsageError } from "../run.ts";

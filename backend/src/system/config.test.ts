@@ -15,7 +15,7 @@ describe("config", () => {
     };
     saveConfig(cfg, path);
     expect(loadConfig(path)).toEqual(cfg);
-    expect(readFileSync(path, "utf8")).toMatch(/^# devlog configuration/);
+    expect(readFileSync(path, "utf8")).toMatch(/^# Shipwake configuration/);
   });
 
   it("keeps defaults for missing keys and values of the wrong type", () => {

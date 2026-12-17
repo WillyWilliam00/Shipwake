@@ -48,12 +48,12 @@ test("a task page shows what was done, its learnings and its sources", async ({ 
   await expect(page.getByRole("heading", { name: "Summary" })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Pull requests and commits" })).toBeVisible();
   await expect(page.locator('a[href^="https://github.com/northwind-shop/"]').first()).toBeVisible();
-  await expect(page).toHaveTitle(`${title} · devlog`);
+  await expect(page).toHaveTitle(`${title} · Shipwake`);
 });
 
 test("the setup wizard walks through its steps", async ({ page }) => {
   await page.goto("/setup");
-  await expect(page.getByRole("heading", { level: 1, name: "Set up devlog" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "Set up Shipwake" })).toBeVisible();
   await expect(page.getByRole("heading", { level: 2, name: "Requirements" })).toBeVisible();
   await expect(page.getByText("Claude Code or Codex", { exact: true })).toBeVisible();
   for (const step of ["GitHub account", "Repositories", "Branches", "Agent skills", "History"]) {

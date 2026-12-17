@@ -1,4 +1,4 @@
-import { KINDS } from "@devlog/shared";
+import { KINDS } from "@shipwake/shared";
 import { createFileRoute, stripSearchParams } from "@tanstack/react-router";
 import { z } from "zod";
 import { techListQuery } from "@/features/tech/queries";

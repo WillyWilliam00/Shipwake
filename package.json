@@ -1,5 +1,5 @@
 {
-  "name": "devlog",
+  "name": "shipwake",
   "version": "0.4.0",
   "description": "A searchable log of your engineering work, built from GitHub by an AI agent and served over Tailscale.",
   "license": "MIT",
@@ -10,7 +10,7 @@
   },
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/WillyWilliam00/devlog.git"
+    "url": "git+https://github.com/WillyWilliam00/Shipwake.git"
   },
   "workspaces": [
     "shared",
@@ -19,13 +19,13 @@
   ],
   "scripts": {
     "dev": "node --experimental-strip-types --disable-warning=ExperimentalWarning scripts/dev.ts",
-    "devlog": "node --experimental-strip-types --disable-warning=ExperimentalWarning backend/src/dev.ts",
-    "build": "npm run build -w @devlog/frontend",
+    "shipwake": "node --experimental-strip-types --disable-warning=ExperimentalWarning backend/src/dev.ts",
+    "build": "npm run build -w @shipwake/frontend",
     "bundle": "node --experimental-strip-types --disable-warning=ExperimentalWarning scripts/bundle.ts",
     "test": "npm run test:workspaces && npm run test:tooling",
     "test:workspaces": "npm run test --workspaces --if-present",
     "test:tooling": "vitest run",
-    "test:e2e": "npm run test:e2e -w @devlog/frontend",
+    "test:e2e": "npm run test:e2e -w @shipwake/frontend",
     "test:install": "sh scripts/test-install.sh",
     "typecheck": "npm run typecheck:tooling && npm run typecheck --workspaces --if-present",
     "typecheck:tooling": "tsc --noEmit -p .",

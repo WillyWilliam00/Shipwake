@@ -1,4 +1,4 @@
-import type { TechRef } from "@devlog/shared";
+import type { TechRef } from "@shipwake/shared";
 import { Link } from "@tanstack/react-router";
 import { Badge } from "@/components/ui/badge";
 import { t } from "@/lib/i18n";

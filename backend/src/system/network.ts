@@ -1,7 +1,7 @@
 // Where the web server listens. With Tailscale: 127.0.0.1 and the Tailscale IPv4, callers identified with
 // `tailscale whois`. Without it (or with --local, or config network = "local"): 127.0.0.1 only, and the loopback
 // caller is the owner; there are no readers.
-import type { NetworkSetting } from "@devlog/shared";
+import type { NetworkSetting } from "@shipwake/shared";
 import { ipv4, selfInfo, TailscaleError, type SelfInfo } from "./tailscale.ts";
 
 interface Listen {

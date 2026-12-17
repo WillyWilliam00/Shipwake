@@ -10,9 +10,9 @@ export function useDebouncedValue<T>(value: T, ms: number): T {
   return settled;
 }
 
-/** Sets the document title for the page: "Title · devlog". */
+/** Sets the document title for the page: "Title · Shipwake". */
 export function usePageTitle(title: string | undefined) {
   useEffect(() => {
-    document.title = title ? `${title} · devlog` : "devlog";
+    document.title = title ? `${title} · Shipwake` : "Shipwake";
   }, [title]);
 }

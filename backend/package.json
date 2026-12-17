@@ -1,5 +1,5 @@
 {
-  "name": "@devlog/backend",
+  "name": "@shipwake/backend",
   "version": "0.0.0",
   "private": true,
   "type": "module",
@@ -15,7 +15,7 @@
   },
   "dependencies": {
     "@commander-js/extra-typings": "^15.1.0",
-    "@devlog/shared": "*",
+    "@shipwake/shared": "*",
     "@hono/node-server": "^2.1.13",
     "@hono/zod-validator": "^0.9.1",
     "commander": "^15.1.0",

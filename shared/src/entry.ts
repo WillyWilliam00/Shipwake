@@ -17,7 +17,7 @@ const text = (min: number, max: number) => {
 const repoSchema = z.string().regex(REPO, "must be owner/name");
 const keywordsSchema = z.array(text(1, 100)).max(40, "at most 40 items");
 
-/** Fields of a task, shared by `devlog add`, `devlog task edit` and the API. */
+/** Fields of a task, shared by `shipwake add`, `shipwake task edit` and the API. */
 export const taskFields = {
   title: text(3, 200).describe("What was done, as a short imperative or noun phrase."),
   summary: text(10, 4000).describe("Two to five sentences: what changed and why."),
@@ -28,7 +28,7 @@ export const taskFields = {
   ),
 };
 
-/** Fields of a learning, shared by `devlog add`, `devlog learning edit` and the API. */
+/** Fields of a learning, shared by `shipwake add`, `shipwake learning edit` and the API. */
 export const learningFields = {
   title: text(5, 200).describe("The reusable insight, stated as a fact."),
   body: text(20, 4000).describe("Enough detail to apply it again without the original task."),
@@ -50,7 +50,7 @@ const entrySourceSchema = z.strictObject({
   deletions: z.number().int().min(0).nullable().optional(),
 });
 
-/** One task (one ticket) with its PRs and commits, technologies and learnings: the input of `devlog add`. */
+/** One task (one ticket) with its PRs and commits, technologies and learnings: the input of `shipwake add`. */
 export const entrySchema = z.strictObject({
   task: z.strictObject({
     repo: repoSchema.describe("owner/name of the main repository"),
@@ -70,7 +70,7 @@ export const entrySchema = z.strictObject({
   technologies: z
     .array(
       z.strictObject({
-        name: text(1, 80).describe("Canonical product name; aliases are normalized by devlog."),
+        name: text(1, 80).describe("Canonical product name; aliases are normalized by shipwake."),
         kind: kindSchema.optional(),
         parent: z
           .string()
@@ -113,16 +113,16 @@ function simplifyNullable(node: unknown): unknown {
   return out;
 }
 
-/** The JSON Schema of an entry (schema/entry.schema.json, printed by `devlog schema`), generated from `entrySchema`. */
+/** The JSON Schema of an entry (schema/entry.schema.json, printed by `shipwake schema`), generated from `entrySchema`. */
 export function entryJsonSchema(): JsonSchema {
   const generated = z.toJSONSchema(entrySchema, { target: "draft-2020-12", io: "input" });
   const { $schema, ...rest } = simplifyNullable(generated) as JsonSchema;
   return {
     $schema,
-    $id: "https://github.com/WillyWilliam00/devlog/schema/entry.schema.json",
-    title: "devlog entry",
+    $id: "https://github.com/WillyWilliam00/Shipwake/schema/entry.schema.json",
+    title: "Shipwake entry",
     description:
-      "One task (one ticket) with the PRs/commits that implemented it, the technologies involved and what was learned. Input of `devlog add`.",
+      "One task (one ticket) with the PRs/commits that implemented it, the technologies involved and what was learned. Input of `shipwake add`.",
     ...rest,
   };
 }

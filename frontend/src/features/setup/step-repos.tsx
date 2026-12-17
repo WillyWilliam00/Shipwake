@@ -1,4 +1,4 @@
-import { configPatchSchema, type DiscoveredRepo } from "@devlog/shared";
+import { configPatchSchema, type DiscoveredRepo } from "@shipwake/shared";
 import { useQuery } from "@tanstack/react-query";
 import { CardsSkeleton } from "@/components/cards-skeleton";
 import { QueryError } from "@/components/query-error";

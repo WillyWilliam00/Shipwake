@@ -1,5 +1,5 @@
 // Read-only views of recorded work shared by the CLI and the API: a task, the recent weeks, counts.
-import type { Learning, Recent, Stats, TaskDetail, TaskRef, TaskSource, TechRef } from "@devlog/shared";
+import type { Learning, Recent, Stats, TaskDetail, TaskRef, TaskSource, TechRef } from "@shipwake/shared";
 import { and, count, countDistinct, desc, eq, gte, lt, ne, type SQL, sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/sqlite-core";
 import type { Conn } from "../db/client.ts";

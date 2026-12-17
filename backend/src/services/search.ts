@@ -1,5 +1,5 @@
 // Full-text search over tasks and learnings: FTS5, bm25 ranking, alias-expanded technology names.
-import type { SearchResult } from "@devlog/shared";
+import type { SearchResult } from "@shipwake/shared";
 import { sql } from "drizzle-orm";
 import type { Conn } from "../db/client.ts";
 import { expansions, normalize } from "./techs.ts";

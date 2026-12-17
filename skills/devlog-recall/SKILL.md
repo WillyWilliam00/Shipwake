@@ -34,5 +34,6 @@ Summarize the relevant past work in one or two sentences with the task title and
 `devlog show`), then apply the learning. Mention when the past context differs (other platform version,
 other repo). Never paste customer data from the log into public places.
 
-If `devlog` is not on PATH, the owner has not linked it yet: tell them to run `./devlog link` in the
-devlog clone.
+If `devlog` is not on PATH, try `~/.local/bin/devlog` (install.sh links it there; the owner may still need to add
+`~/.local/bin` to PATH). If devlog is not installed, tell the owner: install.sh is in the README of
+https://github.com/WillyWilliam00/devlog.

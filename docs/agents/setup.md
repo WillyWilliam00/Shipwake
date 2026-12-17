@@ -1,113 +1,129 @@
 # Setting up devlog (for agents)
 
-Goal: the owner says "clone https://github.com/WillyWilliam00/devlog and set it up" and ends up with
-devlog running on their machine (reachable from their other devices too if they use Tailscale), with their
-history queued and being recorded.
+Goal: the owner says "set up devlog" and ends up with devlog installed and running on their machine (reachable from
+their other devices too if they use Tailscale), the product skills installed, and their history queued and being
+recorded.
 
-Rules that apply throughout: never perform logins or account switches (`gh auth login`,
-`gh auth switch`, `tailscale up`, `tailscale login`), never edit files in the clone, never write SQL.
+Rules that apply throughout:
 
-## 1. Clone and check
+- Never log in or switch accounts for the human (`gh auth login`, `gh auth switch`, `tailscale up`,
+  `tailscale login`): give them the exact command and wait.
+- Never approve or exclude a repository for the human (`devlog repos approve|exclude`): list the ones awaiting
+  approval and let them decide.
+- Never write SQL or edit the database, and never edit files in the installed app (`~/.local/share/devlog/app/`):
+  the `devlog` CLI and the setup page are the only ways to change devlog's data and configuration.
+- Do not clone the repository to install devlog: a clone is for developing devlog (see CONTRIBUTING.md).
 
-```sh
-git clone https://github.com/WillyWilliam00/devlog
-cd devlog
-./devlog doctor --json
-```
-
-Do not check out a branch or tag yourself: the first `./devlog start` moves the clone to the latest
-release (step 3). Use `--dev` only if the human says they are developing devlog.
-
-`doctor --json` returns `{ok, version, checks[], next}`; `version` has the running version and channel. Each check has `id`, `ok`, `detail`, `fix`, `needs`
-(`"human"` or `"agent"`) and `required`. `next` is the single next step. Work through it until only
-`config`, `link` and `skills` remain (those are handled below). Once a database exists, two warnings
-(`required: false`) may appear: `repos` (new repositories awaiting the owner's approval: ask them, never
-decide yourself) and `tickets` (tasks recorded before 0.2.0 with several tickets in one: `devlog task split
-ID`, then refine each task).
-
-## 2. Human-only fixes
-
-For every failed required check with `needs: "human"` (Node.js missing or too old, `gh` missing or not
-logged in, no coding agent), send the human the exact `fix` command, explain in one sentence why
-devlog needs it, and wait for them to confirm. Then run `./devlog doctor --json` again.
-
-Tailscale is optional (`tailscale` is a warning, `required: false`): without it devlog runs in local-only
-mode, on `http://localhost:8790` of this machine. `network` in doctor says which mode applies. Tell the
-human once what Tailscale would add (opening devlog from their other devices) and go on; do not wait for it.
-It is required only when the config says `network = "tailscale"`.
-
-Typical messages:
-
-- "devlog reads your PRs through the GitHub CLI. Please run `gh auth login` (pick the account whose work you want logged), then tell me."
-- "Without Tailscale devlog works on this machine only. If you want it on your phone and laptop too, run `sudo tailscale up`, log in, and restart devlog."
-
-## 3. Start and hand over the setup page (default)
+## 1. Check the requirements
 
 ```sh
-./devlog start
+node --version          # 22.16 or newer
+gh auth status          # logged in to the account whose work should be logged
+command -v devlog       # already installed?
 ```
 
-On the first start of a fresh clone it fetches the release tags and checks out the latest `vX.Y.Z`
-(printing `devlog X.Y.Z (latest release)`). If it says the clone has local changes, tell the human and
-do not discard them yourself. If no release exists yet it stays on `main` and warns that this is an
-unreleased version; that is fine, mention it to the human.
+If Node is missing or too old, or `gh` is missing or not logged in, tell the human what to do in one sentence each,
+with the exact command, and wait for them to confirm:
 
-It creates the config and database if missing, runs the server in the foreground and prints URLs such
-as `http://<machine>.<tailnet>.ts.net:8790/setup` (or `http://localhost:8790/setup` in local-only mode,
-which only works in a browser on this machine). devlog is reachable only while this process runs
-(there is no automatic start; Ctrl+C stops it). If you start it, do so in a terminal that outlives your
-session (e.g. tmux) and tell the human where it runs; better, let the human run `./devlog start` in a
-terminal of their own. Send the human the URL. The wizard walks them through: requirements, GitHub
-account, repositories and exclusions, central branches, skills and `devlog` on PATH, and history (with
-the addresses to open devlog from their other devices).
+- "devlog needs Node.js 22.16 or newer: install it from https://nodejs.org/ or with `mise use -g node@lts`, then tell
+  me."
+- "devlog reads your pull requests through the GitHub CLI. Please run `gh auth login` (pick the account whose work you
+  want logged), then tell me."
 
-## 4. Configuring in chat (only if the human asks)
+If `devlog` is already installed, skip to step 3 (`devlog doctor --json` says what is missing).
+
+## 2. Install
+
+```sh
+curl -fsSL https://github.com/WillyWilliam00/devlog/releases/latest/download/install.sh | sh -s -- --yes
+```
+
+It downloads the latest release, verifies its checksum (and its attestation when `gh` is logged in), extracts it to
+`~/.local/share/devlog/app/<version>` and links `~/.local/bin/devlog`; no sudo. If it says `~/.local/bin` is not on
+PATH, give the human the line it prints for their shell profile, and use `~/.local/bin/devlog` meanwhile. If the
+checksum or the attestation fails, stop and tell the human: never work around it.
+
+## 3. Doctor
+
+```sh
+devlog doctor --json
+```
+
+It returns `{ok, version, checks[], next}`. Each check has `id`, `ok`, `detail`, `fix`, `needs` (`"human"` or
+`"agent"`) and `required`; `next` is the single next step. For a failed check with `needs: "human"`, send the human the
+`fix` and wait; for `needs: "agent"`, run it yourself. Before the setup is done, `config`, `db` and `skills` fail:
+steps 4 and 5 handle them.
+
+Tailscale is optional (`network`, `required: false` unless the config says `network = "tailscale"`): without it devlog
+runs in local-only mode, on `http://localhost:8790` of this machine. Tell the human once what Tailscale would add and go
+on: "Without Tailscale devlog works on this machine only. If you want it on your phone and laptop too, run
+`sudo tailscale up`, log in, and restart devlog."
+
+Once a database exists, the warning `repos` (`required: false`) lists new repositories awaiting the owner's approval:
+ask them, never decide yourself.
+
+## 4. Start and hand over the setup page
+
+```sh
+devlog start
+```
+
+It creates the config and the database if missing, runs the server in the foreground and prints URLs such as
+`http://<machine>.<tailnet>.ts.net:8790/setup` (or `http://localhost:8790/setup` in local-only mode, which only opens
+in a browser on this machine). devlog is reachable only while this process runs (Ctrl+C stops it; there is no automatic
+start). Better, let the human run `devlog start` in a terminal of their own; if you start it, do it in a terminal that
+outlives your session (e.g. tmux) and tell the human where it runs. `devlog start --json` prints the URLs and exits
+right away when devlog already runs in another terminal.
+
+Send the human the setup URL. The wizard walks them through the requirements, the GitHub account, the repositories and
+exclusions, the central branches, the agent skills and the history, and ends with the addresses to open devlog from
+their other devices.
+
+### Configuring in chat instead (only if the human asks)
 
 Ask only these questions, with defaults:
 
-1. Which GitHub account's work should be logged? (list them: `gh auth status`; never switch accounts)
-2. Any owners or repositories to exclude? Show candidates first: `./devlog repos --github-user <login> --months 12 --all --json`.
+1. Which GitHub account's work should be logged? (list them with `gh auth status`; never switch accounts)
+2. Any owners or repositories to exclude? Show the candidates first: `devlog repos --github-user <login> --months 12 --all --json`.
 3. Central branches? Default: main, master, staging, develop, production.
 
 Then:
 
 ```sh
-./devlog init --github-user <login> [--exclude <owner>] [--exclude <owner/pattern-*>] \
-  [--include <owner/name>] [--branches main,develop] [--port 8790] [--json]
+devlog init --github-user <login> [--exclude <owner>] [--exclude <owner/pattern-*>] \
+  [--include <owner/name>] [--branches main,develop] [--json]
 ```
 
-`init` marks the setup as done and records the owner's Tailscale login (from this machine) for web access.
+`init` marks the setup as done and records this machine's Tailscale login as the owner of the web UI.
 `--network local` keeps devlog on this machine even when Tailscale runs (default `auto`).
 
-## 5. Agent-fixable steps
+## 5. Product skills
+
+The wizard's skills step installs them; if the human configured in chat, or `doctor` still reports `skills`:
 
 ```sh
-./devlog link             # ~/.local/bin/devlog -> this clone, so `devlog` works from any repo
-devlog skills install     # devlog-record and devlog-recall: a copy in ~/.agents/skills, a link for Claude Code
-devlog doctor --json      # should be ok now
+devlog skills install --json   # devlog-record and devlog-recall: a copy in ~/.agents/skills, a link for Claude Code
+devlog doctor --json           # should be ok now
 ```
 
-`skills install` exits 3 when a skill folder exists that devlog did not create (no `.devlog-version`): it
-is left alone; tell the human the path and let them move it. For an agent devlog does not know, ask for its
-skills folder and add `--skills-dir PATH`.
-
-If `link` reports that `~/.local/bin` is not on PATH, give the human the line to add to their shell
-profile. Send the human the web URLs (`devlog start --json` prints them, and exits right away if devlog
-is already running in another terminal).
+`skills install` exits 3 when a skill folder exists that devlog did not create: it is left alone; tell the human the
+path and let them move it. For an agent devlog does not know, ask for its skills folder and add `--skills-dir PATH`.
+Your agent may need a restart to see new skills.
 
 ## 6. History
 
-Ask how far back (3, 6 or 12 months), then:
+The wizard's last step queues the history. Without it, ask how far back (3, 6 or 12 months), then:
 
 ```sh
 devlog collect --since 6m --json      # queues PRs and direct commits; idempotent
-devlog queue --json                   # counts.pending tells you the work left
+devlog queue --json                   # counts.pending: the work left; counts.awaiting_approval: new repositories
 ```
 
-Process the queue with the devlog-record skill in batches of about 20 sources, reporting progress after
-each batch ("120 of 340 recorded"). It is fine to stop and continue later: the queue persists.
+Process the queue with the **devlog-record** skill in batches of about 20 sources, reporting progress after each batch
+("120 of 340 recorded"). It is fine to stop and continue later: the queue persists. Sources of repositories awaiting
+approval are not in the queue until the human keeps them (Keep / Exclude in the web UI, or `devlog repos review`).
 
 ## 7. Daily update (if asked)
 
-Schedule it with the platform's own scheduler following [daily-update.md](daily-update.md), run it
-once right away, and send the first report.
+Schedule it with your platform's own scheduler following [daily-update.md](daily-update.md), run it once right away,
+and send the first report.

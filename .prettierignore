@@ -13,7 +13,7 @@
 /.release-please-manifest.json
 # Installed dev skills and generated files.
 /.agents/
-/.claude/
+/.claude/skills/
 /skills-lock.json
 frontend/src/routeTree.gen.ts
 frontend/src/components/ui/

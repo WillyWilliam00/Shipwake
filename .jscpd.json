@@ -1,5 +1,5 @@
 {
-  "path": ["frontend/src", "backend/src", "shared/src", "scripts"],
+  "path": ["frontend/src", "backend/src", "shared/src", "scripts", ".claude/hooks"],
   "ignore": ["**/components/ui/**", "**/routeTree.gen.ts"],
   "format": ["typescript", "tsx", "javascript"],
   "minTokens": 50,

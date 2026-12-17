@@ -88,6 +88,7 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run test:workspaces
+      - run: npm run test:tooling
 
   knip:
     runs-on: ubuntu-latest

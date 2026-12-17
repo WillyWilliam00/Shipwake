@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.5.1](https://github.com/WillyWilliam00/Shipwake/compare/v0.5.0...v0.5.1) (2026-12-17)
+
+
+### Bug Fixes
+
+* link the Claude Code skills in ~/.claude/skills too ([11141b4](https://github.com/WillyWilliam00/Shipwake/commit/11141b4bb14acf1f385a7c10325bb3f30dcaf21d))
+* no built-in technology list ([d9170c1](https://github.com/WillyWilliam00/Shipwake/commit/d9170c1e5c42cb2ccd8b77c4c40851515c333313))
+* one name for technologies in the CLI JSON and the API ([4ed7cca](https://github.com/WillyWilliam00/Shipwake/commit/4ed7cca09851225febcd07516ea9a8c9b7d7dd7b))
+* say clearly how far back a first collect went ([7e0dde2](https://github.com/WillyWilliam00/Shipwake/commit/7e0dde284dec3a964375bd339cd8e6c06d3b4f4a))
+* temporary files of the record skill are per agent ([2eb8f96](https://github.com/WillyWilliam00/Shipwake/commit/2eb8f964ff39b7c9d71e042cd1a96a765ffa67b3))
+* the entry schema says one entry or an array of entries ([4abef1a](https://github.com/WillyWilliam00/Shipwake/commit/4abef1a3af38785c8dc22e1c32936acca60a901e))
+
 ## [0.5.0](https://github.com/WillyWilliam00/Shipwake/compare/v0.4.0...v0.5.0) (2026-12-17)
 
 

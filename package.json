@@ -1,6 +1,6 @@
 {
   "name": "shipwake",
-  "version": "0.5.0",
+  "version": "0.5.1",
   "description": "A searchable log of your engineering work, built from GitHub by an AI agent and served over Tailscale.",
   "license": "MIT",
   "private": true,

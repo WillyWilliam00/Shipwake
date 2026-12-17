@@ -159,24 +159,6 @@ describe("skills installer", () => {
     expect(owner(mine, "shipwake-record", e)).toBe("foreign");
   });
 
-  it("recognizes and upgrades copies made by Shipwake 0.2.0 (no marker)", () => {
-    const e = sandbox({ claude: true });
-    for (const dir of [join(e.home, ".claude", "skills"), join(e.home, ".agents", "skills")]) {
-      for (const name of SKILLS) {
-        mkdirSync(join(dir, name, "references"), { recursive: true });
-        writeFileSync(join(dir, name, "SKILL.md"), `---\nname: ${name}\ndescription: an older shipwake skill\n---\n`);
-        if (name === "shipwake-record") writeFileSync(join(dir, name, "references", "examples.md"), "old\n");
-      }
-    }
-    expect(owner(join(e.home, ".claude", "skills", "shipwake-record"), "shipwake-record", e)).toBe("legacy");
-    expect(skillsPresent({}, e)).toBe(true);
-    expect(skillsStatus({}, e).targets[0].skills["shipwake-record"]).toBe("outdated");
-    const r = installSkills({}, e);
-    expect(r.conflicts).toEqual([]);
-    expect(r.installed.filter((i) => i.replaced === "legacy")).toHaveLength(4);
-    expect(skillsStatus({}, e).ok).toBe(true);
-  });
-
   it("uninstalls links and marked copies until nothing of Shipwake is left; refreshes outdated copies", () => {
     const e = sandbox({ claude: true });
     const custom = join(e.home, "custom");

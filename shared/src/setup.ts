@@ -209,7 +209,6 @@ export const installResultSchema = z.object({
       skill: z.string(),
       path: z.string(),
       how: z.enum(["copy", "link"]),
-      replaced: z.literal("legacy").optional(),
     }),
   ),
   conflicts: z.array(z.object({ skill: z.string(), path: z.string(), reason: z.string() })),

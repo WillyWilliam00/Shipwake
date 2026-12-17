@@ -100,7 +100,7 @@ export function detectAgents(e: Env = defaultEnv(), { cliOnly = false } = {}): A
 
 // ---------------------------------------------------------------- ownership
 
-type Owner = "missing" | "link" | "marker" | "legacy" | "foreign";
+type Owner = "missing" | "link" | "marker" | "foreign";
 
 /** Files of a folder, relative, sorted (the marker excluded). */
 function files(dir: string, base = dir): string[] {
@@ -113,26 +113,7 @@ function files(dir: string, base = dir): string[] {
   return out.sort();
 }
 
-const LEGACY_FILES = new Set(["SKILL.md", join("references", "examples.md")]);
-
-/**
- * A copy made by Shipwake 0.2.0 or older, before the marker existed: SKILL.md names this skill and Shipwake, and there
- * is no file Shipwake never shipped. Replacing it is the upgrade path; anything else is left alone.
- */
-function isLegacyCopy(dir: string, name: string): boolean {
-  try {
-    const skill = readFileSync(join(dir, "SKILL.md"), "utf8");
-    return (
-      new RegExp(`^---\\r?\\nname: ${name}\\r?\\n`).test(skill) &&
-      skill.includes("shipwake") &&
-      files(dir).every((f) => LEGACY_FILES.has(f))
-    );
-  } catch {
-    return false;
-  }
-}
-
-/** Who owns `path` (a skill folder or link): nobody yet, Shipwake (link to the shared copy, marker, legacy copy), or someone else. */
+/** Who owns `path` (a skill folder or link): nobody yet, Shipwake (link to the shared copy, marker), or someone else. */
 export function owner(path: string, name: string, e: Env = defaultEnv()): Owner {
   let st;
   try {
@@ -152,11 +133,10 @@ export function owner(path: string, name: string, e: Env = defaultEnv()): Owner 
     return existsSync(join(real, MARKER)) ? "marker" : "foreign";
   }
   if (!st.isDirectory()) return "foreign";
-  if (existsSync(join(path, MARKER))) return "marker";
-  return isLegacyCopy(path, name) ? "legacy" : "foreign";
+  return existsSync(join(path, MARKER)) ? "marker" : "foreign";
 }
 
-const isOurs = (o: Owner) => o === "link" || o === "marker" || o === "legacy";
+const isOurs = (o: Owner) => o === "link" || o === "marker";
 
 /** Same files with the same content as the bundled skill. */
 function current(path: string, name: string): boolean {
@@ -263,12 +243,7 @@ export function installSkills(opts: SkillsOptions = {}, e: Env = defaultEnv()): 
       continue; // links would point at someone else's folder
     }
     writeCopy(src, name);
-    result.installed.push({
-      skill: name,
-      path: src,
-      how: "copy",
-      ...(o === "legacy" ? { replaced: "legacy" as const } : {}),
-    });
+    result.installed.push({ skill: name, path: src, how: "copy" });
     for (const t of others) {
       const dest = join(t.dir, name);
       const d = owner(dest, name, e);
@@ -276,20 +251,19 @@ export function installSkills(opts: SkillsOptions = {}, e: Env = defaultEnv()): 
         result.conflicts.push({ skill: name, path: dest, reason: notOurs });
         continue;
       }
-      const replaced = d === "legacy" ? { replaced: "legacy" as const } : {};
       if (t.mode === "link") {
         try {
           mkdirSync(t.dir, { recursive: true });
           if (d !== "missing") remove(dest);
           symlinkSync(src, dest, "dir");
-          result.installed.push({ skill: name, path: dest, how: "link", ...replaced });
+          result.installed.push({ skill: name, path: dest, how: "link" });
           continue;
         } catch {
           // no symlinks here (permissions, file system): copy instead
         }
       }
       writeCopy(dest, name);
-      result.installed.push({ skill: name, path: dest, how: "copy", ...replaced });
+      result.installed.push({ skill: name, path: dest, how: "copy" });
     }
   }
   return result;
@@ -327,7 +301,7 @@ export function skillsPresent(opts: SkillsOptions = {}, e: Env = defaultEnv()): 
   return targets(opts, e).some((t) => SKILLS.some((name) => isOurs(owner(join(t.dir, name), name, e))));
 }
 
-/** Remove Shipwake's skills: links and marked (or legacy) copies, in every known folder. Others are left and reported. */
+/** Remove Shipwake's skills: links and marked copies, in every known folder. Others are left and reported. */
 export function uninstallSkills(
   opts: SkillsOptions = {},
   e: Env = defaultEnv(),

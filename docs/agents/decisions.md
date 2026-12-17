@@ -663,6 +663,13 @@ the new version, wherever Shipwake had installed them. The agents are one table 
 detection markers, own skills folder, reads the shared folder or not), so supporting another agent is one
 row. `--agent`, `--skills-dir` and `--copy` are saved in the config, so updates install to the same places.
 
+With `CLAUDE_CONFIG_DIR` set, Claude Code gets the link in both `$CLAUDE_CONFIG_DIR/skills` and
+`~/.claude/skills` (0.5.1); status lists both and uninstall removes both, under the same ownership rules.
+The variable belongs to the shell that ran `shipwake skills install`, not to every Claude Code session of the
+user: a terminal, an IDE or another tool may start Claude Code without it (and read `~/.claude`), or with
+it. Up to 0.5.0 only the variable's folder got the link, so those other sessions did not find the skills.
+Two links to one shared copy cost nothing; a variable pointing at `~/.claude` is one folder, not two.
+
 Kiro IDE and the Cursor CLI also read `~/.agents/skills` (the Cursor CLI's skills menu had a bug listing
 them); the owner chose not to add per-agent links for them: one shared copy plus the Claude Code link,
 and any folder the owner adds, keeps the installer simple. An agent that reads both `~/.claude/skills`

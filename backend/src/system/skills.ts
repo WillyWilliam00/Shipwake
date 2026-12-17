@@ -2,8 +2,9 @@
 //
 // ~/.agents/skills/<name>/ is the shared location most agents read (Codex, Gemini CLI, Cursor, Copilot, OpenCode,
 // Amp, Goose, Windsurf, Cline, Kiro CLI, Factory Droid, …): Shipwake always writes a real copy there, with a
-// `.shipwake-version` marker. Agents that do not read it get a symlink to that copy in their own folder (today only
-// Claude Code, in ~/.claude/skills or $CLAUDE_CONFIG_DIR/skills), or a copy if symlinking fails or --copy is given.
+// `.shipwake-version` marker. Agents that do not read it get a symlink to that copy in their own folders (today only
+// Claude Code: ~/.claude/skills, and $CLAUDE_CONFIG_DIR/skills too when it is set), or a copy if symlinking fails or
+// --copy is given.
 // Folders without Shipwake's marker are never overwritten or deleted: they are reported.
 import {
   cpSync,
@@ -45,8 +46,8 @@ export interface AgentDef {
   vars?: string[];
   /** Reads ~/.agents/skills: nothing more to do for it. */
   readsShared: boolean;
-  /** Its own skills folder, for agents that do not read the shared one (Shipwake links into it). */
-  skillsDir?: (e: Env) => string;
+  /** Its own skills folders, for agents that do not read the shared one (Shipwake links into each). */
+  skillsDirs?: (e: Env) => string[];
   note?: string;
 }
 
@@ -62,7 +63,12 @@ export const AGENTS: AgentDef[] = [
     dirs: [".claude"],
     vars: ["CLAUDE_CONFIG_DIR"],
     readsShared: false,
-    skillsDir: ({ home, env }) => join(env.CLAUDE_CONFIG_DIR || join(home, ".claude"), "skills"),
+    // the session's config folder, and ~/.claude for every session started without CLAUDE_CONFIG_DIR
+    skillsDirs: ({ home, env }) =>
+      unique([
+        ...(env.CLAUDE_CONFIG_DIR ? [join(env.CLAUDE_CONFIG_DIR, "skills")] : []),
+        join(home, ".claude", "skills"),
+      ]),
   },
   { id: "codex", name: "Codex", commands: ["codex"], dirs: [".codex"], readsShared: true },
   { id: "gemini", name: "Gemini CLI", commands: ["gemini"], dirs: [".gemini"], readsShared: true },
@@ -86,6 +92,12 @@ export const AGENTS: AgentDef[] = [
 ];
 
 const sharedDir = (e: Env) => join(e.home, ".agents", "skills");
+
+/** Paths without duplicates (compared resolved), in order. */
+function unique(paths: string[]): string[] {
+  const seen = new Set<string>();
+  return paths.filter((p) => !seen.has(resolve(p)) && !!seen.add(resolve(p)));
+}
 
 export const agentById = (id: string) => AGENTS.find((a) => a.id === id);
 
@@ -207,7 +219,8 @@ export function targets(opts: SkillsOptions = {}, e: Env = defaultEnv()): Target
   const mode = opts.copy ? "copy" : "link";
   const wanted = new Set([...detectAgents(e).map((a) => a.id), ...(opts.agents ?? [])]);
   for (const a of AGENTS) {
-    if (wanted.has(a.id) && a.skillsDir) out.push({ kind: "agent", id: a.id, name: a.name, dir: a.skillsDir(e), mode });
+    if (!wanted.has(a.id)) continue;
+    for (const dir of a.skillsDirs?.(e) ?? []) out.push({ kind: "agent", id: a.id, name: a.name, dir, mode });
   }
   for (const d of opts.dirs ?? []) out.push({ kind: "custom", id: "custom", name: d, dir: expandDir(d, e.home), mode });
   // one target per folder (a custom folder may be an agent's or the shared one)
@@ -224,8 +237,8 @@ function agentsSummary(opts: SkillsOptions, e: Env) {
     name: a.name,
     how: a.readsShared
       ? `reads ${sharedDir(e)}`
-      : a.skillsDir
-        ? `${opts.copy ? "copy" : "link"} in ${a.skillsDir(e)}`
+      : a.skillsDirs
+        ? `${opts.copy ? "copy" : "link"} in ${a.skillsDirs(e).join(" and ")}`
         : (a.note ?? "no skills support"),
   }));
 }
@@ -310,7 +323,7 @@ export function uninstallSkills(
   const kept: { path: string; reason: string }[] = [];
   // every agent folder, detected or not, so an agent uninstalled since still gets cleaned; links before the shared copy
   const shared = resolve(sharedDir(e));
-  const agentDirs = AGENTS.flatMap((a) => (a.skillsDir ? [a.skillsDir(e)] : []));
+  const agentDirs = AGENTS.flatMap((a) => a.skillsDirs?.(e) ?? []);
   const dirs = new Set([...agentDirs, ...(opts.dirs ?? []).map((d) => expandDir(d, e.home))].map((d) => resolve(d)));
   dirs.delete(shared);
   for (const dir of [...dirs, shared]) {

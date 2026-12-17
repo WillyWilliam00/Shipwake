@@ -127,13 +127,13 @@ jobs:
 
   # The release bundle as users get it: install.sh from a local copy of GitHub Releases in a temporary HOME, the
   # server, update from an older fake version, rollback and uninstall (scripts/test-install.sh), on the lowest Node
-  # devlog supports. The bundle is built on lts/* (tsdown needs Node 22.18).
+  # Shipwake supports. The bundle is built on lts/* (tsdown needs Node 22.18).
   install:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
       - name: shellcheck
-        run: shellcheck -s sh install.sh release/bin/devlog scripts/test-install.sh
+        run: shellcheck -s sh install.sh release/bin/shipwake scripts/test-install.sh
       - uses: actions/setup-node@v7
         with:
           node-version: lts/*
@@ -149,7 +149,7 @@ jobs:
       - name: Install, start, update, rollback, uninstall
         run: node --version && npm run test:install
         env:
-          DEVLOG_INSTALL_TEST_BUNDLES: ${{ runner.temp }}/bundles
+          SHIPWAKE_INSTALL_TEST_BUNDLES: ${{ runner.temp }}/bundles
 
   commitlint:
     if: github.event_name == 'pull_request'

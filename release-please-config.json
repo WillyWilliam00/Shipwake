@@ -6,7 +6,7 @@
   "include-component-in-tag": false,
   "packages": {
     ".": {
-      "package-name": "devlog",
+      "package-name": "shipwake",
       "changelog-path": "CHANGELOG.md",
       "initial-version": "0.1.0"
     }

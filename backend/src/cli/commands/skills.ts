@@ -8,10 +8,7 @@ function installText(r: InstallResult): string {
   const agents = r.agents.map((a) => `${a.name} (${a.how})`).join("; ");
   return [
     `agents: ${agents || "none detected (the copy in ~/.agents/skills is there for when you install one)"}`,
-    ...r.installed.map(
-      (i) =>
-        `${i.how === "link" ? "linked" : "copied"} ${i.path}${i.replaced ? " (replaced an older Shipwake copy)" : ""}`,
-    ),
+    ...r.installed.map((i) => `${i.how === "link" ? "linked" : "copied"} ${i.path}`),
     ...r.conflicts.map((c) => `skipped ${c.path}: ${c.reason}`),
   ].join("\n");
 }

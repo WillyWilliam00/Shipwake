@@ -643,9 +643,8 @@ and `~/.agents/skills` may list each skill twice; both are the same files, and t
 rather than worked around.
 
 Shipwake never overwrites or deletes a skill folder without its marker (or a symlink to its shared copy): it
-reports it, and `doctor` asks the human to move it. The one exception is a copy made by Shipwake 0.2.0 or
-older, from before the marker: a folder whose `SKILL.md` names the skill and Shipwake and holds no file Shipwake
-never shipped is replaced, since otherwise every existing install would have to be cleaned by hand.
+reports it, and `doctor` asks the human to move it. There is no exception for copies from before the marker
+(0.2.0 and older): nobody has such an install (see "No backward compatibility").
 
 ## Copy buttons work on plain http
 

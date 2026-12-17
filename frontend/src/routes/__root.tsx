@@ -4,6 +4,7 @@ import { lazy, Suspense, useEffect } from "react";
 import { QueryError } from "@/components/query-error";
 import { Toaster } from "@/components/ui/sonner";
 import { ActivityStatus } from "@/features/activity/activity-status";
+import { CommandPalette } from "@/features/palette/command-palette";
 import { meQuery } from "@/features/session/use-me";
 import { SiteFooter } from "@/features/shell/site-footer";
 import { OwnerNotice } from "@/features/shell/owner-notice";
@@ -46,7 +47,7 @@ function RootLayout() {
       >
         {t("app.skip")}
       </a>
-      <SiteHeader />
+      <SiteHeader actions={<CommandPalette />} />
       <ActivityStatus />
       <OwnerNotice />
       <main

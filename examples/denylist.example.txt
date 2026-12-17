@@ -1,0 +1,23 @@
+# Customer denylist for devlog's leak scan (scripts/scan-leaks.ts, run by the pre-commit and commit-msg hooks).
+#
+# devlog is a public repository: names of your clients, their projects, ticket prefixes or domains must never reach
+# a commit, a commit message or a pull request. Keep your own list, with your own clients, in your clone's common git
+# folder, where every worktree of the clone finds it and git never commits it:
+#
+#   cp examples/denylist.example.txt "$(git rev-parse --git-common-dir)/devlog-denylist.txt"
+#
+# then replace the invented terms below with yours. Without the file, only secrets (tokens, private keys) are scanned.
+#
+# Format: one term or regular expression per line, matched case-insensitively anywhere in an added line. Blank lines
+# and lines starting with # are ignored. Use \b for short words that occur inside other words. A line that is not a
+# valid regular expression is matched as plain text. The scan never prints the list or the text it matched.
+
+# A client name.
+acme
+globex
+# A ticket prefix followed by a number.
+ACME-\d+
+# A short word only as a whole word.
+\binitech\b
+# A domain.
+acme-secret-client\.example

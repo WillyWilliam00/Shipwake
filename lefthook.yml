@@ -2,6 +2,8 @@
 pre-commit:
   parallel: true
   jobs:
+    - name: leaks
+      run: npm run -s scan-leaks -- --staged
     - name: format
       glob: "*.{js,ts,tsx,json,jsonc,css,md,yml,yaml}"
       run: npx prettier --write --ignore-unknown {staged_files}
@@ -18,3 +20,5 @@ commit-msg:
   jobs:
     - name: commitlint
       run: npx commitlint --edit {1}
+    - name: leaks
+      run: npm run -s scan-leaks -- --message-file {1}

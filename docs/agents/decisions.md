@@ -168,7 +168,9 @@ only by prose. What each hook does is described in CONTRIBUTING.md ("Guards and 
   commits it. There is no repository secret and no environment variable for it: a CI secret would be one more copy of
   the client list, and the scan that matters runs before the commit exists. CI's `leaks` job scans only for secrets,
   in the pull request's diff, its commit messages, its title and its body; it lives in its own workflow so that editing
-  the title or body scans them again without re-running CI. Developers are told when the file is missing, without
+  the title or body scans them again without re-running CI. Its runs are never cancelled: a push and a description
+  edit seconds apart would otherwise leave a cancelled required check that blocks the merge, and a run takes about 15
+  seconds. Developers are told when the file is missing, without
   being blocked: by the pre-commit scan (at most once a day per clone), by a SessionStart hook that tells the agent to
   tell the human (agents never create or fill the list: they do not know the clients), and by a line after
   `npm install`.

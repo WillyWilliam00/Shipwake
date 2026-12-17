@@ -20,8 +20,6 @@
       // src/lib/utils.ts is the `utils` alias shadcn's CLI expects (components.json).
       "entry": ["src/main.tsx", "src/routes/**/*.tsx", "src/components/ui/*.tsx", "src/lib/utils.ts"],
       "project": ["src/**/*.{ts,tsx,css}"],
-      // Installed in phase 0 for the pages of phase 2.
-      "ignoreDependencies": ["@tanstack/react-form", "@tanstack/react-table"],
     },
   },
 }

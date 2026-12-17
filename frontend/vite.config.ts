@@ -19,6 +19,11 @@ export default defineConfig({
   resolve: {
     alias: { "@": fileURLToPath(new URL("./src", import.meta.url)) },
   },
+  build: {
+    // the entry holds React DOM, the router, TanStack Query and Zod (route search validation, the API schemas):
+    // about 200 kB gzipped, served from the owner's machine; pages, markdown and Shiki languages are split off
+    chunkSizeWarningLimit: 700,
+  },
   server: {
     host: true,
     port: Number(process.env.DEVLOG_WEB_PORT ?? 8793),

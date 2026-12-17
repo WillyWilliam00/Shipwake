@@ -268,6 +268,37 @@ only, behind Vite's proxy, which forwards the browser's Host.
   phase 1 was merged: polling is simpler (no long-lived connections, listeners, heartbeats or `PRAGMA data_version` poller to
   manage) and devlog has one local user, for whom a few small queries a second cost nothing.
 
+### Phase 2: the web UI in React
+
+`@devlog/frontend` does what the old `web/` does, on the typed API of phase 1; the server of phase 1 serves its build
+(`frontend/dist`, SPA fallback). Choices made on the way:
+
+- **Live progress** follows the polling decision above: one `activity` query in the root layout (1 s while `active`,
+  15 s otherwise, refetch on focus, paused in background tabs). Its query function compares the change counters with the
+  previous answer and invalidates only the query-key roots of the areas that moved (`features/activity/use-activity.ts`
+  holds the map). Under the header it shows the queue (done of total, time left from `eta_seconds`, the tasks recorded
+  while the page is open: the API reports only the latest, the UI remembers the ones it saw) and a running collection.
+- **Light and dark from the system preference in CSS only**: the shadcn `dark` variant is `@media
+  (prefers-color-scheme: dark)` instead of a `.dark` class, so there is no theme script (the CSP allows no inline
+  script) and no flash; Sonner follows the system too. There is no theme toggle, as in the old UI.
+- **Owner actions are optimistic** (keep, merge, "Not a technology", approve/exclude, learning delete, undo), with
+  rollback and a toast on error; edits of a task or learning stay in their dialog until the server accepts them, since
+  a refused edit needs the message next to the fields.
+- **New against the old UI**: the owner can edit a task (text, keywords, technologies; the API's `PATCH tasks/:id`);
+  the task page lists related tasks; the technologies table sorts by any column and filters by kind and by name or
+  alias, with the view in the address; Settings has the update-check switch; the command palette (Ctrl+K / ⌘K) searches
+  tasks, learnings and technologies and runs actions (go to…, technologies to review, collect for the owner). The
+  collection is followed through `/api/activity` rather than the old `collect/status` polling.
+- **Zod is a frontend dependency** (same range as shared): route search params are validated with Zod schemas in the
+  routes, and the edit forms extend the field rules of `@devlog/shared` (keywords typed as a comma-separated line).
+- **Tests on three levels**: component tests with msw, integration tests that run the real Hono app in the test's
+  process (the backend exports `@devlog/backend/testing` for them only: a temporary demo database and `app.request` as
+  hc's fetch), and Playwright on the built UI served by the real server (`devlog --demo serve` on a fresh demo
+  database in `.dev/e2e/`, port 8794), Chromium only, at desktop and 375 px (pages are also checked at 320 px).
+- **Entry chunk**: React DOM, the router, TanStack Query and Zod make about 200 kB gzipped; pages, Markdown/Shiki and
+  each Shiki language are separate chunks. The chunk-size warning limit is raised to 700 kB rather than splitting
+  vendors that every page needs.
+
 ## An agent extracts, the CLI writes
 
 Reading a PR and deciding what was done, which technologies and what is worth remembering needs judgment:

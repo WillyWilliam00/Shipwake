@@ -10,33 +10,115 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as SearchRouteImport } from './routes/search'
+import { Route as SettingsRouteImport } from './routes/settings'
+import { Route as SetupRouteImport } from './routes/setup'
+import { Route as TaskIdRouteImport } from './routes/task/$id'
+import { Route as TechIndexRouteImport } from './routes/tech/index'
+import { Route as TechIdRouteImport } from './routes/tech/$id'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const SearchRoute = SearchRouteImport.update({
+  id: '/search',
+  path: '/search',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SettingsRoute = SettingsRouteImport.update({
+  id: '/settings',
+  path: '/settings',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SetupRoute = SetupRouteImport.update({
+  id: '/setup',
+  path: '/setup',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const TaskIdRoute = TaskIdRouteImport.update({
+  id: '/task/$id',
+  path: '/task/$id',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const TechIndexRoute = TechIndexRouteImport.update({
+  id: '/tech/',
+  path: '/tech/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const TechIdRoute = TechIdRouteImport.update({
+  id: '/tech/$id',
+  path: '/tech/$id',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/search': typeof SearchRoute
+  '/settings': typeof SettingsRoute
+  '/setup': typeof SetupRoute
+  '/task/$id': typeof TaskIdRoute
+  '/tech/$id': typeof TechIdRoute
+  '/tech/': typeof TechIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/search': typeof SearchRoute
+  '/settings': typeof SettingsRoute
+  '/setup': typeof SetupRoute
+  '/task/$id': typeof TaskIdRoute
+  '/tech/$id': typeof TechIdRoute
+  '/tech': typeof TechIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/search': typeof SearchRoute
+  '/settings': typeof SettingsRoute
+  '/setup': typeof SetupRoute
+  '/task/$id': typeof TaskIdRoute
+  '/tech/$id': typeof TechIdRoute
+  '/tech/': typeof TechIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/'
+  fullPaths:
+    | '/'
+    | '/search'
+    | '/settings'
+    | '/setup'
+    | '/task/$id'
+    | '/tech/$id'
+    | '/tech/'
   fileRoutesByTo: FileRoutesByTo
-  to: '/'
-  id: '__root__' | '/'
+  to:
+    | '/'
+    | '/search'
+    | '/settings'
+    | '/setup'
+    | '/task/$id'
+    | '/tech/$id'
+    | '/tech'
+  id:
+    | '__root__'
+    | '/'
+    | '/search'
+    | '/settings'
+    | '/setup'
+    | '/task/$id'
+    | '/tech/$id'
+    | '/tech/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  SearchRoute: typeof SearchRoute
+  SettingsRoute: typeof SettingsRoute
+  SetupRoute: typeof SetupRoute
+  TaskIdRoute: typeof TaskIdRoute
+  TechIdRoute: typeof TechIdRoute
+  TechIndexRoute: typeof TechIndexRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -48,11 +130,59 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/search': {
+      id: '/search'
+      path: '/search'
+      fullPath: '/search'
+      preLoaderRoute: typeof SearchRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/settings': {
+      id: '/settings'
+      path: '/settings'
+      fullPath: '/settings'
+      preLoaderRoute: typeof SettingsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/setup': {
+      id: '/setup'
+      path: '/setup'
+      fullPath: '/setup'
+      preLoaderRoute: typeof SetupRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/task/$id': {
+      id: '/task/$id'
+      path: '/task/$id'
+      fullPath: '/task/$id'
+      preLoaderRoute: typeof TaskIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/tech/': {
+      id: '/tech/'
+      path: '/tech'
+      fullPath: '/tech/'
+      preLoaderRoute: typeof TechIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/tech/$id': {
+      id: '/tech/$id'
+      path: '/tech/$id'
+      fullPath: '/tech/$id'
+      preLoaderRoute: typeof TechIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  SearchRoute: SearchRoute,
+  SettingsRoute: SettingsRoute,
+  SetupRoute: SetupRoute,
+  TaskIdRoute: TaskIdRoute,
+  TechIdRoute: TechIdRoute,
+  TechIndexRoute: TechIndexRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

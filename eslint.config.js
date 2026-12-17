@@ -32,7 +32,14 @@ export default defineConfig(
   {
     languageOptions: {
       parserOptions: {
-        projectService: { allowDefaultProject: ["*.js", "frontend/vite.config.ts", "frontend/playwright.config.ts"] },
+        projectService: {
+          allowDefaultProject: [
+            "*.js",
+            "frontend/vite.config.ts",
+            "frontend/playwright.config.ts",
+            "frontend/e2e/*.ts",
+          ],
+        },
         tsconfigRootDir: import.meta.dirname,
       },
     },
@@ -44,7 +51,7 @@ export default defineConfig(
 
   // Node code: backend, shared, tooling.
   {
-    files: ["backend/**/*.ts", "shared/**/*.ts", "scripts/**/*.ts", "*.{js,ts}", "frontend/*.ts"],
+    files: ["backend/**/*.ts", "shared/**/*.ts", "scripts/**/*.ts", "*.{js,ts}", "frontend/*.ts", "frontend/e2e/*.ts"],
     languageOptions: { globals: globals.node },
   },
 
@@ -98,6 +105,16 @@ export default defineConfig(
     rules: { "no-restricted-globals": "off", "no-restricted-syntax": "off" },
   },
   {
+    // Integration tests run the real API in the same process (backend/src/testing.ts).
+    files: ["frontend/src/test/integration/**"],
+    rules: {
+      "@typescript-eslint/no-restricted-imports": [
+        "error",
+        { paths: [{ name: "react", importNames: ["useMemo", "useCallback", "memo"], message: memoMessage }] },
+      ],
+    },
+  },
+  {
     // TanStack Router files export `Route` next to their components.
     files: ["frontend/src/routes/**"],
     rules: { "@typescript-eslint/only-throw-error": "off" },
@@ -138,5 +155,5 @@ export default defineConfig(
   },
 
   // Config files and scripts outside a tsconfig: no type-aware rules.
-  { files: ["*.js", "frontend/*.ts"], extends: [tseslint.configs.disableTypeChecked] },
+  { files: ["*.js", "frontend/*.ts", "frontend/e2e/*.ts"], extends: [tseslint.configs.disableTypeChecked] },
 );

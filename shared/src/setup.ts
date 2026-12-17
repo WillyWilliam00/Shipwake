@@ -25,8 +25,6 @@ export const configSchema = z.object({
   include_repos: strings,
   setup_done: z.boolean(),
   update_check: z.boolean(),
-  /** release: follow vX.Y.Z tags; dev: stay on the branch. */
-  channel: z.enum(["release", "dev"]),
   /** Agents to install skills for even when not detected (devlog skills install --agent). */
   skills_agents: strings,
   /** Extra skills folders (devlog skills install --skills-dir). */

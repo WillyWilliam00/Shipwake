@@ -8,7 +8,7 @@ import type { Db } from "../db/client.ts";
 import { syncRepos } from "../services/repos.ts";
 import { DevlogError } from "../services/errors.ts";
 import { configPath, defaultConfig, loadConfig, saveConfig } from "../system/config.ts";
-import { CLI_ENTRY, VERSION } from "../system/paths.ts";
+import { CLI_ENTRY } from "../system/paths.ts";
 import { versionInfo, type VersionInfo } from "../system/release.ts";
 import { cachedWhois, decide, isLoopback, LOCAL_WHO, type Identity } from "../system/tailscale.ts";
 
@@ -100,9 +100,8 @@ export class AppState {
     this.cfgFile = opts.cfgFile ?? configPath();
     this.whois = cachedWhois(60_000, opts.whois);
     this.runCli = opts.runCli ?? spawnCli(opts.dbFile, this.cfgFile);
-    this.version = this.demo
-      ? { version: VERSION, channel: "release", ref: `v${VERSION}`, release: true, label: `${VERSION} (release)` }
-      : versionInfo(this.config().channel);
+    // demo mode shows a release, as in screenshots
+    this.version = this.demo ? versionInfo(true) : versionInfo();
     this.syncRepos();
   }
 

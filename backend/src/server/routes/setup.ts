@@ -6,7 +6,7 @@ import { invalid } from "../../services/errors.ts";
 import { ghAccounts } from "../../github/gh.ts";
 import { repoExcluded, skillsOptions } from "../../system/config.ts";
 import { linkStatus } from "../../system/link.ts";
-import { VERSION } from "../../system/paths.ts";
+import { BUNDLED, VERSION } from "../../system/paths.ts";
 import { cachedUpdateCheck } from "../../system/release.ts";
 import { installSkills, skillsStatus } from "../../system/skills.ts";
 import { DEMO_REPOS, DEMO_SETUP } from "../demo.ts";
@@ -77,10 +77,10 @@ export const setupRoutes = (state: AppState) =>
           : installSkills(skillsOptions(state.config())),
       ),
     )
-    // the dev channel updates with git pull, so it gets no release notice
+    // a development build updates with git pull, so it gets no release notice
     .get("/update", ownerOnly, async (c) => {
       const cfg = state.config();
-      const off = state.demo || !cfg.update_check || cfg.channel === "dev";
+      const off = state.demo || !cfg.update_check || !BUNDLED;
       return c.json(
         off ? { current: VERSION, latest: null, available: false, changes: [] } : await cachedUpdateCheck(),
       );

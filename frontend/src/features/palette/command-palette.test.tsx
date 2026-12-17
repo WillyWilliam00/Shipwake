@@ -32,6 +32,8 @@ describe("CommandPalette", () => {
     const second = await renderPage(<CommandPalette />, { me: reader });
     await second.user.click(await screen.findByRole("button", { name: /Search or jump to/ }));
     expect(await screen.findByRole("option", { name: "Go to technologies" })).toBeInTheDocument();
+    // the profile is for readers too
+    expect(screen.getByRole("option", { name: "Go to your profile" })).toBeInTheDocument();
     expect(screen.queryByRole("option", { name: "Go to settings" })).not.toBeInTheDocument();
     expect(screen.queryByRole("option", { name: "Collect new work from GitHub" })).not.toBeInTheDocument();
   });

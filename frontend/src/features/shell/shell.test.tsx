@@ -12,7 +12,7 @@ describe("SiteHeader", () => {
   it("shows Settings to the owner only", async () => {
     const { unmount } = await renderPage(<SiteHeader />);
     const nav = await screen.findByRole("navigation", { name: "Primary" });
-    expect(nav).toHaveTextContent("RecentSearchTechnologiesSettings");
+    expect(nav).toHaveTextContent("RecentSearchTechnologiesProfileSettings");
     unmount();
     await renderPage(<SiteHeader />, { me: reader });
     expect(await screen.findByRole("navigation", { name: "Primary" })).not.toHaveTextContent("Settings");

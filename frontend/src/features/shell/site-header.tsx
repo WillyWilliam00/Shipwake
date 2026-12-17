@@ -35,6 +35,9 @@ export function SiteHeader({ actions }: { actions?: ReactNode }) {
             <li>
               <NavLink to="/tech">{t("nav.tech")}</NavLink>
             </li>
+            <li>
+              <NavLink to="/profile">{t("nav.profile")}</NavLink>
+            </li>
             {owner && (
               <li>
                 <NavLink to="/settings">{t("nav.settings")}</NavLink>

@@ -1,6 +1,7 @@
 // Invented data for the component tests (the demo's fictional shop), typed with the API's shared schemas.
 import type {
   Activity,
+  Profile,
   Learning,
   Me,
   Recent,
@@ -281,4 +282,61 @@ export const setup: z.infer<typeof setupSchema> = {
   },
   queue: { pending: 2, awaiting_approval: 4, done: 10, skipped: 1 },
   job: { running: false, since: null, repos_done: 0, current: null, errors: [], result: null },
+};
+
+// "Your profile" (the period 2026-10-01 to 2026-12-29)
+const period = { from: "2026-10-01", to: "2026-12-29", previous: { from: "2026-07-03", to: "2026-09-30" } };
+
+export const profile: Profile = {
+  period,
+  totals: { tasks: 12, prs: 10, commits: 4, repos: 2, learnings: 3, active_days: 9 },
+  previous_totals: { tasks: 8, prs: 9, commits: 4, repos: 2, learnings: 5, active_days: 7 },
+  technologies: [
+    {
+      ...sfra,
+      tasks: 7,
+      learnings: 2,
+      previous_tasks: 3,
+      trend: "growing",
+      first_used: "2025-03-02",
+      last_used: "2026-12-20",
+    },
+    {
+      id: 3,
+      name: "TypeScript",
+      kind: "language",
+      tasks: 4,
+      learnings: 0,
+      previous_tasks: 4,
+      trend: "steady",
+      first_used: "2025-06-11",
+      last_used: "2026-12-18",
+    },
+    {
+      id: 4,
+      name: "Vitest",
+      kind: "tool",
+      tasks: 2,
+      learnings: 1,
+      previous_tasks: 0,
+      trend: "new",
+      first_used: "2026-10-04",
+      last_used: "2026-12-01",
+    },
+    {
+      id: 5,
+      name: "Webpack",
+      kind: "tool",
+      tasks: 0,
+      learnings: 0,
+      previous_tasks: 2,
+      trend: "fading",
+      first_used: "2024-11-20",
+      last_used: "2026-08-14",
+    },
+  ],
+  repos: [
+    { repo: "northwind-shop/storefront", tasks: 9 },
+    { repo: "northwind-shop/payments-api", tasks: 3 },
+  ],
 };

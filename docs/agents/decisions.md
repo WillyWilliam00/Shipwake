@@ -402,6 +402,16 @@ technology's first and last use, tasks per month, the technologies used with it)
   filtered by a text range on `sources.merged_at` (ISO dates compare as text), which a new index
   (`sources_merged_at`) serves. Technology counts go through the existing `task_tech` indexes. Measured on 3,000
   invented tasks over three years: about 11 ms for a profile, 5 ms for an all-time heatmap, under 1 ms for a day.
+- **The page** (`/profile`, `features/profile`) keeps everything in the URL: the period (`period=30d|3m|12m|all`, or
+  `from`/`to` for a custom range, which wins), the heatmap's metric and filters (`by`, `repo`, `tech`) and the selected
+  `day`, so any view can be bookmarked or shared. Presets count back from today in UTC days, like the API. It is linked
+  from the header and from Ctrl+K, for readers too.
+- **Charts**: shadcn's chart components, which add Recharts (3.8) as a dependency, the one new library of this
+  feature; they load with the profile and technology pages, not the entry chunk. A chart only ever shows one series, in
+  one blue (`--viz-1`), with values written at the end of the bars; the same numbers are always on the page as text or
+  a table (the technology tables under the ranking, a visually hidden table under the tasks per month), so the charts
+  are hidden from screen readers rather than described twice. Shares by repository are labelled progress bars, not a
+  pie.
 - **Demo data covers a year** (still invented): about sixty tasks across five repositories with technologies that come
   and go (jQuery, Webpack and Jenkins fading, Vitest and GitHub Actions growing), so the profile and screenshots look
   like real use.

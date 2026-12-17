@@ -1,6 +1,5 @@
 {
   "$schema": "https://unpkg.com/knip@6/schema.json",
-  // Only the new workspaces: the old src/, web/ and tests/ are not part of any workspace project below.
   "workspaces": {
     ".": {
       // Development scripts and the agent hooks (.claude/settings.json, .codex/hooks.json and .cursor/hooks.json run them).

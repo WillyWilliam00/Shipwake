@@ -1,5 +1,5 @@
-// ESLint for the new workspaces (frontend, backend, shared). The old src/, web/ and tests/ are not linted
-// until phase 4 removes them. The rules below enforce what frontend/AGENTS.md and backend/AGENTS.md ask.
+// ESLint for the workspaces (frontend, backend, shared) and the tooling (scripts/). The rules below enforce what
+// frontend/AGENTS.md and backend/AGENTS.md ask.
 import js from "@eslint/js";
 import pluginQuery from "@tanstack/eslint-plugin-query";
 import pluginRouter from "@tanstack/eslint-plugin-router";
@@ -14,9 +14,6 @@ const fetchMessage =
 
 export default defineConfig(
   globalIgnores([
-    "src/",
-    "web/",
-    "tests/",
     "skills/",
     ".agents/",
     ".claude/skills/",

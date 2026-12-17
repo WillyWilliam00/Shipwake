@@ -11,7 +11,7 @@ export interface EditPlan {
 
 const PRETTIER_FILES = /\.(js|mjs|cjs|jsx|ts|mts|cts|tsx|json|jsonc|css|md|yml|yaml|html)$/;
 const SCRIPT_FILES = /\.(js|mjs|cjs|ts|mts|cts|tsx)$/;
-/** ESLint covers the new workspaces and the tooling; the old src/, web/ and tests/ are not linted. */
+/** ESLint covers the workspaces and the tooling (scripts/ and the root files). */
 const LINTED = /^(frontend|backend|shared|scripts)\/|^[^/]+$/;
 
 /** `rel` is the edited file relative to the repository root, with `/` separators. */
@@ -40,7 +40,7 @@ const TS_FILES = /\.(ts|mts|cts|tsx)$/;
 
 /** The checks to run before the agent stops, for the files changed since the branch left main; undefined: none. */
 export function planStop(changed: string[]): StopPlan | undefined {
-  const ts = changed.filter((f) => TS_FILES.test(f) && !/^(src|web|tests)\//.test(f));
+  const ts = changed.filter((f) => TS_FILES.test(f));
   if (ts.length === 0) return undefined;
   const touches = (area: string) => ts.some((f) => f.startsWith(`${area}/`));
   const shared = touches("shared");
@@ -50,7 +50,7 @@ export function planStop(changed: string[]): StopPlan | undefined {
   const tooling = ts.some((f) => f.startsWith("scripts/") || !f.includes("/"));
 
   const typecheck: string[][] = [];
-  if (tooling) typecheck.push(["run", "typecheck:legacy"]);
+  if (tooling) typecheck.push(["run", "typecheck:tooling"]);
   if (shared) typecheck.push(["run", "typecheck", "-w", "@devlog/shared"]);
   if (backend) typecheck.push(["run", "typecheck", "-w", "@devlog/backend"]);
   if (frontend) typecheck.push(["run", "typecheck", "-w", "@devlog/frontend"]);

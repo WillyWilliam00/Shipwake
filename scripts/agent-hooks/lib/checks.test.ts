@@ -64,7 +64,7 @@ describe("planStop", () => {
 
   it("checks the tooling with the root tsconfig and Vitest", () => {
     expect(planStop(["scripts/agent-hooks/guard-bash.ts", "scripts/scan-leaks.ts"])).toEqual({
-      typecheck: [["run", "typecheck:legacy"]],
+      typecheck: [["run", "typecheck:tooling"]],
       vitest: [{ dir: ".", files: ["scripts/agent-hooks/guard-bash.ts", "scripts/scan-leaks.ts"] }],
     });
   });

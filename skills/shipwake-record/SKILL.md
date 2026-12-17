@@ -14,6 +14,9 @@ writer**: never edit the SQLite file, never write SQL.
 
 ## Loop
 
+0. Make **your own** temporary folder for the entry files, once per run: `mktemp -d "${TMPDIR:-/tmp}/shipwake-XXXXXX"`.
+   It prints the folder's path (e.g. `/tmp/shipwake-k3Jd9Q`); use that exact path below. Other agents may be
+   recording the same queue at the same time, each in its own folder: never write, list or delete files outside yours.
 1. `shipwake queue --json --limit 20` gives `counts` and `pending` sources. Each source has `id`, `repo`,
    `kind` (pr/commit), `ref`, `title`, `url` and `read`: the exact `gh` commands to read it.
    `counts.awaiting_approval` are sources of repositories Shipwake found for the first time: they are not
@@ -28,8 +31,8 @@ writer**: never edit the SQLite file, never write SQL.
    Skim large diffs: you need what changed and why, not every line.
 4. Before writing, check what exists: `shipwake search "<ticket or key words>" --json`. If the task is
    already recorded, add to it (same `repo` + `ticket`): entries upsert, they never duplicate.
-5. Write the entry JSON (schema: `shipwake schema`) to a **temporary file** with your file-writing tool, e.g.
-   `/tmp/shipwake-entry-NW-482.json` (`$TMPDIR` if set), and run `shipwake add /tmp/shipwake-entry-NW-482.json --json`.
+5. Write the entry JSON (schema: `shipwake schema`) to a file **in your folder** with your file-writing tool, e.g.
+   `/tmp/shipwake-k3Jd9Q/NW-482.json`, and run `shipwake add /tmp/shipwake-k3Jd9Q/NW-482.json --json`.
    Use a file, not a heredoc or a pipe: agent permissions often block `<<'EOF'` and `|`. An array of entries
    is accepted. Fix any validation error it reports in the file and run `shipwake add` again.
    If the result lists `ignored_technologies`, the owner marked those names "Not a technology": Shipwake
@@ -38,7 +41,9 @@ writer**: never edit the SQLite file, never write SQL.
 6. Sources not worth an entry (version bumps, lockfile-only, reverts of nothing, merges of
    develop into main with no own change): `shipwake queue --skip <id> [<id>…] --note "dependency bump"`.
 7. Repeat until `counts.pending` is 0. Delete each entry file once `shipwake add` accepted it, and at the
-   end make sure none is left (`rm -f /tmp/shipwake-entry-*.json`): they hold the owner's work data. Report progress every batch (done/pending) if the human is watching.
+   end remove your folder with its exact path (`rm -r /tmp/shipwake-k3Jd9Q`): the files hold the owner's
+   work data. Remove only your own folder, never a pattern such as `/tmp/shipwake-*`: it would delete the
+   files of other agents still at work. Report progress every batch (done/pending) if the human is watching.
 8. Finish with `shipwake tech review --json`: mention new technologies so the owner can keep, merge or mark them "Not a technology",
    and unused ones (`unused`: no task, no learning) they may want to delete.
 

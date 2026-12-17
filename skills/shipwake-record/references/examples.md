@@ -1,13 +1,16 @@
 # Extraction examples
 
-All examples are invented. To record one, write it to a temporary file and pass the file to `shipwake add`
-(no heredoc or pipe: agent permissions often block them), then delete the file, since it holds the owner's
-work data:
+All examples are invented. To record one, write it to a file in your own temporary folder and pass the file
+to `shipwake add` (no heredoc or pipe: agent permissions often block them), then delete the file, since it
+holds the owner's work data. At the end remove the folder by its exact path, never with a pattern: other
+agents may be recording at the same time in folders of their own.
 
 ```sh
-# file written with the agent's file tool: /tmp/shipwake-entry-NW-482.json
-shipwake add /tmp/shipwake-entry-NW-482.json --json
-rm -f /tmp/shipwake-entry-NW-482.json
+mktemp -d "${TMPDIR:-/tmp}/shipwake-XXXXXX"     # once per run; prints e.g. /tmp/shipwake-k3Jd9Q
+# file written with the agent's file tool: /tmp/shipwake-k3Jd9Q/NW-482.json
+shipwake add /tmp/shipwake-k3Jd9Q/NW-482.json --json
+rm /tmp/shipwake-k3Jd9Q/NW-482.json
+rm -r /tmp/shipwake-k3Jd9Q                       # when the queue is done
 ```
 
 ## 1. Task vs learning

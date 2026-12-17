@@ -1,10 +1,17 @@
-import { screen, waitFor } from "@testing-library/react";
+import { useRouterState } from "@tanstack/react-router";
+import { act, screen, waitFor } from "@testing-library/react";
 import { http, HttpResponse } from "msw";
 import { describe, expect, it } from "vitest";
 import { searchResult } from "@/test/fixtures";
 import { reply, server } from "@/test/msw";
 import { renderPage } from "@/test/render";
 import { SearchPage } from "./search-page";
+
+/** The page as its route renders it: `q` from the address. */
+function Routed() {
+  const q = useRouterState({ select: (s) => (s.location.search as { q?: string }).q });
+  return <SearchPage q={q ?? ""} />;
+}
 
 describe("SearchPage", () => {
   it("explains what it searches before anything is typed", async () => {
@@ -37,5 +44,28 @@ describe("SearchPage", () => {
     server.use(reply("get", "/search", { query: "zzz", results: [] }));
     await renderPage(<SearchPage q="zzz" />, { path: "/search?q=zzz" });
     expect(await screen.findByText("No results for “zzz”")).toBeInTheDocument();
+  });
+
+  it("follows the address: Back and Forward put their query in the box", async () => {
+    server.use(
+      http.get("*/api/search", ({ request }) =>
+        HttpResponse.json({ query: new URL(request.url).searchParams.get("q") ?? "", results: [searchResult] }),
+      ),
+    );
+    const { user, router } = await renderPage(<Routed />, { path: "/search" });
+    const box = await screen.findByRole("searchbox");
+    await user.type(box, "webhook");
+    await waitFor(() => expect(router.state.location.search).toEqual({ q: "webhook" }));
+    // a link to another query, as the palette's "Go to search" makes
+    await act(() => router.navigate({ to: "/search", search: { q: "cache" } }));
+    expect(box).toHaveValue("cache");
+    act(() => router.history.back());
+    await waitFor(() => expect(box).toHaveValue("webhook"));
+    act(() => router.history.forward());
+    await waitFor(() => expect(box).toHaveValue("cache"));
+    // the address keeps the query Forward brought back, once the debounce is over too
+    await new Promise((r) => setTimeout(r, 300));
+    expect(router.state.location.search).toEqual({ q: "cache" });
+    expect(box).toHaveValue("cache");
   });
 });

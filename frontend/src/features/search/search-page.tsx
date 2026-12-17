@@ -16,13 +16,21 @@ export function SearchPage({ q }: { q: string }) {
   usePageTitle(t("search.title"));
   const navigate = useNavigate({ from: "/search" });
   const [text, setText] = useState(q);
-  const settled = useDebouncedValue(text.trim(), 180);
+  // the box follows the address: Back and Forward (or a link to another query) put that query in it
+  const [shownQ, setShownQ] = useState(q);
+  if (q !== shownQ) {
+    setShownQ(q);
+    if (q !== text.trim()) setText(q);
+  }
+  const typed = text.trim();
+  const settled = useDebouncedValue(typed, 180);
   const { data, error, isFetching, isPending, refetch } = useQuery(searchQuery(settled));
 
-  // a shareable address without one history entry per keystroke
+  // a shareable address without one history entry per keystroke; only once the typing settled, so a query that
+  // Back just put in the box is not overwritten by the one typed before
   useEffect(() => {
-    if (settled !== q) void navigate({ search: settled ? { q: settled } : {}, replace: true });
-  }, [settled, q, navigate]);
+    if (settled === typed && settled !== q) void navigate({ search: settled ? { q: settled } : {}, replace: true });
+  }, [settled, typed, q, navigate]);
 
   const count = data?.results.length ?? 0;
   const message = !settled || !data ? "" : count ? t("search.count", { count, q: data.query }) : "";

@@ -19,13 +19,13 @@ export const addDays = (day: string, n: number) => isoDay(new Date(Date.parse(`$
 const daysBetween = (from: string, to: string) => Math.round((Date.parse(to) - Date.parse(from)) / DAY_MS);
 
 /** Stored date-times from `lo` (null: from the beginning) to before `hi`. */
-interface Range {
+export interface Range {
   lo: string | null;
   hi: string;
 }
 
 /** The days `from` to `to`, both included, as bounds on stored date-times. */
-const range = (from: string | null, to: string): Range => ({
+export const range = (from: string | null, to: string): Range => ({
   lo: from ? `${from}T00:00:00Z` : null,
   hi: `${addDays(to, 1)}T00:00:00Z`,
 });
@@ -35,7 +35,7 @@ const inRange = (column: SQLiteColumn | SQL, r: Range) =>
   and(r.lo ? sql`${column} >= ${r.lo}` : sql`${column} IS NOT NULL`, sql`${column} < ${r.hi}`);
 
 /** Filters on the work: one repository (the task's), one technology (tagged on the task). */
-interface WorkFilter {
+export interface WorkFilter {
   repo?: string | undefined;
   tech?: number | undefined;
 }
@@ -48,12 +48,13 @@ const tasksOfTech = (conn: Conn, techId: number) =>
  * One row per PR or commit of a task, dated in `r` and filtered: what every count here starts from. A source shared
  * by two tasks (a PR closing two tickets) gives a row per task, so sources are counted with DISTINCT.
  */
-const workRows = (conn: Conn, r: Range, f: WorkFilter = {}) =>
+export const workRows = (conn: Conn, r: Range, f: WorkFilter = {}) =>
   conn
     .select({
       taskId: taskSources.taskId,
       sourceId: sources.id,
       kind: sources.kind,
+      sourceRepo: sql<string>`${sources.repo}`.as("source_repo"),
       ref: sources.ref,
       url: sources.url,
       title: sources.title,

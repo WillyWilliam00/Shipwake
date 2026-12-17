@@ -5,5 +5,6 @@ export * from "./activity.ts";
 export { healthSchema, type Health } from "./health.ts";
 export * from "./records.ts";
 export * from "./setup.ts";
+export * from "./heatmap.ts";
 export * from "./profile.ts";
 export * from "./tech.ts";

@@ -1,4 +1,4 @@
-import { apiErrorSchema, profileSchema, techProfileSchema } from "@devlog/shared";
+import { apiErrorSchema, dayWorkSchema, heatmapSchema, profileSchema, techProfileSchema } from "@devlog/shared";
 import { testClient } from "hono/testing";
 import { describe, expect, it } from "vitest";
 import { add } from "../services/entries.ts";
@@ -45,5 +45,23 @@ describe("profile routes", () => {
     }
     const res = await reader.api.technologies[":id"].usage.$get({ param: { id: "999" }, query: {} });
     expect(res.status).toBe(404);
+  });
+
+  it("answer the heatmap and a day's work", async () => {
+    const { reader } = setup();
+    const res = await reader.api.activity.heatmap.$get({
+      query: { from: "2026-11-01", to: "2026-11-30", by: "sources" },
+    });
+    expect(res.status).toBe(200);
+    expect(heatmapSchema.parse(await res.json()).days).toEqual([{ date: "2026-11-02", count: 1 }]);
+    const day = await reader.api.activity.days[":date"].$get({ param: { date: "2026-11-02" }, query: {} });
+    expect(dayWorkSchema.parse(await day.json()).tasks.map((t) => t.ticket)).toEqual(["SHOP-1"]);
+    for (const bad of [
+      reader.api.activity.heatmap.$get({ query: { by: "lines" as "tasks" } }),
+      reader.api.activity.heatmap.$get({ query: { tech: "x" } }),
+      reader.api.activity.days[":date"].$get({ param: { date: "2026-02-30" }, query: {} }),
+    ]) {
+      expect((await bad).status).toBe(400);
+    }
   });
 });

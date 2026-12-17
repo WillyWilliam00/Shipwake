@@ -26,7 +26,7 @@ export const profileSearchDefaults = { period: "12m", by: "tasks" } as const;
 /** YYYY-MM-DD in UTC, like the dates the API counts by. */
 const isoDay = (d: Date) => d.toISOString().slice(0, 10);
 
-const addDays = (iso: string, n: number) => isoDay(new Date(Date.parse(`${iso}T00:00:00Z`) + n * 86400_000));
+export const addDays = (iso: string, n: number) => isoDay(new Date(Date.parse(`${iso}T00:00:00Z`) + n * 86400_000));
 
 /** The days asked for: a custom range, or a preset ending today. No `from`: all time. */
 export interface Range {

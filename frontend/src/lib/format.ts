@@ -16,3 +16,24 @@ export function fmtDuration(seconds: number): string {
   const rest = minutes % 60;
   return rest ? `${Math.floor(minutes / 60)} h ${rest} min` : `${minutes / 60} h`;
 }
+
+const utc = (iso: string) => new Date(`${iso.slice(0, 10)}T12:00:00Z`);
+const dayLongFmt = new Intl.DateTimeFormat(undefined, {
+  weekday: "long",
+  day: "numeric",
+  month: "long",
+  year: "numeric",
+  timeZone: "UTC",
+});
+const monthFmt = new Intl.DateTimeFormat(undefined, { month: "short", timeZone: "UTC" });
+const monthYearFmt = new Intl.DateTimeFormat(undefined, { month: "short", year: "numeric", timeZone: "UTC" });
+const weekdayFmt = new Intl.DateTimeFormat(undefined, { weekday: "short", timeZone: "UTC" });
+
+/** "Tuesday 12 March 2026" for a day (YYYY-MM-DD), as the API counts it (UTC). */
+export const fmtDayLong = (iso: string) => dayLongFmt.format(utc(iso));
+/** "Mar" for a day or a month (YYYY-MM). */
+export const fmtMonth = (iso: string) => monthFmt.format(utc(iso.length === 7 ? `${iso}-01` : iso));
+/** "Mar 2026" for a month (YYYY-MM). */
+export const fmtMonthYear = (month: string) => monthYearFmt.format(utc(`${month}-01`));
+/** "Mon" for a day. */
+export const fmtWeekday = (iso: string) => weekdayFmt.format(utc(iso));

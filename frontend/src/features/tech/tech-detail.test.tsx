@@ -1,13 +1,13 @@
 import { screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
-import { reader, techDetail } from "@/test/fixtures";
+import { reader, techDetail, techUsage } from "@/test/fixtures";
 import { reply, replyError, server } from "@/test/msw";
 import { renderPage } from "@/test/render";
 import { TechDetail } from "./tech-detail";
 
 describe("TechDetail", () => {
   it("shows the technology's learnings and tasks, with years to filter by", async () => {
-    server.use(reply("get", "/technologies/1", techDetail));
+    server.use(reply("get", "/technologies/1", techDetail), reply("get", "/technologies/1/usage", techUsage));
     await renderPage(<TechDetail id={1} />);
     expect(await screen.findByRole("heading", { level: 1, name: "SFRA" })).toBeInTheDocument();
     expect(screen.getByText(/Part of Salesforce Commerce Cloud/)).toBeInTheDocument();
@@ -23,7 +23,7 @@ describe("TechDetail", () => {
   });
 
   it("shows readers no write action", async () => {
-    server.use(reply("get", "/technologies/1", techDetail));
+    server.use(reply("get", "/technologies/1", techDetail), reply("get", "/technologies/1/usage", techUsage));
     await renderPage(<TechDetail id={1} />, { me: reader });
     expect(await screen.findByRole("heading", { level: 1, name: "SFRA" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Where does SFRA come from?" })).toBeInTheDocument();

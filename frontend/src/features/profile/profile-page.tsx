@@ -5,6 +5,7 @@ import { QueryError } from "@/components/query-error";
 import { Skeleton } from "@/components/ui/skeleton";
 import { fmtDate } from "@/lib/format";
 import { t } from "@/lib/i18n";
+import { Activity } from "./activity";
 import { PeriodPicker } from "./period-picker";
 import { rangeOf, type ProfileSearch } from "./period";
 import { profileQuery } from "./queries";
@@ -49,6 +50,7 @@ export function ProfilePage({
       ) : (
         <>
           <Totals totals={data.totals} previous={data.previous_totals} />
+          <Activity range={range} search={search} profile={data} onChange={onChange} />
           <TechUsage technologies={data.technologies} />
           <RepoShares repos={data.repos} tasks={data.totals.tasks} />
         </>

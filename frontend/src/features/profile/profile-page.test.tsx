@@ -1,7 +1,7 @@
 import { screen, within } from "@testing-library/react";
 import { http, HttpResponse } from "msw";
 import { describe, expect, it, vi } from "vitest";
-import { profile, reader } from "@/test/fixtures";
+import { dayWork, heatmap, profile, reader } from "@/test/fixtures";
 import { pending, reply, replyError, server } from "@/test/msw";
 import { renderPage } from "@/test/render";
 import { profileSearchSchema, rangeOf, type ProfileSearch } from "./period";
@@ -42,6 +42,7 @@ describe("ProfilePage", () => {
         asked = new URL(request.url).searchParams;
         return HttpResponse.json(profile);
       }),
+      reply("get", "/activity/heatmap", heatmap),
     );
     await show({ period: "3m" });
     expect(await screen.findByRole("heading", { level: 1, name: "Your profile" })).toBeInTheDocument();
@@ -63,7 +64,7 @@ describe("ProfilePage", () => {
   });
 
   it("puts the period in the URL and keeps a custom range", async () => {
-    server.use(reply("get", "/profile", profile));
+    server.use(reply("get", "/profile", profile), reply("get", "/activity/heatmap", heatmap));
     const { user, onChange } = await show();
     await user.click(await screen.findByRole("radio", { name: "All time" }));
     expect(onChange).toHaveBeenLastCalledWith({ period: "all", from: undefined, to: undefined, day: undefined });
@@ -72,6 +73,40 @@ describe("ProfilePage", () => {
     await user.type(screen.getByLabelText("From"), "2026-01-01");
     await user.click(screen.getByRole("button", { name: "Show" }));
     expect(onChange).toHaveBeenLastCalledWith({ period: "12m", from: "2026-01-01", to: "2026-12-29", day: undefined });
+  });
+
+  it("filters the heatmap and opens the work of a day", async () => {
+    let asked: URLSearchParams | undefined;
+    server.use(
+      reply("get", "/profile", profile),
+      http.get("*/api/activity/heatmap", ({ request }) => {
+        asked = new URL(request.url).searchParams;
+        return HttpResponse.json(heatmap);
+      }),
+      reply("get", "/activity/days/2026-12-15", dayWork),
+    );
+    const { user, onChange } = await show({
+      by: "sources",
+      repo: "northwind-shop/storefront",
+      tech: 1,
+      day: "2026-12-15",
+    });
+    const grid = await screen.findByRole("grid", { name: "Activity per day" });
+    expect(asked?.get("by")).toBe("sources");
+    expect(asked?.get("repo")).toBe("northwind-shop/storefront");
+    expect(asked?.get("tech")).toBe("1");
+    await user.click(within(grid).getByRole("button", { name: "Monday, October 5, 2026: 1 task" }));
+    expect(onChange).toHaveBeenLastCalledWith({ day: "2026-10-05" });
+    const day = await screen.findByRole("region", { name: "Work on Tuesday, December 15, 2026" });
+    expect(await within(day).findByRole("link", { name: dayWork.tasks[0].title })).toHaveAttribute("href", "/task/1");
+    expect(within(day).getByRole("link", { name: "northwind-shop/storefront#512" })).toHaveAttribute(
+      "href",
+      "https://github.com/northwind-shop/storefront/pull/512",
+    );
+    await user.click(within(day).getByRole("button", { name: "Close the day" }));
+    expect(onChange).toHaveBeenLastCalledWith({ day: undefined });
+    await user.click(screen.getByRole("radio", { name: "Tasks" }));
+    expect(onChange).toHaveBeenLastCalledWith({ by: "tasks" });
   });
 
   it("shows a skeleton while loading, an empty state and errors", async () => {

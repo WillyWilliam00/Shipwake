@@ -1,46 +1,52 @@
 # Daily update (for agents)
 
-Once a day: collect new work from GitHub, record it, and send the owner a short summary.
+Once a day: collect new work from GitHub, record it, and send the owner a short summary. devlog is installed (the
+`devlog` command, see [setup.md](setup.md)); everything below runs from any directory.
 
 ## Steps
 
 ```sh
+devlog doctor --json             # gh still logged in, setup done; stop and tell the owner if a required check fails
 devlog collect --json            # since the last collect (minus a day of overlap); idempotent
 devlog queue --json              # pending sources
 ```
 
 1. If `counts.pending` > 0, process the queue with the **devlog-record** skill until it is empty.
-   Sources counted as `awaiting_approval` belong to repositories devlog found for the first time: do not
-   record or skip them, and never approve or exclude a repository yourself. List them for the owner
-   (`devlog repos review --json`: name, queued PRs and commits) and ask whether to keep or exclude each
-   (`devlog repos approve|exclude OWNER/NAME`, or Keep / Exclude in the web UI). Once kept, their sources
-   show up in `devlog queue` for the next run.
-2. `devlog report --since 1d` prints a deterministic Markdown summary of new and updated tasks,
-   learnings, new technologies to review and repositories awaiting approval. Use `--since` matching the schedule (e.g. `3d` after a weekend).
-3. Send the report where the owner wants it (the chat that scheduled you, Slack, email…). Add one line
-   per new technology asking whether to keep it or merge it, and the web link
-   (`http://<machine>.<tailnet>.ts.net:8790/tech`). Put repositories awaiting approval first: their work
-   is not in the log until the owner answers.
-4. If `collect` exits with 3, some repositories failed (listed in `errors`): mention them; typical
-   causes are a revoked token (`gh auth status`, the human fixes it) or a repository that no longer exists.
+   Sources counted as `awaiting_approval` belong to repositories devlog found for the first time: do not record or
+   skip them, and never approve or exclude a repository yourself. List them for the owner (`devlog repos review
+--json`: name, queued PRs and commits) and ask whether to keep or exclude each (`devlog repos approve|exclude
+OWNER/NAME`, or Keep / Exclude in the web UI). Once kept, their sources show up in `devlog queue` for the next run.
+2. `devlog report --since 1d` prints a deterministic Markdown summary of new and updated tasks, learnings, new
+   technologies to review and repositories awaiting approval. Use a `--since` matching the schedule (e.g. `3d` after
+   a weekend).
+3. Send the report where the owner wants it (the chat that scheduled you, Slack, email…). Put repositories awaiting
+   approval first: their work is not in the log until the owner answers. Add one line per new technology asking
+   whether to keep it or merge it, and the web link (`http://<machine>.<tailnet>.ts.net:8790/tech`, or
+   `http://localhost:8790/tech` in local-only mode).
+4. If `collect` exits with 3, some repositories failed (listed in `errors`): mention them. Typical causes are an
+   expired `gh` login (`gh auth status`; the owner fixes it, never log in for them) or a repository that no longer
+   exists.
 
-Nothing new is a valid outcome: report "no new work recorded".
+Nothing new is a valid outcome: report "no new work recorded". The web UI does not need to be running for any of this;
+the CLI works on the database directly.
 
 ## Scheduling
 
-Use the scheduler of the platform you run on; devlog has none of its own.
+Use the scheduler of the platform you run on; devlog has none of its own. The prompt is the same everywhere:
+"Run the devlog daily update: `devlog collect`, record the queue with the devlog-record skill, then send me
+`devlog report --since 1d` with the repositories awaiting my approval first."
 
-- **Orca**: create an automation that runs daily in the devlog clone with the prompt
-  "Run the devlog daily update following docs/agents/daily-update.md and send me the report."
-- **cron + Claude Code** (machine that is on daily):
+- **Orca, Claude Code or Codex automations**: create a daily automation with that prompt.
+- **cron + Claude Code** (on a machine that is on every day):
 
   ```cron
-  30 8 * * 1-5  cd ~/devlog && claude -p "Run the devlog daily update following docs/agents/daily-update.md. Print the report." >> ~/.local/share/devlog/daily.log 2>&1
+  30 8 * * 1-5  claude -p "Run the devlog daily update: devlog collect, record the queue with the devlog-record skill, then print devlog report --since 1d." >> ~/.local/share/devlog/daily.log 2>&1
   ```
 
   Running unattended, Claude Code must be allowed to run `devlog` and `gh` without prompting, e.g. add
-  `--allowedTools "Bash(devlog:*) Bash(gh:*)"` to the command.
-- **Codex**: `codex exec "Run the devlog daily update following docs/agents/daily-update.md"` from cron, the same way.
+  `--allowedTools "Bash(devlog:*) Bash(gh:*)"` to the command. cron has a short PATH: use `~/.local/bin/devlog` or set
+  `PATH` in the crontab.
 
-The machine's `gh` must stay logged in and Tailscale up; `devlog doctor --json` in the job's first step
-catches both.
+- **cron + Codex**: `codex exec "<the prompt>"` the same way.
+
+The machine's `gh` must stay logged in; the `devlog doctor --json` at the start of the routine catches it.

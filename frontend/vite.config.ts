@@ -17,7 +17,13 @@ export default defineConfig({
     tailwindcss(),
   ],
   resolve: {
-    alias: { "@": fileURLToPath(new URL("./src", import.meta.url)) },
+    alias: {
+      "@": fileURLToPath(new URL("./src", import.meta.url)),
+      // the integration tests run the backend, whose node:sqlite Vite cannot resolve on Node 22 (see the shim)
+      ...(process.env.VITEST
+        ? { "node:sqlite": fileURLToPath(new URL("./src/test/integration/node-sqlite.ts", import.meta.url)) }
+        : {}),
+    },
   },
   build: {
     // the entry holds React DOM, the router, TanStack Query and Zod (route search validation, the API schemas):

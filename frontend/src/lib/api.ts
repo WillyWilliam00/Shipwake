@@ -2,8 +2,20 @@ import type { AppType } from "@devlog/backend";
 import { apiErrorSchema } from "@devlog/shared";
 import { hc } from "hono/client";
 
+let transport: typeof fetch = (input, init) => fetch(input, init);
+
+/**
+ * Where API requests go: the network by default. The integration tests pass the real Hono app's `app.request` so the
+ * UI talks to the backend in the same process.
+ */
+export function setApiTransport(next: typeof fetch) {
+  transport = next;
+}
+
 /** Typed client for the devlog API. Only query hooks in `src/features/*` use it. */
-export const api = hc<AppType>(globalThis.location.origin).api;
+export const api = hc<AppType>(globalThis.location.origin, {
+  fetch: (...args: Parameters<typeof fetch>) => transport(...args),
+}).api;
 
 /** An API error: the message of devlog's error shape (`{ error: { code, message } }`) and the HTTP status. */
 export class ApiError extends Error {

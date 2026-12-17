@@ -5,6 +5,8 @@ const PAGES = [
   "/",
   "/search?q=webhook",
   "/tech",
+  "/profile",
+  "/profile?period=all&day=2026-01-01",
   "/task/1",
   "/settings",
   "/setup?step=3",

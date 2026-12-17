@@ -3,8 +3,11 @@
 import { demoApi, type DemoApi } from "@devlog/backend/testing";
 import { meSchema, repoListSchema, techListSchema, ignoredListSchema } from "@devlog/shared";
 import { screen, within } from "@testing-library/react";
+import { useState } from "react";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { ActivityStatus } from "@/features/activity/activity-status";
+import { profileSearchSchema } from "@/features/profile/period";
+import { ProfilePage } from "@/features/profile/profile-page";
 import { RepoApprovals } from "@/features/repos/repo-approvals";
 import { SearchPage } from "@/features/search/search-page";
 import { RecentWork } from "@/features/tasks/recent-work";
@@ -94,5 +97,27 @@ describe("with the real API", () => {
     });
     // the activity counters moved: the home's query is refetched within a poll (1 s while active)
     expect(await screen.findByRole("link", { name: title }, { timeout: 4000 })).toBeInTheDocument();
+  });
+});
+
+/** The profile page with its search params in state, as the route keeps them in the URL. */
+function Profile() {
+  const [search, setSearch] = useState(profileSearchSchema.parse({}));
+  return <ProfilePage search={search} onChange={(next) => setSearch((prev) => ({ ...prev, ...next }))} />;
+}
+
+describe("the profile with the real API", () => {
+  it("counts a year of demo work and opens a day of the heatmap", async () => {
+    const { user } = await renderPage(<Profile />, { me: await me() });
+    const totals = await screen.findByLabelText("Totals");
+    expect(Number(within(totals).getByText("Tasks").nextSibling?.textContent)).toBeGreaterThanOrEqual(50);
+    expect(screen.getByRole("table", { name: "Languages" })).toHaveTextContent("TypeScript");
+    const grid = await screen.findByRole("grid", { name: "Activity per day" });
+    const busy = within(grid).getAllByRole("button", { name: /: [1-9]\d* tasks?$/ });
+    expect(busy.length).toBeGreaterThan(40);
+    await user.click(busy[busy.length - 1]);
+    const work = await screen.findByRole("region", { name: /^Work on / });
+    const sources = await within(work).findAllByRole("link", { name: /^northwind-shop\/[\w-]+[#@]\w+$/ });
+    expect(sources.length).toBeGreaterThan(0);
   });
 });

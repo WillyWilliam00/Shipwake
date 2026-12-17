@@ -48,17 +48,22 @@ replaces them, the old implementation below stays as it is:
 ## Guards and hooks
 
 devlog is developed with AI agents, so the rules of [AGENTS.md](AGENTS.md) that protect data and decisions are
-enforced by code. The Claude Code hooks cover Claude Code only; the git hooks and CI cover every agent and human.
+enforced by code. The agent hooks cover the agents configured for them (Claude Code and Codex); the git hooks and CI
+cover every agent and human.
 They are a safety net, not a sandbox: a command assembled at run time can get past a pattern check, and review
 still matters. Why each one exists: [docs/agents/decisions.md](docs/agents/decisions.md), "Rules enforced by code".
 
-**Claude Code** (`.claude/settings.json`, scripts in `.claude/hooks/`, rules and their tests in `.claude/hooks/lib/`):
+**Agent hooks** (scripts in `scripts/agent-hooks/`, rules and their tests in `scripts/agent-hooks/lib/`), run by
+Claude Code from `.claude/settings.json` and by Codex from `.codex/hooks.json`; the same scripts, through one adapter
+per agent (`lib/harness.ts`). Codex asks you to review and trust new or changed project hooks the first time: open
+`/hooks` and trust them. In Codex, file edits arrive as `apply_patch`, and the hooks read the touched files from the
+patch.
 
 | Hook | When | What it does |
 | ---- | ---- | ------------ |
-| `guard-bash` | before Bash | Refuses `gh auth switch\|login\|logout\|refresh` (not `gh auth token`), `tailscale up\|down\|login\|logout\|switch`, pushes to `main`, `--force`/`-f`/`+refspec` pushes (`--force-with-lease` is fine off main), `gh pr merge`, `gh repo edit\|delete\|rename\|archive`, `gh secret\|variable set\|delete`, `gh api -X PATCH\|PUT\|DELETE repos/…`, skipping git hooks (`--no-verify`, `LEFTHOOK=0`, `core.hooksPath`), `drizzle-kit push` (also through an npm script), `sqlite3` writes to a database outside `.dev/` and the temp folder, `rm -r` outside the worktree and the temp folder or on the worktree root, `.git` or `$HOME`, and any command naming the denylist file. |
-| `guard-paths` | before Edit, Write, MultiEdit, NotebookEdit | Refuses writes to the old `src/`, `web/`, `tests/` (until phase 4), `frontend/src/components/ui/` (shadcn), generated files (`routeTree.gen.ts`, `schema/entry.schema.json`, `backend/src/db/migrations/`, `package-lock.json`), `*.db*`, `.env*`, `config.toml`, `.git/`, `.claude/settings.local.json`, the denylist, `~/.config/devlog`, `~/.local/share/devlog` and the installed `devlog-*` skills. The message names the right way. |
-| `fmt-lint-on-edit` | after Edit, Write, MultiEdit | Runs Prettier and `eslint --fix` on the edited file and returns remaining ESLint errors to the agent. Says when `schema/entry.schema.json` no longer matches `shared/src/entry.ts` (`npm run devlog -- schema > schema/entry.schema.json`) and reminds of the migration generator after `backend/src/db/schema.ts`. |
+| `guard-bash` | before a shell command | Refuses `gh auth switch\|login\|logout\|refresh` (not `gh auth token`), `tailscale up\|down\|login\|logout\|switch`, pushes to `main`, `--force`/`-f`/`+refspec` pushes (`--force-with-lease` is fine off main), `gh pr merge`, `gh repo edit\|delete\|rename\|archive`, `gh secret\|variable set\|delete`, `gh api -X PATCH\|PUT\|DELETE repos/…`, skipping git hooks (`--no-verify`, `LEFTHOOK=0`, `core.hooksPath`), `drizzle-kit push` (also through an npm script), `sqlite3` writes to a database outside `.dev/` and the temp folder, `rm -r` outside the worktree and the temp folder or on the worktree root, `.git` or `$HOME`, and any command naming the denylist file. |
+| `guard-paths` | before a file edit (Edit, Write, MultiEdit, NotebookEdit; Codex `apply_patch`) | Refuses writes to the old `src/`, `web/`, `tests/` (until phase 4), `frontend/src/components/ui/` (shadcn), generated files (`routeTree.gen.ts`, `schema/entry.schema.json`, `backend/src/db/migrations/`, `package-lock.json`), `*.db*`, `.env*`, `config.toml`, `.git/`, `.claude/settings.local.json`, the denylist, `~/.config/devlog`, `~/.local/share/devlog` and the installed `devlog-*` skills. The message names the right way. |
+| `fmt-lint-on-edit` | after a file edit | Runs Prettier and `eslint --fix` on the edited files and returns remaining ESLint errors to the agent. Says when `schema/entry.schema.json` no longer matches `shared/src/entry.ts` (`npm run devlog -- schema > schema/entry.schema.json`) and reminds of the migration generator after `backend/src/db/schema.ts`. |
 | `stop-check` | when the agent finishes | If TypeScript files changed since the branch left main: typecheck the touched workspaces and `vitest related` on the changed files; failures keep the agent working. Skips when nothing relevant changed or the same files already passed. |
 | `denylist-notice` | session start | Tells the agent, which tells you, when your clone has no denylist. |
 
@@ -72,9 +77,10 @@ still matters. Why each one exists: [docs/agents/decisions.md](docs/agents/decis
 **CI**: everything above plus the `leaks` workflow (secrets in the pull request's diff, commit messages, title and
 body; it runs again when you edit the title or body) and the dependency check in the `commitlint` job.
 
-**When a rule is wrong**: change the rule in `.claude/hooks/lib/` or `scripts/` together with its tests, in a pull
-request. To get past a Claude Code hook in the meantime, run the command yourself, or override the hook in your own
-`.claude/settings.local.json` (not committed; agents may not write it). Agents never disable or skip hooks; they
+**When a rule is wrong**: change the rule in `scripts/agent-hooks/lib/` or `scripts/` together with its tests, in a
+pull request. To get past an agent hook in the meantime, run the command yourself, or turn the hook off for yourself:
+in Claude Code with your own `.claude/settings.local.json` (not committed; agents may not write it), in Codex from
+`/hooks`. Agents never disable or skip hooks; they
 report the problem to you.
 
 ## Leak scan

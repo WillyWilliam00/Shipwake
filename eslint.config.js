@@ -44,14 +44,7 @@ export default defineConfig(
 
   // Node code: backend, shared, tooling.
   {
-    files: [
-      "backend/**/*.ts",
-      "shared/**/*.ts",
-      "scripts/**/*.ts",
-      ".claude/hooks/**/*.ts",
-      "*.{js,ts}",
-      "frontend/*.ts",
-    ],
+    files: ["backend/**/*.ts", "shared/**/*.ts", "scripts/**/*.ts", "*.{js,ts}", "frontend/*.ts"],
     languageOptions: { globals: globals.node },
   },
 

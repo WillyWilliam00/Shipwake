@@ -3,3 +3,4 @@
 /.agents export-ignore
 /.claude export-ignore
 /skills-lock.json export-ignore
+/.codex export-ignore

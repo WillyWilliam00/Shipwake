@@ -1,25 +1,24 @@
-// Claude Code Stop hook: before the agent finishes, typecheck the touched workspaces and run `vitest related` on the
-// TypeScript files changed since the branch left main. Failures keep the agent working (exit 2) with the errors.
-// Never loops: when Claude Code says the stop hook is already active, it lets the agent stop. A run that passed is
+// Agent hook when the agent finishes: typecheck the touched workspaces and run `vitest related` on the TypeScript
+// files changed since the branch left main. Failures keep the agent working with the errors. Never loops: when the
+// harness says the stop hook already continued the agent, it lets the agent stop. A run that passed is
 // remembered (by a hash of the changed files) so that an unchanged worktree is not checked again.
 import { spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
-import { mergeBaseWithMain } from "../../scripts/lib/git.ts";
+import { mergeBaseWithMain } from "../lib/git.ts";
 import { planStop } from "./lib/checks.ts";
-import { feedBack, git, projectDir, readHookInput, runHook } from "./lib/io.ts";
+import { git, runAgentHook } from "./lib/io.ts";
 
-const HOOK = "stop-check";
 const MAX_OUTPUT = 4000;
 
-runHook(HOOK, () => {
-  const input = readHookInput();
-  if (input.stop_hook_active) return;
-  const root = git(["rev-parse", "--show-toplevel"], projectDir(input));
-  if (root === undefined) return;
+runAgentHook("stop-check", ({ cwd, stopActive }) => {
+  const allow = { kind: "allow" } as const;
+  if (stopActive) return allow;
+  const root = git(["rev-parse", "--show-toplevel"], cwd);
+  if (root === undefined) return allow;
   const base = mergeBaseWithMain(root);
-  if (base === undefined) return;
+  if (base === undefined) return allow;
 
   const lines = (text: string | undefined) => (text ?? "").split("\n").filter(Boolean);
   const changed = [
@@ -31,13 +30,13 @@ runHook(HOOK, () => {
     .filter((f) => existsSync(join(root, f)))
     .sort();
   const plan = planStop(changed);
-  if (plan === undefined) return;
+  if (plan === undefined) return allow;
 
   const hash = createHash("sha256").update(base);
   for (const f of changed) hash.update(f).update(readFileSync(join(root, f)));
   const digest = hash.digest("hex");
   const stamp = resolve(root, git(["rev-parse", "--git-path", "devlog-stop-check"], root) ?? ".git/devlog-stop-check");
-  if (existsSync(stamp) && readFileSync(stamp, "utf8") === digest) return;
+  if (existsSync(stamp) && readFileSync(stamp, "utf8") === digest) return allow;
 
   const failures: string[] = [];
   const run = (label: string, command: string, args: string[], cwd: string) => {
@@ -58,10 +57,11 @@ runHook(HOOK, () => {
   }
 
   if (failures.length > 0) {
-    feedBack(
-      HOOK,
-      `the typecheck or the tests fail on your changes; fix them before finishing:\n\n${failures.join("\n\n")}`,
-    );
+    return {
+      kind: "feedback",
+      message: `the typecheck or the tests fail on your changes; fix them before finishing:\n\n${failures.join("\n\n")}`,
+    };
   }
   writeFileSync(stamp, digest);
+  return allow;
 });

@@ -211,6 +211,20 @@ describe("rm -r", () => {
   });
 });
 
+describe("the customer denylist", () => {
+  it.each([
+    'cat "$(git rev-parse --git-common-dir)/devlog-denylist.txt"',
+    "cp examples/denylist.example.txt .git/devlog-denylist.txt",
+    "echo acme >> /work/devlog/.git/devlog-denylist.txt",
+    "grep -i x ../.git/devlog-denylist.txt",
+  ])("blocks %s", (command) => blocked(command));
+
+  it.each(["cat examples/denylist.example.txt", "npm run scan-leaks -- --staged", "grep -rn devlog-denylist docs"])(
+    "allows %s",
+    (command) => allowed(command),
+  );
+});
+
 describe("plain commands", () => {
   it.each([
     "npm test",

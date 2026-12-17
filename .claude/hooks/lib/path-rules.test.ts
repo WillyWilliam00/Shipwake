@@ -30,6 +30,7 @@ describe("guard-paths", () => {
     ["/work/devlog/.claude/settings.local.json", "human's own override"],
     ["/home/dev/.config/devlog/config.toml", "devlog CLI"],
     ["/home/dev/.local/share/devlog/devlog.json", "devlog CLI"],
+    ["/home/dev/code/devlog/.git/devlog-denylist.txt", "denylist"],
     ["/home/dev/.claude/skills/devlog-record/SKILL.md", "skills/devlog-*"],
     ["/home/dev/.agents/skills/devlog-recall/SKILL.md", "skills/devlog-*"],
   ])("blocks %s", (file, hint) => {

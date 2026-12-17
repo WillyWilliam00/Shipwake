@@ -70,12 +70,15 @@ const REPO_RULES: Rule[] = [
   },
 ];
 
+export const DENYLIST_MESSAGE =
+  "The customer denylist is the human's own list of their clients: agents never create, read or change it. If it is missing, tell the human to copy examples/denylist.example.txt there and fill it in.";
 const GIT_MESSAGE = "Files under .git are git's: use git commands.";
 const DB_MESSAGE =
   "Database files are written only through the devlog CLI (`devlog add`, `devlog tech merge`, …), never edited.";
 
 /** The reason to block a write to the absolute path `file`, or undefined to allow it. */
 export function checkPath(file: string, ctx: PathContext): string | undefined {
+  if (basename(file) === "devlog-denylist.txt") return DENYLIST_MESSAGE;
   if (file.split(sep).includes(".git")) return GIT_MESSAGE;
   if (/\.db(-wal|-shm)?$/.test(file)) return DB_MESSAGE;
 

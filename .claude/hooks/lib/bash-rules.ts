@@ -2,6 +2,7 @@
 // A safety net, not a sandbox: a command built at run time (variables, scripts written to a file, eval of fetched
 // text, aliases) can get past these checks. They stop the common, honest mistakes; review stops the rest.
 import { basename, join } from "node:path";
+import { DENYLIST_MESSAGE } from "./path-rules.ts";
 import { isInside, isStrictlyInside, resolveWord } from "./paths.ts";
 import { parseShell, type Segment } from "./shell.ts";
 
@@ -392,6 +393,14 @@ function checkRm(cmd: Command, ctx: BashContext): string | undefined {
   return undefined;
 }
 
+// ---------------------------------------------------------------------------------------------------------------
+// The customer denylist: printing it would put the owner's client names in the agent's transcript.
+
+function checkDenylist(cmd: Command): string | undefined {
+  const named = (word: string) => basename(word) === "devlog-denylist.txt";
+  return cmd.words.some(named) || cmd.redirects.some((r) => named(r.target)) ? DENYLIST_MESSAGE : undefined;
+}
+
 /** The reason to block `command`, or undefined to let it run. */
 export function checkBash(command: string, ctx: BashContext): string | undefined {
   for (const cmd of commands(command, ctx.cwd, ctx)) {
@@ -403,6 +412,7 @@ export function checkBash(command: string, ctx: BashContext): string | undefined
       (program === "gh" ? checkGh(cmd) : undefined) ??
       (program === "tailscale" ? checkTailscale(cmd) : undefined) ??
       (program === "git" ? checkGit(cmd, ctx) : undefined) ??
+      checkDenylist(cmd) ??
       checkDrizzle(cmd, ctx, 0) ??
       checkSqlite(cmd, ctx) ??
       checkRm(cmd, ctx);

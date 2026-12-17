@@ -33,9 +33,11 @@
     "format:check": "prettier --check .",
     "knip": "knip",
     "jscpd": "jscpd",
+    "scan-leaks": "node --experimental-strip-types --disable-warning=ExperimentalWarning scripts/scan-leaks.ts",
     "check": "npm run format:check && npm run lint && npm run typecheck && npm run knip && npm run jscpd && npm test",
     "hooks:install": "lefthook install",
-    "skills:list": "intent list"
+    "skills:list": "intent list",
+    "postinstall": "node --experimental-strip-types --disable-warning=ExperimentalWarning scripts/denylist-hint.ts"
   },
   "devDependencies": {
     "@commitlint/cli": "^21.3.0",

@@ -1,0 +1,35 @@
+name: Leaks
+
+# Separate from CI so that editing a pull request's title or body scans them again without re-running every job.
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, edited]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: leaks-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  # Secrets only: customer terms are checked by each developer's pre-commit hook against their own denylist, which
+  # never leaves their machine (CONTRIBUTING.md, "Leak scan").
+  leaks:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v7
+        with:
+          node-version: lts/*
+      - name: No secrets in the diff, the commit messages, the title or the body
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+          HEAD: ${{ github.event.pull_request.head.sha }}
+          PR_TITLE: ${{ github.event.pull_request.title }}
+          PR_BODY: ${{ github.event.pull_request.body }}
+        run: >-
+          node --experimental-strip-types --disable-warning=ExperimentalWarning scripts/scan-leaks.ts --secrets-only
+          --range "$BASE..$HEAD" --env-text PR_TITLE --env-text PR_BODY

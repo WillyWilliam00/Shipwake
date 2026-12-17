@@ -686,11 +686,17 @@ region, so the result is never silent.
 
 ## Entries go through temporary files, and tests clean up
 
-The shipwake-record skill writes each entry to a temporary file (`/tmp/shipwake-entry-<ticket>.json`) and runs
-`shipwake add FILE`, instead of piping a heredoc into `shipwake add -`: agent permission systems often block
-heredocs and pipes, and a file is easy to fix and re-run after a validation error. Those files hold the
-owner's work (ticket text, code details), so the skill deletes each one once it is recorded and checks
-that none is left at the end.
+The shipwake-record skill writes each entry to a temporary file and runs `shipwake add FILE`, instead of
+piping a heredoc into `shipwake add -`: agent permission systems often block heredocs and pipes, and a file
+is easy to fix and re-run after a validation error. Those files hold the owner's work (ticket text, code
+details), so the skill deletes each one once it is recorded.
+
+Each agent makes its own folder for them (`mktemp -d "${TMPDIR:-/tmp}/shipwake-XXXXXX"`), writes only there
+and removes only that folder, by its exact path, at the end (0.5.1). Up to 0.5.0 every agent wrote
+`/tmp/shipwake-entry-<ticket>.json` and cleaned up with `rm -f /tmp/shipwake-entry-*.json`; with several
+agents recording the queue in parallel, the first to finish deleted the files the others were about to
+add, and two agents on the same ticket overwrote each other's file. A random folder per run keeps them
+apart without any coordination.
 
 Tests write only to `:memory:` databases or to temporary folders they remove (`backend/src/test-helpers.ts`), because
 hundreds of leftover clones and databases once piled up on developer machines. The old implementation's CI also failed

@@ -1,5 +1,36 @@
 # Changelog
 
+## [0.5.0](https://github.com/WillyWilliam00/Shipwake/compare/v0.4.0...v0.5.0) (2026-12-17)
+
+
+### Features
+
+* **backend:** activity endpoint for live progress ([c19abfe](https://github.com/WillyWilliam00/Shipwake/commit/c19abfee938152a34d6e7ea025b162495837217e))
+* **backend:** activity heatmap ([86570b3](https://github.com/WillyWilliam00/Shipwake/commit/86570b3273f23ded5a7f38f62815693cf9122f1c))
+* **backend:** database schema and FTS migration ([60f9a35](https://github.com/WillyWilliam00/Shipwake/commit/60f9a3557ac462fdabe876c0498a6a38e134d245))
+* **backend:** profile and usage queries ([e67cd5d](https://github.com/WillyWilliam00/Shipwake/commit/e67cd5da79473403df9120909984b9c5a0d1850b))
+* **backend:** services, GitHub collection and system helpers ([76665ab](https://github.com/WillyWilliam00/Shipwake/commit/76665ab9da50ceebbfa715f41e0252bd19a70903))
+* **backend:** the command line ([de002b8](https://github.com/WillyWilliam00/Shipwake/commit/de002b8f67bf5d0c087fc1e542adb313a7e7b489))
+* **backend:** the HTTP API ([475686d](https://github.com/WillyWilliam00/Shipwake/commit/475686dd05c118d98cf1a6f3aa3ea9d8cac7169b))
+* **backend:** update, rollback and uninstall from releases ([163a73b](https://github.com/WillyWilliam00/Shipwake/commit/163a73b9189355bd5a544d18db0a94b6f6637d1c))
+* **dev:** format and lint on edit, check before stop ([e86570d](https://github.com/WillyWilliam00/Shipwake/commit/e86570d7393b993d6e9738a6f69b5aa6558794c6))
+* **dev:** guard dangerous shell commands for agents ([a86fa12](https://github.com/WillyWilliam00/Shipwake/commit/a86fa12b994cff521ac2c24d812d98ca9395743b))
+* **dev:** guard protected paths ([f7d6317](https://github.com/WillyWilliam00/Shipwake/commit/f7d63177dbbac2968de1487b6752dff9569e5fe4))
+* **dev:** run the agent hooks in Codex ([7e77743](https://github.com/WillyWilliam00/Shipwake/commit/7e777437b0147b8c3002907c3dadba472086e9a8))
+* **dev:** run the agent hooks in Cursor ([c6b8a0d](https://github.com/WillyWilliam00/Shipwake/commit/c6b8a0d70759966992dbc64c00d12babee866483))
+* **dev:** scan for secrets and customer data ([fc678bd](https://github.com/WillyWilliam00/Shipwake/commit/fc678bd11be2b947dadbde7f00c2dfb7e3fb66e5))
+* **frontend:** command palette on Ctrl+K / ⌘K ([b1676be](https://github.com/WillyWilliam00/Shipwake/commit/b1676be51a69897f08a4834ec08c1a2968022620))
+* **frontend:** profile page ([629ca6b](https://github.com/WillyWilliam00/Shipwake/commit/629ca6b9312a1fe1ed31e29ca1dd9509d9d72adb))
+* **frontend:** technology profile and heatmap ([f1d3c03](https://github.com/WillyWilliam00/Shipwake/commit/f1d3c038c66f04e018b93c4d9bee940b8a36a371))
+* **frontend:** the web UI in React ([d5692e2](https://github.com/WillyWilliam00/Shipwake/commit/d5692e21498028dc5c4dfa2eb123bb39f1c22f60))
+* install.sh ([057a8e9](https://github.com/WillyWilliam00/Shipwake/commit/057a8e979ceba66207c3e98f12c1b09763b391ec))
+* **shared:** zod schemas for entries and the API ([42ae10e](https://github.com/WillyWilliam00/Shipwake/commit/42ae10ed96900393ad05c0690eae75c4ca2a9d09))
+
+
+### Bug Fixes
+
+* **frontend:** the search box follows Back and Forward ([2feed32](https://github.com/WillyWilliam00/Shipwake/commit/2feed32c2e1691971ca9002191b8cd60f627e0b6))
+
 ## [0.4.0](https://github.com/WillyWilliam00/devlog/compare/v0.3.0...v0.4.0) (2026-12-15)
 
 

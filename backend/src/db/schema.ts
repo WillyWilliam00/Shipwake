@@ -110,6 +110,8 @@ export const sources = sqliteTable(
     unique("sources_repo_kind_ref").on(t.repo, t.kind, t.ref),
     index("sources_state").on(t.state),
     index("sources_recorded_at").on(t.recordedAt),
+    // the profile and the heatmap select work by date
+    index("sources_merged_at").on(t.mergedAt),
     check("sources_kind", sql`${t.kind} IN ('pr','commit')`),
     check("sources_state", sql`${t.state} IN ('pending','done','skipped')`),
   ],

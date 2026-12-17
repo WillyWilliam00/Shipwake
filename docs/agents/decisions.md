@@ -231,7 +231,8 @@ only, behind Vite's proxy, which forwards the browser's Host.
   parsed with small Zod schemas instead of `any`.
 - **API, redesigned for the React UI** (everything under `/api`, Zod-validated, typed for `hc` through
   `AppType`). Readers: `GET me`, `stats`, `tasks/recent?weeks&before` (the old home), `tasks/:id`,
-  `search?q&tech&limit`, `technologies?new`, `technologies/:id?year`, `technologies/:id/sources`. Owner only:
+  `search?q&tech&limit`, `technologies?new`, `technologies/:id?year`, `technologies/:id/sources`, and later
+  `profile?from&to` and `technologies/:id/usage?from&to` (see "Your profile" below). Owner only:
   `PATCH tasks/:id` (new: the CLI's task edit), `PATCH|DELETE learnings/:id`, `POST technologies/:id/review|merge`,
   `DELETE technologies/:id` (new: delete an unused one), `GET|POST technologies/ignored`,
   `DELETE technologies/ignored/:name`, `GET repos`, `POST repos/:owner/:name/approve|exclude`, `GET|POST collect`,
@@ -365,6 +366,38 @@ only, behind Vite's proxy, which forwards the browser's Host.
   checksum is refused), `devlog start` with `/api/health` and the index page, `update --check`, `update`, two
   rollbacks, install.sh piped from curl, `uninstall` (data kept) and `uninstall --purge`. CI stays Ubuntu only: macOS
   is checked by hand before a release (CONTRIBUTING.md).
+
+## "Your profile" is computed, never written
+
+The profile page answers "what kind of developer am I, according to the work I actually did" from what is already
+recorded: no new table, no score kept anywhere, nothing for the agent or the owner to fill in. Everything is a query
+over a period (`from`/`to`, days included; without `from`, all time), readable by readers like the other pages:
+`GET /api/profile` (totals, technologies, tasks per repository) and `GET /api/technologies/:id/usage` (a
+technology's first and last use, tasks per month, the technologies used with it).
+
+- **Work is dated by its sources**: the day (UTC, like every stored date) a PR was merged or a commit was made. A task
+  counts in a period when one of its PRs or commits falls in it, so a ticket worked on in March and May counts in both
+  months; sources without a date are left out. A learning counts by its own date. A PR closing two tickets is one PR
+  and two tasks. Days are UTC rather than the viewer's time zone: a commit made just after midnight local time can land
+  on the previous day, which is acceptable for a year-scale picture and keeps every query simple and indexable.
+- **Trend** compares the number of tasks with those of the previous period of the same length: `new` when the
+  technology was first used in this period, else `growing`, `steady` or `fading`. No thresholds or smoothing: with a
+  handful of tasks per technology they would hide more than they show, and the counts are shown next to the label.
+  Technologies used only in the previous period stay in the list (0 tasks, fading), since what faded is part of the
+  picture. All time has no trend.
+- **First and last use** are over all time (by tasks' sources and learnings), whatever the period, so "since 2023"
+  stays true on a three-month view.
+- **No "kind of work" (feature, bugfix, refactor, …)**: the owner decided to leave it out for now. Nothing in the data
+  records it, and inferring it from titles, branch names or commit prefixes would be a guess presented as a fact (most
+  PR titles are free prose). The profile shows the share of tasks by repository instead. If it comes back, it should
+  be a field the record skill fills, not a heuristic.
+- **Speed**: every count starts from one Drizzle subquery over task-source links joined to their source and task,
+  filtered by a text range on `sources.merged_at` (ISO dates compare as text), which a new index
+  (`sources_merged_at`) serves. Technology counts go through the existing `task_tech` indexes. A few thousand tasks
+  take milliseconds.
+- **Demo data covers a year** (still invented): about sixty tasks across five repositories with technologies that come
+  and go (jQuery, Webpack and Jenkins fading, Vitest and GitHub Actions growing), so the profile and screenshots look
+  like real use.
 
 ## An agent extracts, the CLI writes
 

@@ -18,7 +18,7 @@ describe("openDb", () => {
   it("migrates a fresh database: every table, and FTS5 kept in sync by triggers", () => {
     db = openDb(":memory:");
     expect(pendingMigrations(db)).toEqual([]);
-    expect(schemaVersion(db)).toBe(2);
+    expect(schemaVersion(db)).toBe(3);
     db.insert(tasks)
       .values({ repo: "acme/shop", key: "SHOP-1", title: "Café webhooks", summary: "Webhooks for the café." })
       .run();
@@ -39,17 +39,13 @@ describe("openDb", () => {
     expect(db.get<{ journal_mode: string }>(sql`PRAGMA journal_mode`)?.journal_mode).toBe("wal");
     expect(db.get<{ foreign_keys: number }>(sql`PRAGMA foreign_keys`)?.foreign_keys).toBe(1);
     expect(migrateDb(db, path)).toEqual({ applied: [] });
-    // pretend the last migration (FTS tables, triggers, change counters) has not run yet
+    // pretend the last migration (the index of the profile's date ranges) has not run yet
     db.run(sql`DELETE FROM __drizzle_migrations WHERE id = (SELECT max(id) FROM __drizzle_migrations)`);
-    const triggers = db.all<{ name: string }>(sql`SELECT name FROM sqlite_master WHERE type = 'trigger'`);
-    for (const t of triggers) db.run(sql`DROP TRIGGER ${sql.identifier(t.name)}`);
-    db.run(sql`DROP TABLE tasks_fts`);
-    db.run(sql`DROP TABLE learnings_fts`);
-    db.run(sql`DELETE FROM change_counters`);
+    db.run(sql`DROP INDEX sources_merged_at`);
     expect(pendingMigrations(db)).toHaveLength(1);
     const r = migrateDb(db, path);
     expect(r.applied).toHaveLength(1);
     expect(r.backup && existsSync(r.backup)).toBe(true);
-    expect(readdirSync(dir).some((f) => f.startsWith("devlog.db.bak-1-"))).toBe(true);
+    expect(readdirSync(dir).some((f) => f.startsWith("devlog.db.bak-2-"))).toBe(true);
   });
 });

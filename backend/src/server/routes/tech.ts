@@ -1,5 +1,6 @@
 import {
   KINDS,
+  periodQuerySchema,
   techDetailQuerySchema,
   techIgnoreSchema,
   techListQuerySchema,
@@ -8,6 +9,7 @@ import {
 } from "@devlog/shared";
 import { Hono } from "hono";
 import { z } from "zod";
+import { techProfile } from "../../services/profile.ts";
 import { techDetail, techOrigins } from "../../services/tech-pages.ts";
 import {
   deleteTech,
@@ -41,6 +43,10 @@ export const techRoutes = (state: AppState) =>
     )
     // "Where from?": the tasks and learnings tagged with it, with their PRs and commits
     .get("/:id/sources", validate("param", idParam), (c) => c.json(techOrigins(state.db, c.req.valid("param").id)))
+    // its profile over a period: first and last use, tasks per month, technologies used with it
+    .get("/:id/usage", validate("param", idParam), validate("query", periodQuerySchema), (c) =>
+      c.json(techProfile(state.db, c.req.valid("param").id, c.req.valid("query"))),
+    )
     .post("/:id/review", ownerOnly, validate("param", idParam), validate("json", techReviewSchema), (c) =>
       c.json(markReviewed(state.db, c.req.valid("param").id, c.req.valid("json").kind)),
     )

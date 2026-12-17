@@ -1,5 +1,6 @@
 // `devlog demo`: a separate database filled with invented data (demo-data.json), for screenshots and for trying
-// devlog out. Everything in it is fictional: companies, repositories, tickets, people.
+// devlog out: a year of work, so that the profile looks real. Everything in it is fictional: companies,
+// repositories, tickets, people.
 import { existsSync, readFileSync, rmSync } from "node:fs";
 import type { Entry } from "@devlog/shared";
 import { and, count, eq, notInArray } from "drizzle-orm";
@@ -22,7 +23,8 @@ interface DemoTask {
   technologies: Entry["technologies"];
   learnings: Entry["learnings"];
   prs: { number: number; additions: number; deletions: number }[];
-  commits: { sha: string; branch: string; message: string }[];
+  /** Commits are dated `offset_days` before the task's day (default 0). */
+  commits: { sha: string; branch: string; message: string; offset_days?: number }[];
 }
 
 const isoAt = (d: Date) => d.toISOString().replace(/\.\d{3}Z$/, "Z");
@@ -67,7 +69,7 @@ export function buildDemo(path: string): { db: string; tasks: number } {
             branch: c.branch,
             title: c.message,
             url: `https://github.com/${repo}/commit/${c.sha}`,
-            merged_at: isoAt(when),
+            merged_at: isoAt(new Date(when.valueOf() - (c.offset_days ?? 0) * 86400_000)),
           })),
         ],
         technologies: t.technologies,

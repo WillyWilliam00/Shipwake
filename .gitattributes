@@ -1,5 +1,5 @@
 # Development skills for the agents that build Shipwake stay out of source archives (GitHub release tarballs).
-# They are never product skills: `shipwake skills install` installs only skills/devlog-*.
+# They are never product skills: `shipwake skills install` installs only skills/shipwake-*.
 /.agents export-ignore
 /.claude export-ignore
 /skills-lock.json export-ignore

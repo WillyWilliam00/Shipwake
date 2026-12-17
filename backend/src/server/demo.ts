@@ -42,7 +42,7 @@ export const DEMO_SETUP = {
         name: "shared (~/.agents/skills)",
         dir: "~/.agents/skills",
         mode: "copy" as const,
-        skills: { "devlog-record": "current" as const, "devlog-recall": "current" as const },
+        skills: { "shipwake-record": "current" as const, "shipwake-recall": "current" as const },
       },
       {
         kind: "agent" as const,
@@ -50,7 +50,7 @@ export const DEMO_SETUP = {
         name: "Claude Code",
         dir: "~/.claude/skills",
         mode: "link" as const,
-        skills: { "devlog-record": "current" as const, "devlog-recall": "missing" as const },
+        skills: { "shipwake-record": "current" as const, "shipwake-recall": "missing" as const },
       },
     ],
   },

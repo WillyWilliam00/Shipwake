@@ -55,7 +55,7 @@ for (const dir of readdirSync(migrations)) {
 copy("seed/aliases.toml", "seed/aliases.toml");
 copy("schema/entry.schema.json", "schema/entry.schema.json");
 // product skills only: never the dev skills of .agents/ or .claude/
-for (const skill of readdirSync(join(ROOT, "skills")).filter((s) => s.startsWith("devlog-"))) {
+for (const skill of readdirSync(join(ROOT, "skills")).filter((s) => s.startsWith("shipwake-"))) {
   copy(`skills/${skill}`, `skills/${skill}`);
 }
 copy("LICENSE", "LICENSE");

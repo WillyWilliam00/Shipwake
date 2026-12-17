@@ -20,8 +20,8 @@ new work, your agent can search it too.
 
 Shipwake is built for AI agents on both sides.
 
-- **Using it.** An agent does the reading and judging. With the bundled `devlog-record` skill it turns the queue of
-  merged pull requests and commits into tasks, technologies and learnings; with `devlog-recall` it searches your past
+- **Using it.** An agent does the reading and judging. With the bundled `shipwake-record` skill it turns the queue of
+  merged pull requests and commits into tasks, technologies and learnings; with `shipwake-recall` it searches your past
   work before starting something new. The `shipwake` CLI is the only thing that writes to the database, through one
   validated entry format ([`schema/entry.schema.json`](schema/entry.schema.json)), and every command speaks JSON with
   meaningful exit codes.
@@ -120,13 +120,13 @@ terminal (or tmux) on the machine.
 shipwake collect                  # queue new merged PRs and central-branch commits (since the last collect)
 ```
 
-Then ask your agent to "record the Shipwake queue": the `devlog-record` skill works through it, one task per ticket (a
+Then ask your agent to "record the Shipwake queue": the `shipwake-record` skill works through it, one task per ticket (a
 pull request that closes three tickets becomes three tasks sharing it), learnings kept separate, canonical technology
 names, keywords with synonyms and error messages. A repository Shipwake sees for the first time waits for you: Keep or
 Exclude it in the web UI (or `shipwake repos review`); your agent never decides for you.
 
 To find something, search in the web UI, press Ctrl+K (⌘K) anywhere, run `shipwake search "webhook retry"`, or ask your
-agent, which uses the `devlog-recall` skill. Fix what the agent got wrong with Edit in the web UI, `shipwake task edit`
+agent, which uses the `shipwake-recall` skill. Fix what the agent got wrong with Edit in the web UI, `shipwake task edit`
 or `shipwake learning edit|delete`; review new technologies on the Technologies page (keep, merge into another, or
 "Not a technology", which removes the name everywhere).
 
@@ -173,13 +173,13 @@ Everything stays on your machine: Shipwake has no account, no cloud service and 
 your own `gh` (and to the GitHub Releases API to look for updates); the reading and judging is done by the coding
 agent you already use.
 
-| What          | Where                                                                        |
-| ------------- | ---------------------------------------------------------------------------- |
-| Database      | `~/.local/share/shipwake/shipwake.db` (plus backups before migrations)       |
-| Configuration | `~/.config/shipwake/config.toml` ([example](examples/config.example.toml))   |
-| The app       | `~/.local/share/shipwake/app/<version>`, replaced by `shipwake update`       |
-| The command   | `~/.local/bin/shipwake`                                                      |
-| Agent skills  | `~/.agents/skills/devlog-*`, linked from `~/.claude/skills/` for Claude Code |
+| What          | Where                                                                          |
+| ------------- | ------------------------------------------------------------------------------ |
+| Database      | `~/.local/share/shipwake/shipwake.db` (plus backups before migrations)         |
+| Configuration | `~/.config/shipwake/config.toml` ([example](examples/config.example.toml))     |
+| The app       | `~/.local/share/shipwake/app/<version>`, replaced by `shipwake update`         |
+| The command   | `~/.local/bin/shipwake`                                                        |
+| Agent skills  | `~/.agents/skills/shipwake-*`, linked from `~/.claude/skills/` for Claude Code |
 
 `$XDG_DATA_HOME` and `$XDG_CONFIG_HOME` are respected. The app folder holds no data, so updating or reinstalling never
 touches it.
@@ -197,7 +197,7 @@ Shipwake has no passwords and never listens on all interfaces (`0.0.0.0`). It ru
 `network = "auto"` (the default) picks Tailscale when it is running; `network = "tailscale"` makes `shipwake start`
 refuse to run without it.
 
-**Agent skills.** `shipwake skills install` (or the wizard's skills step) puts `devlog-record` and `devlog-recall` in
+**Agent skills.** `shipwake skills install` (or the wizard's skills step) puts `shipwake-record` and `shipwake-recall` in
 `~/.agents/skills/`, the shared folder read by Codex, Gemini CLI, Cursor, GitHub Copilot, OpenCode and others, and
 links them from `~/.claude/skills/` when Claude Code is installed. `--agent ID` and `--skills-dir PATH` add more
 places, `--copy` writes copies instead of links; `shipwake skills status` shows where they are. Shipwake never overwrites
@@ -208,14 +208,14 @@ or deletes a skill folder it did not create.
 ```
  GitHub ──gh──▶ shipwake collect ──▶ queue (sources)
                                       │
-                                      ▼  devlog-record skill
+                                      ▼  shipwake-record skill
                           your agent reads each PR/commit
                                       │  shipwake add (validated JSON, one transaction)
                                       ▼
             SQLite: tasks · learnings · technologies + aliases · FTS5 index
                      │                         │
          shipwake search / report        web UI (localhost, + Tailscale)
-         (CLI, devlog-recall skill)    (owner: everything, tailnet: read-only)
+         (CLI, shipwake-recall skill)    (owner: everything, tailnet: read-only)
 ```
 
 Repositories are found with GitHub search (your merged pull requests and authored commits), minus your exclusions,

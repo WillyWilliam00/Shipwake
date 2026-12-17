@@ -229,7 +229,7 @@ const en = {
   "setup.branches.lead": "Direct commits and merges to these branches are collected too, not only pull requests.",
   "setup.branches.label": "Branches",
   "setup.skills.lead":
-    "The devlog-record and devlog-recall skills teach your agent how to write entries and search before starting work. Shipwake copies them to ~/.agents/skills, which most agents read, and links them into Claude Code's folder.",
+    "The shipwake-record and shipwake-recall skills teach your agent how to write entries and search before starting work. Shipwake copies them to ~/.agents/skills, which most agents read, and links them into Claude Code's folder.",
   "setup.skills.install": "Install skills",
   "setup.skills.installed.toast": "Skills installed.",
   "setup.skills.agents": "Agents on this machine",
@@ -253,7 +253,7 @@ const en = {
   "setup.history.queue": "Queue history",
   "setup.history.started": "Collecting from GitHub…",
   "setup.history.paste": "Then paste this into Claude Code or Codex:",
-  "setup.history.prompt": "Use the devlog-record skill to process the Shipwake queue until it is empty.",
+  "setup.history.prompt": "Use the shipwake-record skill to process the Shipwake queue until it is empty.",
   "setup.history.progress": "{{done}} recorded · {{pending}} waiting · {{skipped}} skipped",
   "setup.history.collected": "Queued {{prs}} PRs and {{commits}} commits from {{repos}} repositories.",
   "setup.urls.title": "Open Shipwake from your devices",

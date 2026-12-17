@@ -80,8 +80,8 @@ export function checkPath(file: string, ctx: PathContext): string | undefined {
     return "~/.config/shipwake and ~/.local/share/shipwake hold the user's Shipwake config and data: change them only through the Shipwake CLI (`shipwake init`, `shipwake repos`, `shipwake add`, …).";
   }
   for (const skills of [join(ctx.home, ".claude", "skills"), join(ctx.home, ".agents", "skills")]) {
-    if (isStrictlyInside(file, skills) && relative(skills, file).startsWith("devlog-")) {
-      return "Installed shipwake skills are copies: edit skills/devlog-* in the repository, then `shipwake skills install` updates the user's copy.";
+    if (isStrictlyInside(file, skills) && relative(skills, file).startsWith("shipwake-")) {
+      return "Installed Shipwake skills are copies: edit skills/shipwake-* in the repository, then `shipwake skills install` updates the user's copy.";
     }
   }
 

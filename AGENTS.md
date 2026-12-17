@@ -44,7 +44,7 @@ backend/    @shipwake/backend   Node server + CLI. Rules: backend/AGENTS.md
   src/github/               collect, gh wrapper
   src/system/               tailscale, network, release/update, skills install
 shared/     @shipwake/shared    Zod schemas and types used by both
-skills/     product skills (devlog-record, devlog-recall), installed into users' homes by `shipwake skills install`
+skills/     product skills (shipwake-record, shipwake-recall), installed into users' homes by `shipwake skills install`
 schema/     entry.schema.json, generated from shared/src/entry.ts (the input of `shipwake add`)
 seed/       aliases.toml, generic technology aliases bundled with the app
 release/    the bundle's launcher (bin/shipwake) and README; install.sh at the root
@@ -56,8 +56,8 @@ docs/       agents/ (setup, daily update, decisions) and images/ (README screens
 | ------------------------------------------------- | -------------------------------------------------------------------------------- |
 | Set Shipwake up for the owner ("set up Shipwake") | [docs/agents/setup.md](docs/agents/setup.md)                                     |
 | Run the daily update (collect, record, report)    | [docs/agents/daily-update.md](docs/agents/daily-update.md)                       |
-| Record queued PRs/commits                         | [skills/devlog-record/SKILL.md](skills/devlog-record/SKILL.md)                   |
-| Search past work                                  | [skills/devlog-recall/SKILL.md](skills/devlog-recall/SKILL.md)                   |
+| Record queued PRs/commits                         | [skills/shipwake-record/SKILL.md](skills/shipwake-record/SKILL.md)               |
+| Search past work                                  | [skills/shipwake-recall/SKILL.md](skills/shipwake-recall/SKILL.md)               |
 | Understand why it is built this way               | [docs/agents/decisions.md](docs/agents/decisions.md)                             |
 | Work on the frontend / the backend                | [frontend/AGENTS.md](frontend/AGENTS.md), [backend/AGENTS.md](backend/AGENTS.md) |
 | Change Shipwake itself                            | [CONTRIBUTING.md](CONTRIBUTING.md)                                               |
@@ -142,7 +142,7 @@ Codex (`.codex/hooks.json`) and Cursor (`.cursor/hooks.json`).
 
 ### Skills: dev skills vs product skills
 
-- **Product skills** (`skills/devlog-*`) are part of Shipwake: `shipwake skills install` copies them into a user's home
+- **Product skills** (`skills/shipwake-*`) are part of Shipwake: `shipwake skills install` copies them into a user's home
   (`~/.agents/skills`, linked from `~/.claude/skills`). Change them as product code.
 - **Dev skills** help the agents that build Shipwake and are never shipped:
   - `.agents/skills/` (read by Codex and other agents), linked from `.claude/skills/` (Claude Code), installed with
@@ -151,4 +151,4 @@ Codex (`.codex/hooks.json`) and Cursor (`.cursor/hooks.json`).
   - TanStack Intent (block at the top of this file): skills shipped inside installed packages (TanStack, drizzle-kit,
     tsdown), allowed by `intent.skills` in package.json. `npm run skills:list` lists them.
 - `.gitattributes` keeps dev skills out of source archives; the product installer installs only the names it lists
-  (`skills/devlog-*`), and the release asset contains only the built server, frontend and product skills.
+  (`skills/shipwake-*`), and the release asset contains only the built server, frontend and product skills.

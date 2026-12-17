@@ -26,7 +26,7 @@ import type { InstallResult, SkillsStatus } from "@shipwake/shared";
 import { SKILLS_DIR, VERSION } from "./paths.ts";
 import { which } from "./which.ts";
 
-export const SKILLS = ["devlog-record", "devlog-recall"];
+export const SKILLS = ["shipwake-record", "shipwake-recall"];
 export const MARKER = ".shipwake-version";
 
 /** The home and environment to install into (a temporary one in tests). */

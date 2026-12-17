@@ -13,92 +13,92 @@ Before editing files for a substantial task:
 
 <!-- intent-skills:end -->
 
-# devlog: instructions for agents
+# Shipwake: instructions for agents
 
-devlog turns a developer's merged PRs and commits into a searchable log of tasks, technologies and learnings (SQLite +
+Shipwake turns a developer's merged PRs and commits into a searchable log of tasks, technologies and learnings (SQLite +
 FTS5), with a web UI on the owner's machine (and, with Tailscale, on their other devices). You (Claude Code, Codex, …)
-do the extraction with the bundled product skills; the `devlog` CLI is the only thing that writes to the database.
+do the extraction with the bundled product skills; the `shipwake` CLI is the only thing that writes to the database.
 
-## How devlog ships
+## How Shipwake ships
 
-Users install a release bundle (install.sh from the latest GitHub Release, or `devlog update`): the server bundled by
-tsdown, the built frontend and the product skills, in `~/.local/share/devlog/app/<version>`, with the `devlog` command
-linked in `~/.local/bin`. Developers run the same code from the sources of a clone (`npm run dev`, `npm run devlog`),
-with their data in `.dev/`. Nobody needs a clone to use devlog.
+Users install a release bundle (install.sh from the latest GitHub Release, or `shipwake update`): the server bundled by
+tsdown, the built frontend and the product skills, in `~/.local/share/shipwake/app/<version>`, with the `shipwake` command
+linked in `~/.local/bin`. Developers run the same code from the sources of a clone (`npm run dev`, `npm run shipwake`),
+with their data in `.dev/`. Nobody needs a clone to use Shipwake.
 
 ## Where things are
 
 ```
-frontend/   @devlog/frontend  React app (Vite). Rules: frontend/AGENTS.md
+frontend/   @shipwake/frontend  React app (Vite). Rules: frontend/AGENTS.md
   src/routes/               TanStack Router file routes, one file per page, thin
   src/features/<area>/      components + query hooks per area (tech, tasks, learnings, search, profile, setup, …)
   src/components/ui/        shadcn components (compose, do not edit)
   src/components/           our reusable components
   src/lib/                  hc API client, queryClient, utils
   e2e/                      Playwright tests and the README screenshots
-backend/    @devlog/backend   Node server + CLI. Rules: backend/AGENTS.md
+backend/    @shipwake/backend   Node server + CLI. Rules: backend/AGENTS.md
   src/cli/commands/         one file per command
   src/server/               Hono app, auth (roles), routes/ one file per area; exports `type AppType`
   src/db/                   Drizzle schema, client, migrations
   src/services/             business logic used by both CLI and routes
   src/github/               collect, gh wrapper
   src/system/               tailscale, network, release/update, skills install
-shared/     @devlog/shared    Zod schemas and types used by both
-skills/     product skills (devlog-record, devlog-recall), installed into users' homes by `devlog skills install`
-schema/     entry.schema.json, generated from shared/src/entry.ts (the input of `devlog add`)
+shared/     @shipwake/shared    Zod schemas and types used by both
+skills/     product skills (devlog-record, devlog-recall), installed into users' homes by `shipwake skills install`
+schema/     entry.schema.json, generated from shared/src/entry.ts (the input of `shipwake add`)
 seed/       aliases.toml, generic technology aliases bundled with the app
-release/    the bundle's launcher (bin/devlog) and README; install.sh at the root
+release/    the bundle's launcher (bin/shipwake) and README; install.sh at the root
 scripts/    dev, bundle, install test, leak scan and the agent hooks (scripts/agent-hooks/)
 docs/       agents/ (setup, daily update, decisions) and images/ (README screenshots)
 ```
 
-| You want to                                    | Read                                                                             |
-| ---------------------------------------------- | -------------------------------------------------------------------------------- |
-| Set devlog up for the owner ("set up devlog")  | [docs/agents/setup.md](docs/agents/setup.md)                                     |
-| Run the daily update (collect, record, report) | [docs/agents/daily-update.md](docs/agents/daily-update.md)                       |
-| Record queued PRs/commits                      | [skills/devlog-record/SKILL.md](skills/devlog-record/SKILL.md)                   |
-| Search past work                               | [skills/devlog-recall/SKILL.md](skills/devlog-recall/SKILL.md)                   |
-| Understand why it is built this way            | [docs/agents/decisions.md](docs/agents/decisions.md)                             |
-| Work on the frontend / the backend             | [frontend/AGENTS.md](frontend/AGENTS.md), [backend/AGENTS.md](backend/AGENTS.md) |
-| Change devlog itself                           | [CONTRIBUTING.md](CONTRIBUTING.md)                                               |
+| You want to                                       | Read                                                                             |
+| ------------------------------------------------- | -------------------------------------------------------------------------------- |
+| Set Shipwake up for the owner ("set up Shipwake") | [docs/agents/setup.md](docs/agents/setup.md)                                     |
+| Run the daily update (collect, record, report)    | [docs/agents/daily-update.md](docs/agents/daily-update.md)                       |
+| Record queued PRs/commits                         | [skills/devlog-record/SKILL.md](skills/devlog-record/SKILL.md)                   |
+| Search past work                                  | [skills/devlog-recall/SKILL.md](skills/devlog-recall/SKILL.md)                   |
+| Understand why it is built this way               | [docs/agents/decisions.md](docs/agents/decisions.md)                             |
+| Work on the frontend / the backend                | [frontend/AGENTS.md](frontend/AGENTS.md), [backend/AGENTS.md](backend/AGENTS.md) |
+| Change Shipwake itself                            | [CONTRIBUTING.md](CONTRIBUTING.md)                                               |
 
 ## Never
 
-- Never write to the database except through the CLI (`devlog add`, `devlog tech merge`, …). No SQL, no editing the `.db` file.
-- Never approve or exclude a repository for the human (`devlog repos approve|exclude`): tell them which repositories await approval and let them decide.
+- Never write to the database except through the CLI (`shipwake add`, `shipwake tech merge`, …). No SQL, no editing the `.db` file.
+- Never approve or exclude a repository for the human (`shipwake repos approve|exclude`): tell them which repositories await approval and let them decide.
 - Never log in or switch accounts for the human: no `gh auth login`, `gh auth switch`, `tailscale up`/`login`. Give them the exact command and wait.
-- Never put customer data in the repository: no database, real config, repository names, code, tickets, commit messages or PR titles of the owner's clients, in code, tests, fixtures, docs, commits or PR descriptions. Screenshots, examples and tests use invented data (`devlog demo`) only.
-- Never run install.sh, `devlog update` or `devlog uninstall` for the owner unless they ask; when testing them, use a temporary `HOME`. Never create tags or GitHub Releases: release-please makes them, and the release workflow attaches the bundle.
-- Never edit files in the installed app (`~/.local/share/devlog/app/`): configuration and data live in `~/.config/devlog` and `~/.local/share/devlog`, and `devlog update` replaces the app folder.
+- Never put customer data in the repository: no database, real config, repository names, code, tickets, commit messages or PR titles of the owner's clients, in code, tests, fixtures, docs, commits or PR descriptions. Screenshots, examples and tests use invented data (`shipwake demo`) only.
+- Never run install.sh, `shipwake update` or `shipwake uninstall` for the owner unless they ask; when testing them, use a temporary `HOME`. Never create tags or GitHub Releases: release-please makes them, and the release workflow attaches the bundle.
+- Never edit files in the installed app (`~/.local/share/shipwake/app/`): configuration and data live in `~/.config/shipwake` and `~/.local/share/shipwake`, and `shipwake update` replaces the app folder.
 
 ## Always
 
 - One task per ticket (a ticket can span several PRs and commits; a PR with several tickets is one entry per ticket, same source). Learnings are separate from tasks: the reusable insight, not a diary of the work.
 - Use `--json` and check exit codes: 0 ok, 1 error, 2 usage/validation, 3 needs attention (e.g. `doctor` found problems, `search` found nothing).
-- Start with `devlog doctor --json`: each failed check has `fix` and `needs` (`human` or `agent`), and `next` is the single next step.
+- Start with `shipwake doctor --json`: each failed check has `fix` and `needs` (`human` or `agent`), and `next` is the single next step.
 
 ## Working on this repository
 
 Node >= 22.16 (node:sqlite with FTS5). `npm ci` installs every workspace.
 
-| Command                                   | What it does                                                                           |
-| ----------------------------------------- | -------------------------------------------------------------------------------------- |
-| `npm run dev`                             | backend in watch mode (API on 8792) and Vite (8793, all interfaces, proxies `/api`)    |
-| `npm run devlog`                          | the CLI from the sources (`npm run devlog -- search webhook`), data in `.dev/`         |
-| `npm test`                                | Vitest in every workspace and for the hooks and scripts                                |
-| `npm run test:e2e`                        | builds the frontend, then Playwright (Chromium) against the real server on port 8794   |
-| `npm run lint`                            | ESLint on the workspaces and scripts (`npm run format` / `format:check` for Prettier)  |
-| `npm run typecheck`                       | tsc for the tooling (root tsconfig) and every workspace                                |
-| `npm run knip`                            | unused files, exports and dependencies                                                 |
-| `npm run jscpd`                           | copy-paste detection                                                                   |
-| `npm run build`                           | production build of the frontend                                                       |
-| `npm run screenshots -w @devlog/frontend` | the README images in docs/images, from the demo data                                   |
-| `npm run bundle`                          | the release archive (tsdown server + built frontend + skills) in `dist/release/`       |
-| `npm run test:install`                    | install.sh, update, rollback and uninstall from local bundles in a temporary HOME      |
-| `npm run check`                           | all of the above except dev, build, bundle, test:e2e and test:install, as CI runs them |
+| Command                                     | What it does                                                                           |
+| ------------------------------------------- | -------------------------------------------------------------------------------------- |
+| `npm run dev`                               | backend in watch mode (API on 8792) and Vite (8793, all interfaces, proxies `/api`)    |
+| `npm run shipwake`                          | the CLI from the sources (`npm run shipwake -- search webhook`), data in `.dev/`       |
+| `npm test`                                  | Vitest in every workspace and for the hooks and scripts                                |
+| `npm run test:e2e`                          | builds the frontend, then Playwright (Chromium) against the real server on port 8794   |
+| `npm run lint`                              | ESLint on the workspaces and scripts (`npm run format` / `format:check` for Prettier)  |
+| `npm run typecheck`                         | tsc for the tooling (root tsconfig) and every workspace                                |
+| `npm run knip`                              | unused files, exports and dependencies                                                 |
+| `npm run jscpd`                             | copy-paste detection                                                                   |
+| `npm run build`                             | production build of the frontend                                                       |
+| `npm run screenshots -w @shipwake/frontend` | the README images in docs/images, from the demo data                                   |
+| `npm run bundle`                            | the release archive (tsdown server + built frontend + skills) in `dist/release/`       |
+| `npm run test:install`                      | install.sh, update, rollback and uninstall from local bundles in a temporary HOME      |
+| `npm run check`                             | all of the above except dev, build, bundle, test:e2e and test:install, as CI runs them |
 
-Ports: never 3773 or 8790 (an installed devlog); override with `DEVLOG_API_PORT` / `DEVLOG_WEB_PORT` (and
-`DEVLOG_E2E_PORT` for Playwright). Stop every dev server you start. Lint, knip and jscpd cover only `frontend/`, `backend/`, `shared/` and `scripts/`.
+Ports: never 3773 or 8790 (an installed Shipwake); override with `SHIPWAKE_API_PORT` / `SHIPWAKE_WEB_PORT` (and
+`SHIPWAKE_E2E_PORT` for Playwright). Stop every dev server you start. Lint, knip and jscpd cover only `frontend/`, `backend/`, `shared/` and `scripts/`.
 
 - TypeScript everywhere, `strict`. The backend runs through Node type stripping: erasable syntax only (no enums,
   namespaces, parameter properties), import local files with the `.ts` extension.
@@ -126,7 +126,7 @@ Codex (`.codex/hooks.json`) and Cursor (`.cursor/hooks.json`).
 | Hook                                      | What it does                                                                                                                                                                                                          |
 | ----------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `guard-bash` (before shell commands)      | Blocks gh/tailscale account changes, pushes to main and force-pushes, merges and repository settings, skipping git hooks, `drizzle-kit push`, `sqlite3` writes outside `.dev/` and temp, risky `rm -r`, the denylist. |
-| `guard-paths` (before file edits)         | Blocks shadcn `components/ui/`, generated files, databases, `.env*`, `config.toml`, `.git/`, the user's devlog data and installed skills, the denylist.                                                               |
+| `guard-paths` (before file edits)         | Blocks shadcn `components/ui/`, generated files, databases, `.env*`, `config.toml`, `.git/`, the user's Shipwake data and installed skills, the denylist.                                                             |
 | `fmt-lint-on-edit` (after file edits)     | Prettier and `eslint --fix` on the edited file; remaining ESLint errors come back to you: fix them now. Flags a stale `schema/entry.schema.json` and reminds of migrations.                                           |
 | `stop-check` (when you finish)            | Typecheck of the touched workspaces and `vitest related`; failures come back to you.                                                                                                                                  |
 | `denylist-notice` (session start)         | When the clone has no customer denylist: tell the human once. Never create, read or fill it yourself.                                                                                                                 |
@@ -142,9 +142,9 @@ Codex (`.codex/hooks.json`) and Cursor (`.cursor/hooks.json`).
 
 ### Skills: dev skills vs product skills
 
-- **Product skills** (`skills/devlog-*`) are part of devlog: `devlog skills install` copies them into a user's home
+- **Product skills** (`skills/devlog-*`) are part of Shipwake: `shipwake skills install` copies them into a user's home
   (`~/.agents/skills`, linked from `~/.claude/skills`). Change them as product code.
-- **Dev skills** help the agents that build devlog and are never shipped:
+- **Dev skills** help the agents that build Shipwake and are never shipped:
   - `.agents/skills/` (read by Codex and other agents), linked from `.claude/skills/` (Claude Code), installed with
     `npx skills add … -p` and pinned in `skills-lock.json`: `shadcn` and `vercel-react-best-practices`. Update them
     with `npx skills update -p`.

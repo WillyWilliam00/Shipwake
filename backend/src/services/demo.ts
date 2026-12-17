@@ -8,6 +8,7 @@ import { closeDb, openDb } from "../db/client.ts";
 import { repos, sources, tasks, technologies } from "../db/schema.ts";
 import { DEMO_DATA } from "../system/paths.ts";
 import { add } from "./entries.ts";
+import { merge } from "./techs.ts";
 
 const ORG = "northwind-shop";
 
@@ -146,6 +147,8 @@ export function buildDemo(path: string): { db: string; tasks: number } {
         })
         .run();
     }
+    // the owner merged the short name into the full one (Shipwake has no built-in aliases), and reviewed the rest
+    merge(db, "SFCC", "Salesforce Commerce Cloud");
     db.update(technologies)
       .set({ isNew: false })
       .where(notInArray(technologies.name, ["pino", "ISML", "zsh"]))

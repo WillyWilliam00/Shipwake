@@ -1,7 +1,7 @@
 // Where Shipwake's own files are, and its version. Shipwake runs either from the sources (a git clone: `npm run shipwake`,
 // `npm run dev`) or from a release bundle (scripts/bundle.ts), which keeps the same asset folders at its top:
 //
-//   shipwake-<version>/  bin/shipwake  lib/cli.mjs  frontend/dist/  migrations/  seed/  schema/  skills/  VERSION
+//   shipwake-<version>/  bin/shipwake  lib/cli.mjs  frontend/dist/  migrations/  schema/  skills/  VERSION
 //
 // In the bundle every module is inlined into lib/, so `import.meta.dirname` is <bundle>/lib; in the sources it is
 // backend/src/system. Nothing here assumes a git checkout.
@@ -17,8 +17,6 @@ export const BUNDLED = existsSync(join(bundleRoot, "VERSION")) && existsSync(joi
 export const ROOT = BUNDLED ? bundleRoot : join(import.meta.dirname, "..", "..", "..");
 /** Product skills, installed into users' homes by `shipwake skills install`. */
 export const SKILLS_DIR = join(ROOT, "skills");
-/** Generic technology aliases. */
-export const SEED_ALIASES = join(ROOT, "seed", "aliases.toml");
 /** The JSON Schema of an entry, for agents (generated from @shipwake/shared's entrySchema). */
 export const ENTRY_SCHEMA = join(ROOT, "schema", "entry.schema.json");
 /** The built web UI, served with an SPA fallback when it exists. */

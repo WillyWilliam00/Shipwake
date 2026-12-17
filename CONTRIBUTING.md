@@ -38,7 +38,6 @@ An npm workspaces monorepo; rules for agents in [AGENTS.md](AGENTS.md), `fronten
 - `skills/` the product skills installed by `shipwake skills install` (`backend/src/system/skills.ts`; the `AGENTS`
   table lists every known agent: adding one is one row).
 - `schema/entry.schema.json` the input of `shipwake add`, generated from `shared/src/entry.ts`.
-  `seed/aliases.toml` generic technology aliases.
 - `install.sh`, `release/` (the bundle's launcher) and `scripts/bundle.ts`: the release bundle.
 - `scripts/` the dev server, the leak scan, the dependency check and the agent hooks.
 

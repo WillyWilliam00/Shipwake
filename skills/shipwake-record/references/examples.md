@@ -70,7 +70,7 @@ a learning to fill the field.
 
 | Seen in the PR | Write |
 |---|---|
-| SFCC, Demandware, B2C Commerce | Salesforce Commerce Cloud (Shipwake maps aliases anyway) |
+| SFCC, Demandware, B2C Commerce | Salesforce Commerce Cloud (or the name already in `shipwake tech list`) |
 | node 20, nodejs | Node.js |
 | postgres, psql | PostgreSQL |
 | k8s | Kubernetes |

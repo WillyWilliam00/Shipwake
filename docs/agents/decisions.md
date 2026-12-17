@@ -560,11 +560,18 @@ path can forget the index. WAL mode lets the web server read while the agent wri
 ## Technologies are normalized through aliases
 
 The same product has many names (SFCC, Demandware, B2C Commerce). Every name is reduced to an alias key
-(lowercase, letters and digits only) that points to one canonical technology. Generic aliases ship in
-`seed/aliases.toml` and are applied lazily (a seeded technology is created, as already reviewed, the
-first time an entry mentions it). Unknown names become new technologies flagged `is_new` for the owner
-to keep or merge; merging moves the links and turns the old name into an alias, so it never comes back
-as a duplicate. Search expands a technology in the query to all its names.
+(lowercase, letters and digits only, `#` and `+` spelled out) that points to one canonical technology.
+Every name not yet in the owner's log becomes a new technology flagged `is_new` for the owner to keep,
+merge or mark "Not a technology"; merging moves the links and turns the old name into an alias, so it never
+comes back as a duplicate. Search expands a technology in the query to all its names.
+
+There is no built-in list of technologies (0.5.1). Up to 0.5.0 a bundled `seed/aliases.toml` created
+well-known technologies as already reviewed, with generic aliases (SFCC, Demandware -> Salesforce Commerce
+Cloud). That list could never be neutral: it reflected one developer's stack, decided canonical names for
+everyone, and skipped the review of exactly the technologies the owner sees first. Shipwake is agnostic from
+the start: no technology exists until an entry creates it, the first appearance of every name goes to review,
+and aliases come only from the owner's own merges. The record skill reads `shipwake tech list` to reuse the
+names already in the log.
 
 ## Collecting: search first, then each repository
 

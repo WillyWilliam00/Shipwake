@@ -31,13 +31,16 @@ describe("technologies", () => {
     expect(normalize("Ünïcode_Tool")).toBe("ünïcodetool");
   });
 
-  it("seed aliases resolve to one known technology, with its seeded parent", () => {
+  it("has no built-in list: well-known names are new too, and aliases come only from merges", () => {
     const db = memoryDb();
-    const a = resolve(db, "SFCC");
-    expect(resolve(db, "demandware")).toBe(a);
-    expect(resolve(db, "Salesforce B2C Commerce")).toBe(a);
-    expect(techRow(db, a)).toMatchObject({ name: "Salesforce Commerce Cloud", isNew: false, kind: "platform" });
-    expect(techRow(db, resolve(db, "SFRA")).parentId).toBe(a);
+    const sfcc = resolve(db, "SFCC", "platform");
+    const demandware = resolve(db, "Demandware");
+    expect(demandware).not.toBe(sfcc);
+    expect(techRow(db, sfcc)).toMatchObject({ name: "SFCC", isNew: true, kind: "platform" });
+    expect(techRow(db, resolve(db, "TypeScript")).isNew).toBe(true);
+    merge(db, "SFCC", "Demandware");
+    expect(resolve(db, "sfcc")).toBe(demandware);
+    expect(resolve(db, "S.F.C.C.")).toBe(demandware);
   });
 
   it("creates unknown technologies as new, found again by any spelling", () => {
@@ -78,7 +81,7 @@ describe("technologies", () => {
         },
       ),
     );
-    expect(merge(db, "Postgres SQL DB", "postgres")).toEqual({
+    expect(merge(db, "Postgres SQL DB", "postgresql")).toEqual({
       merged: "Postgres SQL DB",
       into: "PostgreSQL",
       tasks: 1,
@@ -93,21 +96,21 @@ describe("technologies", () => {
     expect(expansions(db, "postgres sql db")).toContain("Postgres SQL DB");
     expect(listTechs(db).find((t) => t.name === "PostgreSQL")?.is_new).toBe(false);
     expect(resolve(db, "Postgres SQL DB")).toBe(lookup(db, "PostgreSQL")?.id);
-    expect(() => merge(db, "PostgreSQL", "postgres")).toThrow(/already the same/);
+    expect(() => merge(db, "PostgreSQL", "postgre-sql")).toThrow(/already the same/);
     expect(() => merge(db, "Nope", "PostgreSQL")).toThrow(/unknown technology/);
   });
 
   it("lists unused technologies and deletes them only once nothing uses them", () => {
     const db = memoryDb();
     const r = add(db, entry({}, { learnings: [] }));
-    editTask(db, r.task_id, { technologies: { remove: ["Node"] } });
+    editTask(db, r.task_id, { technologies: { remove: ["node.js"] } });
     expect(
       listTechs(db)
         .filter((x) => !x.tasks && !x.learnings)
         .map((x) => x.name),
     ).toEqual(["Node.js"]);
-    expect(() => deleteTech(db, "SFCC")).toThrow(/still linked to 1 task/);
-    expect(deleteTech(db, "node")).toEqual({ deleted: "Node.js", aliases: 2 });
+    expect(() => deleteTech(db, "Salesforce Commerce Cloud")).toThrow(/still linked to 1 task/);
+    expect(deleteTech(db, "NodeJS")).toEqual({ deleted: "Node.js", aliases: 1 });
     expect(rows(db, techAliases, eq(techAliases.alias, "Node.js"))).toBe(0);
   });
 });
@@ -122,7 +125,7 @@ function withAccountManager() {
       {
         technologies: [
           { name: "Account Manager", kind: "service" },
-          { name: "Node", kind: "platform" },
+          { name: "Node.js", kind: "platform" },
           { name: "Login Widget", kind: "library", parent: "Account Manager" },
         ],
         learnings: [
@@ -189,7 +192,7 @@ describe("not a technology", () => {
             {
               title: "Another learning here",
               body: "A learning that names an ignored technology among its technologies.",
-              technologies: ["Account Manager", "Node"],
+              technologies: ["Account Manager", "Node.js"],
             },
           ],
         },

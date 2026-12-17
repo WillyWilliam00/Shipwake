@@ -57,7 +57,7 @@ const en = {
   "search.none": "No results for “{{q}}”",
   "search.none.lead": "Try fewer words, another spelling or a technology's other name.",
   "search.hint":
-    "Search titles, summaries, problems, solutions, error messages and technologies. Aliases work: “SFCC” also finds “Demandware”.",
+    "Search titles, summaries, problems, solutions, error messages and technologies. Aliases work: a name you merged into a technology also finds it.",
   "search.learning": "Learning",
   "search.task": "Task",
   "search.sources": "Pull requests and commits",

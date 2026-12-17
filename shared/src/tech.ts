@@ -102,7 +102,7 @@ export type IgnoredTech = z.infer<typeof ignoredTechSchema>;
 
 export const ignoredListSchema = z.object({ ignored: z.array(ignoredTechSchema) });
 
-/** "Not a technology": a known technology or a name devlog has not seen yet. */
+/** "Not a technology": a known technology or a name Shipwake has not seen yet. */
 export const techIgnoreSchema = z.strictObject({ name: z.string().trim().min(1) });
 export const ignoreResultSchema = z.object({
   ignored: z.string(),

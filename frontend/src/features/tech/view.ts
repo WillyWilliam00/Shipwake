@@ -1,4 +1,4 @@
-import type { Kind } from "@devlog/shared";
+import type { Kind } from "@shipwake/shared";
 
 // Kept apart from the table so that the route's search validation does not pull TanStack Table into the main bundle.
 export const SORT_COLUMNS = ["name", "kind", "tasks", "learnings"] as const;

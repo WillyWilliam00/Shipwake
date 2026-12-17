@@ -6,7 +6,7 @@ import { Field, FieldDescription, FieldError, FieldLabel } from "@/components/ui
 import { Input } from "@/components/ui/input";
 import { t } from "@/lib/i18n";
 
-/** Validates the whole list once the new item is in (a list schema of @devlog/shared's configPatchSchema). */
+/** Validates the whole list once the new item is in (a list schema of @shipwake/shared's configPatchSchema). */
 interface ListSchema {
   safeParse(items: string[]): { success: boolean; error?: { issues: { message: string }[] } };
 }

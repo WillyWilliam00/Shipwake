@@ -10,7 +10,7 @@ export function SiteFooter() {
   return (
     <footer className="mx-auto flex w-full max-w-4xl flex-col gap-1 border-t px-4 py-4 text-xs text-muted-foreground sm:px-6">
       <p>
-        devlog {me.version_label || me.version} · {role}
+        Shipwake {me.version_label || me.version} · {role}
       </p>
       {update?.available && update.latest && (
         <p role="status" className="text-foreground">

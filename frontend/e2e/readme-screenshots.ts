@@ -1,5 +1,5 @@
 // The README screenshots in docs/images, taken from the demo database (invented data only):
-// `npm run screenshots -w @devlog/frontend`. Not part of `npm run test:e2e` (playwright.screenshots.config.ts).
+// `npm run screenshots -w @shipwake/frontend`. Not part of `npm run test:e2e` (playwright.screenshots.config.ts).
 import { join } from "node:path";
 import { expect, test, type Page } from "@playwright/test";
 
@@ -8,7 +8,7 @@ const out = (name: string) => join(import.meta.dirname, "..", "..", "docs", "ima
 const desktop = { viewport: { width: 1100, height: 760 }, deviceScaleFactor: 2 };
 const phone = { viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true };
 
-// `devlog demo` records its last tasks just now, so the UI shows the queue being recorded for a minute: wait it out.
+// `shipwake demo` records its last tasks just now, so the UI shows the queue being recorded for a minute: wait it out.
 test.beforeAll(async ({ request }) => {
   test.setTimeout(120_000);
   await expect

@@ -1,4 +1,4 @@
-import { configPatchSchema } from "@devlog/shared";
+import { configPatchSchema } from "@shipwake/shared";
 import { CircleCheckIcon, CircleXIcon } from "lucide-react";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
@@ -60,7 +60,7 @@ export function StepSkills({ data }: { data: SetupData }) {
           <li className="flex flex-wrap items-center gap-x-3 gap-y-1">
             <span className="flex min-w-0 items-center gap-2">
               <Mark ok={link.linked && link.on_path} />
-              <code className="font-mono break-all">devlog → {link.path}</code>
+              <code className="font-mono break-all">shipwake → {link.path}</code>
             </span>
             <span className="text-muted-foreground">{t("setup.skills.link")}</span>
           </li>

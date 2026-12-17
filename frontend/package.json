@@ -1,5 +1,5 @@
 {
-  "name": "@devlog/frontend",
+  "name": "@shipwake/frontend",
   "version": "0.0.0",
   "private": true,
   "type": "module",
@@ -13,7 +13,7 @@
     "screenshots": "npm run build && playwright test -c playwright.screenshots.config.ts"
   },
   "dependencies": {
-    "@devlog/shared": "*",
+    "@shipwake/shared": "*",
     "@fontsource-variable/geist": "^5.3.1",
     "@shikijs/rehype": "^4.6.1",
     "@tanstack/react-form": "^1.33.6",
@@ -39,7 +39,7 @@
   },
   "devDependencies": {
     "@babel/core": "^7.29.20",
-    "@devlog/backend": "*",
+    "@shipwake/backend": "*",
     "@playwright/test": "^1.66.0",
     "@rolldown/plugin-babel": "^0.3.2",
     "@tailwindcss/vite": "^4.3.5",

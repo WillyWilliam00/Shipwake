@@ -19,7 +19,7 @@ describe("demo database", () => {
       const since = new Date(Date.now() - 86400_000);
       const md = toMarkdown(report(db, since));
       expect(md).toBe(toMarkdown(report(db, since)));
-      expect(md).toMatch(/^# devlog report since/);
+      expect(md).toMatch(/^# Shipwake report since/);
       expect(toMarkdown(report(db, new Date(Date.now() - 365 * 86400_000)))).toMatch(
         /## New technologies to review\n\n- ISML, pino, zsh/,
       );

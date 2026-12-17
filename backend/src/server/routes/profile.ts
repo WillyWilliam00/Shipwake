@@ -1,4 +1,4 @@
-import { activityFilterSchema, dayParamSchema, heatmapQuerySchema, periodQuerySchema } from "@devlog/shared";
+import { activityFilterSchema, dayParamSchema, heatmapQuerySchema, periodQuerySchema } from "@shipwake/shared";
 import { Hono } from "hono";
 import { dayWork, heatmap } from "../../services/heatmap.ts";
 import { profile } from "../../services/profile.ts";

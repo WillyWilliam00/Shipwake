@@ -1,4 +1,4 @@
-import type { TechSummary } from "@devlog/shared";
+import type { TechSummary } from "@shipwake/shared";
 import { useForm } from "@tanstack/react-form";
 import { useState } from "react";
 import { z } from "zod";

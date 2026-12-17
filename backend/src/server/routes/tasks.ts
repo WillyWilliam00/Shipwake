@@ -1,4 +1,4 @@
-import { learningPatchSchema, recentQuerySchema, taskPatchSchema } from "@devlog/shared";
+import { learningPatchSchema, recentQuerySchema, taskPatchSchema } from "@shipwake/shared";
 import { Hono } from "hono";
 import { z } from "zod";
 import { deleteLearning, editLearning, editTask } from "../../services/edit.ts";

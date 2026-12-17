@@ -1,7 +1,7 @@
 // "Your profile": what the recorded work says about its author over a period, and a technology over time.
 // Work is dated by its sources: the day (UTC) a PR was merged or a commit was made. A task counts in a period when at
 // least one of its PRs or commits falls in it, and a learning by its date. Sources without a date are left out.
-import type { Period, PeriodQuery, Profile, ProfileTotals, TechProfile, TechUsage, Trend } from "@devlog/shared";
+import type { Period, PeriodQuery, Profile, ProfileTotals, TechProfile, TechUsage, Trend } from "@shipwake/shared";
 import { and, count, countDistinct, desc, eq, inArray, isNotNull, ne, type SQL, sql } from "drizzle-orm";
 import { alias, type SQLiteColumn } from "drizzle-orm/sqlite-core";
 import type { Conn } from "../db/client.ts";

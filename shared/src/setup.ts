@@ -8,7 +8,7 @@ export const NETWORK_SETTINGS = ["auto", "local", "tailscale"] as const;
 export const networkSettingSchema = z.enum(NETWORK_SETTINGS);
 export type NetworkSetting = z.infer<typeof networkSettingSchema>;
 
-/** ~/.config/devlog/config.toml */
+/** ~/.config/shipwake/config.toml */
 export const configSchema = z.object({
   /** Whose work to read; also the gh account used for API calls. */
   github_user: z.string(),
@@ -25,11 +25,11 @@ export const configSchema = z.object({
   include_repos: strings,
   setup_done: z.boolean(),
   update_check: z.boolean(),
-  /** Agents to install skills for even when not detected (devlog skills install --agent). */
+  /** Agents to install skills for even when not detected (shipwake skills install --agent). */
   skills_agents: strings,
-  /** Extra skills folders (devlog skills install --skills-dir). */
+  /** Extra skills folders (shipwake skills install --skills-dir). */
   skills_dirs: strings,
-  /** Copies instead of symlinks (devlog skills install --copy). */
+  /** Copies instead of symlinks (shipwake skills install --copy). */
   skills_copy: z.boolean(),
   /** auto: Tailscale when it runs, else local only; local: 127.0.0.1 only; tailscale: required. */
   network: networkSettingSchema,
@@ -86,7 +86,7 @@ export const meSchema = z.object({
 });
 export type Me = z.infer<typeof meSchema>;
 
-/** One check of `devlog doctor` and the setup page. */
+/** One check of `shipwake doctor` and the setup page. */
 export const checkSchema = z.object({
   id: z.string(),
   ok: z.boolean(),
@@ -164,7 +164,7 @@ export const collectResultSchema = z.object({
 });
 export type CollectResult = z.infer<typeof collectResultSchema>;
 
-/** A collection started from the web UI (it runs `devlog collect` in a child process). */
+/** A collection started from the web UI (it runs `shipwake collect` in a child process). */
 export const collectJobSchema = z.object({
   running: z.boolean(),
   since: z.string().nullable(),

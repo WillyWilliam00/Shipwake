@@ -1,4 +1,4 @@
-import type { ProfileTotals } from "@devlog/shared";
+import type { ProfileTotals } from "@shipwake/shared";
 import { t, type TKey } from "@/lib/i18n";
 
 const ITEMS = ["tasks", "prs", "commits", "repos", "learnings", "active_days"] as const;

@@ -9,7 +9,7 @@ export const demoCommand = () =>
       const r = buildDemo(globals.db ?? demoDbPath());
       out.emit(
         r,
-        `demo database with ${r.tasks} invented tasks: ${r.db}\ntry: devlog --demo search webhook   or   devlog serve --demo`,
+        `demo database with ${r.tasks} invented tasks: ${r.db}\ntry: shipwake --demo search webhook   or   shipwake serve --demo`,
       );
       return OK;
     }),

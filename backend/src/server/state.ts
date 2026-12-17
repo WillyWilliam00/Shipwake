@@ -1,18 +1,18 @@
 // What the API works with: the database, the config (in memory in demo mode), how callers are identified, and the
 // collection started from the web UI.
 import { spawn } from "node:child_process";
-import type { CollectJob, Config, DiscoveredRepo, Role, Who } from "@devlog/shared";
-import { collectResultSchema, discoveredRepoSchema } from "@devlog/shared";
+import type { CollectJob, Config, DiscoveredRepo, Role, Who } from "@shipwake/shared";
+import { collectResultSchema, discoveredRepoSchema } from "@shipwake/shared";
 import { z } from "zod";
 import type { Db } from "../db/client.ts";
 import { syncRepos } from "../services/repos.ts";
-import { DevlogError } from "../services/errors.ts";
+import { ShipwakeError } from "../services/errors.ts";
 import { configPath, defaultConfig, loadConfig, saveConfig } from "../system/config.ts";
 import { CLI_ENTRY } from "../system/paths.ts";
 import { versionInfo, type VersionInfo } from "../system/release.ts";
 import { cachedWhois, decide, isLoopback, LOCAL_WHO, type Identity } from "../system/tailscale.ts";
 
-/** Runs the devlog CLI in a child process (long gh calls must not block the server); stderr lines go to `onLine`. */
+/** Runs the Shipwake CLI in a child process (long gh calls must not block the server); stderr lines go to `onLine`. */
 export type CliRunner = (args: string[], onLine?: (line: string) => void) => Promise<string>;
 
 export interface StateOptions {
@@ -36,7 +36,7 @@ function spawnCli(dbFile: string, cfgFile: string): CliRunner {
     new Promise((resolve, reject) => {
       const child = spawn(process.execPath, [...process.execArgv, CLI_ENTRY, ...args, "--db", dbFile], {
         stdio: ["ignore", "pipe", "pipe"],
-        env: { ...process.env, DEVLOG_CONFIG: cfgFile },
+        env: { ...process.env, SHIPWAKE_CONFIG: cfgFile },
       });
       let out = "";
       let err = "";
@@ -51,13 +51,13 @@ function spawnCli(dbFile: string, cfgFile: string): CliRunner {
       });
       child.on("close", (code) => {
         if (code === 0 || code === 3) return resolve(out);
-        let message = err.trim() || `devlog ${args[0]} failed`;
+        let message = err.trim() || `shipwake ${args[0]} failed`;
         try {
           message = z.object({ error: z.string() }).parse(JSON.parse(out)).error;
         } catch {
           // not a JSON error
         }
-        reject(new DevlogError("upstream", message));
+        reject(new ShipwakeError("upstream", message));
       });
     });
 }
@@ -129,9 +129,9 @@ export class AppState {
     return this.demo && who.login ? ["owner", who] : [role, who];
   }
 
-  /** Start `devlog collect --since <since>` in a child process; progress lines update the job. */
+  /** Start `shipwake collect --since <since>` in a child process; progress lines update the job. */
   startCollect(since: string): CollectJob {
-    if (this.job.running) throw new DevlogError("conflict", "a collection is already running");
+    if (this.job.running) throw new ShipwakeError("conflict", "a collection is already running");
     const job: CollectJob = { ...idleJob(), running: true, since };
     this.job = job;
     this.runCli(["collect", "--since", since, "--json"], (line) => {

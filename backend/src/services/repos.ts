@@ -1,7 +1,7 @@
 // Repository approval. collect queues sources of a repository it has never seen, but marks the repository
 // pending-approval: its sources do not reach the agent until the owner keeps (approves) or excludes it.
 // The config stays the source of truth for manual decisions: include_repos are approved, exclude_* excluded.
-import type { Config, RepoInfo, RepoState } from "@devlog/shared";
+import type { Config, RepoInfo, RepoState } from "@shipwake/shared";
 import { and, eq, ne, notExists, sql } from "drizzle-orm";
 import type { Conn } from "../db/client.ts";
 import { repos, sources } from "../db/schema.ts";
@@ -125,7 +125,7 @@ function known(conn: Conn, name: string): string {
   const row = stateOf(conn, name);
   if (!row) {
     throw notFound(
-      `unknown repository ${name}: devlog collect has not found it (add it with devlog init --include ${name})`,
+      `unknown repository ${name}: shipwake collect has not found it (add it with shipwake init --include ${name})`,
     );
   }
   return row.name;

@@ -1,4 +1,4 @@
-import { healthSchema } from "@devlog/shared";
+import { healthSchema } from "@shipwake/shared";
 import { testClient } from "hono/testing";
 import { describe, expect, it } from "vitest";
 import { testState } from "../test-state.ts";

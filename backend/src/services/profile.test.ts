@@ -1,5 +1,5 @@
 import { join } from "node:path";
-import type { Entry } from "@devlog/shared";
+import type { Entry } from "@shipwake/shared";
 import { describe, expect, it } from "vitest";
 import { closeDb, openDb, type Db } from "../db/client.ts";
 import { entry, memoryDb, tempDir } from "../test-helpers.ts";

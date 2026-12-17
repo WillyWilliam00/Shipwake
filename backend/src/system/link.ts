@@ -1,4 +1,4 @@
-// Whether `devlog` is on PATH: install.sh links ~/.local/bin/devlog -> <app>/current/bin/devlog. This only reports.
+// Whether `shipwake` is on PATH: install.sh links ~/.local/bin/shipwake -> <app>/current/bin/shipwake. This only reports.
 import { lstatSync, readlinkSync, realpathSync } from "node:fs";
 import { homedir } from "node:os";
 import { delimiter, join, resolve } from "node:path";
@@ -19,7 +19,7 @@ export function linkStatus(home = homedir()): {
   target: string | null;
 } {
   const binDir = join(home, ".local", "bin");
-  const path = join(binDir, "devlog");
+  const path = join(binDir, "shipwake");
   let target: string | null = null;
   try {
     if (lstatSync(path).isSymbolicLink()) target = resolve(binDir, readlinkSync(path));

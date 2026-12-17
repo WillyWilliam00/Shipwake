@@ -24,7 +24,7 @@ describe("planEdit", () => {
   });
 
   it("does nothing for other files", () => {
-    expect(planEdit("devlog")).toMatchObject({ prettier: false, eslint: false });
+    expect(planEdit("shipwake")).toMatchObject({ prettier: false, eslint: false });
     expect(planEdit("frontend/public/logo.svg")).toMatchObject({ prettier: false, eslint: false });
   });
 
@@ -42,7 +42,7 @@ describe("planStop", () => {
 
   it("checks the frontend only for a frontend change", () => {
     expect(planStop(["frontend/src/routes/index.tsx"])).toEqual({
-      typecheck: [["run", "typecheck", "-w", "@devlog/frontend"]],
+      typecheck: [["run", "typecheck", "-w", "@shipwake/frontend"]],
       vitest: [{ dir: "frontend", files: ["frontend/src/routes/index.tsx"] }],
     });
   });
@@ -50,8 +50,8 @@ describe("planStop", () => {
   it("typechecks the frontend too for a backend change (AppType)", () => {
     const plan = planStop(["backend/src/server/app.ts"]);
     expect(plan?.typecheck).toEqual([
-      ["run", "typecheck", "-w", "@devlog/backend"],
-      ["run", "typecheck", "-w", "@devlog/frontend"],
+      ["run", "typecheck", "-w", "@shipwake/backend"],
+      ["run", "typecheck", "-w", "@shipwake/frontend"],
     ]);
     expect(plan?.vitest.map((v) => v.dir)).toEqual(["backend"]);
   });

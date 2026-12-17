@@ -183,7 +183,7 @@ export const repos = sqliteTable(
 );
 
 /**
- * Names the owner marked "not a technology": `devlog add` drops them. One row per normalized name; `tech` groups
+ * Names the owner marked "not a technology": `shipwake add` drops them. One row per normalized name; `tech` groups
  * the names of one ignored technology (its canonical name and aliases), so unignoring any of them restores the group.
  */
 export const ignoredTechs = sqliteTable(
@@ -197,7 +197,7 @@ export const ignoredTechs = sqliteTable(
   (t) => [index("ignored_techs_tech").on(t.tech)],
 );
 
-/** Collections and their progress, written while `devlog collect` runs, so the server can follow one from any process. */
+/** Collections and their progress, written while `shipwake collect` runs, so the server can follow one from any process. */
 export const collectRuns = sqliteTable(
   "collect_runs",
   {

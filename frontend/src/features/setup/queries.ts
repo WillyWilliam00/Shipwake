@@ -5,7 +5,7 @@ import {
   installResultSchema,
   setupSchema,
   type ConfigPatch,
-} from "@devlog/shared";
+} from "@shipwake/shared";
 import { queryOptions, useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { z } from "zod";

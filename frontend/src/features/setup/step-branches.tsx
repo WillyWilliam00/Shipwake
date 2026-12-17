@@ -1,4 +1,4 @@
-import { configPatchSchema } from "@devlog/shared";
+import { configPatchSchema } from "@shipwake/shared";
 import { t } from "@/lib/i18n";
 import { ChipEditor } from "./chip-editor";
 import { useSaveConfig } from "./queries";

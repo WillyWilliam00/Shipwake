@@ -25,9 +25,9 @@ export function planEdit(rel: string): EditPlan {
 }
 
 export const MIGRATION_REMINDER =
-  "backend/src/db/schema.ts changed: generate the migration with `npm run db:generate -w @devlog/backend` (FTS5 tables and triggers go in a custom migration: `npx drizzle-kit generate --custom --name <name>` in backend/), and never use drizzle-kit push.";
+  "backend/src/db/schema.ts changed: generate the migration with `npm run db:generate -w @shipwake/backend` (FTS5 tables and triggers go in a custom migration: `npx drizzle-kit generate --custom --name <name>` in backend/), and never use drizzle-kit push.";
 
-export const ENTRY_SCHEMA_COMMAND = "npm run devlog -- schema > schema/entry.schema.json";
+export const ENTRY_SCHEMA_COMMAND = "npm run shipwake -- schema > schema/entry.schema.json";
 
 export interface StopPlan {
   /** Arguments for `npm`, one typecheck per entry. */
@@ -45,15 +45,15 @@ export function planStop(changed: string[]): StopPlan | undefined {
   const touches = (area: string) => ts.some((f) => f.startsWith(`${area}/`));
   const shared = touches("shared");
   const backend = shared || touches("backend");
-  // The frontend imports @devlog/shared and the backend's AppType.
+  // The frontend imports @shipwake/shared and the backend's AppType.
   const frontend = backend || touches("frontend");
   const tooling = ts.some((f) => f.startsWith("scripts/") || !f.includes("/"));
 
   const typecheck: string[][] = [];
   if (tooling) typecheck.push(["run", "typecheck:tooling"]);
-  if (shared) typecheck.push(["run", "typecheck", "-w", "@devlog/shared"]);
-  if (backend) typecheck.push(["run", "typecheck", "-w", "@devlog/backend"]);
-  if (frontend) typecheck.push(["run", "typecheck", "-w", "@devlog/frontend"]);
+  if (shared) typecheck.push(["run", "typecheck", "-w", "@shipwake/shared"]);
+  if (backend) typecheck.push(["run", "typecheck", "-w", "@shipwake/backend"]);
+  if (frontend) typecheck.push(["run", "typecheck", "-w", "@shipwake/frontend"]);
 
   const vitest: StopPlan["vitest"] = [];
   if (tooling) vitest.push({ dir: ".", files: ts });

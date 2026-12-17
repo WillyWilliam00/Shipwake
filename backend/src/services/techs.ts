@@ -1,7 +1,7 @@
 // Technologies: alias normalization, resolution against the database and the bundled seed, review, merge, and
 // "not a technology" (ignored names).
 import { readFileSync } from "node:fs";
-import { KINDS, kindSchema, type IgnoredTech, type Kind, type TechSummary } from "@devlog/shared";
+import { KINDS, kindSchema, type IgnoredTech, type Kind, type TechSummary } from "@shipwake/shared";
 import { and, eq, ne, sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/sqlite-core";
 import { parse } from "smol-toml";
@@ -124,7 +124,7 @@ export function resolve(conn: Conn, rawName: string, kind?: string | null, paren
   if (!normalize(name)) throw invalid(`invalid technology name: ${JSON.stringify(name)}`);
   if (isIgnored(conn, name)) {
     throw invalid(
-      `${name} is not a technology for the owner (ignored); devlog tech unignore ${JSON.stringify(name)} to use it again`,
+      `${name} is not a technology for the owner (ignored); shipwake tech unignore ${JSON.stringify(name)} to use it again`,
     );
   }
   const row = lookup(conn, name);
@@ -309,7 +309,7 @@ export function expansions(conn: Conn, name: string): string[] {
   return [row.name, ...aliases].filter((n) => !seen.has(n.toLowerCase()) && !!seen.add(n.toLowerCase()));
 }
 
-/** Delete a technology that no task or learning uses any more (`devlog tech review` lists them). */
+/** Delete a technology that no task or learning uses any more (`shipwake tech review` lists them). */
 export function deleteTech(conn: Conn, name: string | number): { deleted: string; aliases: number } {
   return conn.transaction((tx) => {
     const row = typeof name === "number" ? techById(tx, name) : requireTech(tx, name);
@@ -317,7 +317,7 @@ export function deleteTech(conn: Conn, name: string | number): { deleted: string
     const learningCount = linkedLearnings(tx, row.id).length;
     if (taskCount || learningCount) {
       throw invalid(
-        `${row.name} is still linked to ${taskCount} task(s) and ${learningCount} learning(s); remove it with devlog task edit --remove-tech or devlog learning edit --remove-tech, merge it with devlog tech merge, or drop it everywhere with devlog tech ignore`,
+        `${row.name} is still linked to ${taskCount} task(s) and ${learningCount} learning(s); remove it with shipwake task edit --remove-tech or shipwake learning edit --remove-tech, merge it with shipwake tech merge, or drop it everywhere with shipwake tech ignore`,
       );
     }
     const aliasCount = countAliases(tx, row.id);
@@ -332,7 +332,7 @@ const countAliases = (conn: Conn, techId: number) =>
 
 // ---------------------------------------------------------------- not a technology
 
-/** True when the owner marked this name as not a technology (`devlog tech ignore`). */
+/** True when the owner marked this name as not a technology (`shipwake tech ignore`). */
 export function isIgnored(conn: Conn, name: string): boolean {
   return !!conn
     .select({ name: ignoredTechs.name })
@@ -343,7 +343,7 @@ export function isIgnored(conn: Conn, name: string): boolean {
 
 /**
  * "Not a technology": unlink the technology from every task and learning, delete it, and remember its names
- * (canonical and aliases) so `devlog add` drops them from then on. A name devlog does not know yet is only
+ * (canonical and aliases) so `shipwake add` drops them from then on. A name Shipwake does not know yet is only
  * remembered. Children of the technology lose their parent.
  */
 export function ignoreTech(conn: Conn, rawName: string) {

@@ -6,8 +6,8 @@ import { tanstackRouter } from "@tanstack/router-plugin/vite";
 import react, { reactCompilerPreset } from "@vitejs/plugin-react";
 import { defineConfig } from "vitest/config";
 
-// The dev API (backend `npm run dev`). Never 8790 (an installed devlog) or 3773.
-const apiPort = process.env.DEVLOG_API_PORT ?? "8792";
+// The dev API (backend `npm run dev`). Never 8790 (an installed Shipwake) or 3773.
+const apiPort = process.env.SHIPWAKE_API_PORT ?? "8792";
 
 export default defineConfig({
   plugins: [
@@ -32,7 +32,7 @@ export default defineConfig({
   },
   server: {
     host: true,
-    port: Number(process.env.DEVLOG_WEB_PORT ?? 8793),
+    port: Number(process.env.SHIPWAKE_WEB_PORT ?? 8793),
     strictPort: true,
     // This machine's name (read at runtime, never committed) and Tailscale MagicDNS names.
     allowedHosts: [hostname(), ".ts.net"],

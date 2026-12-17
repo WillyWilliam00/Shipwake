@@ -1,4 +1,4 @@
-import { collectStartSchema, configPatchSchema, discoverInputSchema, type Config } from "@devlog/shared";
+import { collectStartSchema, configPatchSchema, discoverInputSchema, type Config } from "@shipwake/shared";
 import { Hono } from "hono";
 import { queueCounts } from "../../services/collect.ts";
 import { requirements } from "../../services/doctor.ts";
@@ -58,7 +58,7 @@ export const setupRoutes = (state: AppState) =>
       return c.json(cfg);
     })
     .get("/collect", ownerOnly, (c) => c.json({ job: state.job, queue: queueCounts(state.db) }))
-    // start `devlog collect` for the last `months` (the last day without)
+    // start `shipwake collect` for the last `months` (the last day without)
     .post("/collect", ownerOnly, validate("json", collectStartSchema), (c) => {
       const { months } = c.req.valid("json");
       if (state.demo) {

@@ -1,8 +1,8 @@
-// Paths (XDG) and the config file ~/.config/devlog/config.toml.
+// Paths (XDG) and the config file ~/.config/shipwake/config.toml.
 import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { dirname, join } from "node:path";
-import { configSchema, type Config } from "@devlog/shared";
+import { configSchema, type Config } from "@shipwake/shared";
 import { parse, stringify } from "smol-toml";
 
 const DEFAULT_BRANCHES = ["main", "master", "staging", "develop", "production"];
@@ -28,10 +28,10 @@ export function defaultConfig(): Config {
 }
 
 const env = process.env;
-const configDir = () => join(env.XDG_CONFIG_HOME || join(homedir(), ".config"), "devlog");
-export const dataDir = () => join(env.XDG_DATA_HOME || join(homedir(), ".local", "share"), "devlog");
-export const configPath = () => env.DEVLOG_CONFIG || join(configDir(), "config.toml");
-export const dbPath = () => env.DEVLOG_DB || join(dataDir(), "devlog.db");
+const configDir = () => join(env.XDG_CONFIG_HOME || join(homedir(), ".config"), "shipwake");
+export const dataDir = () => join(env.XDG_DATA_HOME || join(homedir(), ".local", "share"), "shipwake");
+export const configPath = () => env.SHIPWAKE_CONFIG || join(configDir(), "config.toml");
+export const dbPath = () => env.SHIPWAKE_DB || join(dataDir(), "shipwake.db");
 export const demoDbPath = () => join(dataDir(), "demo.db");
 
 /** The config, with defaults for missing keys. A value of the wrong type is ignored (the default stays). */
@@ -53,7 +53,7 @@ export function saveConfig(cfg: Config, path = configPath()): string {
   mkdirSync(dirname(path), { recursive: true });
   const body = stringify(configSchema.parse(cfg));
   const tmp = `${path}.tmp`;
-  writeFileSync(tmp, `# devlog configuration. Edit here or in the web UI (Settings).\n\n${body}\n`);
+  writeFileSync(tmp, `# Shipwake configuration. Edit here or in the web UI (Settings).\n\n${body}\n`);
   renameSync(tmp, path);
   return path;
 }

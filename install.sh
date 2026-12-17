@@ -1,28 +1,28 @@
 #!/bin/sh
-# Install devlog from a GitHub Release, for the current user (no sudo). Linux and macOS.
+# Install Shipwake from a GitHub Release, for the current user (no sudo). Linux and macOS.
 #
-#   curl -fsSL https://github.com/WillyWilliam00/devlog/releases/latest/download/install.sh | sh
+#   curl -fsSL https://github.com/WillyWilliam00/Shipwake/releases/latest/download/install.sh | sh
 #   sh install.sh [--version X.Y.Z] [--prefix DIR] [--yes]
 #
-# It downloads devlog-<version>.tar.gz and SHA256SUMS, checks the checksum, checks the GitHub artifact attestation
-# when gh is installed and logged in, extracts the archive to <prefix>/share/devlog/app/<version>, switches
-# app/current to it (the version it replaces stays as app/previous for `devlog update --rollback`) and links
-# <prefix>/bin/devlog. The prefix is ~/.local by default. Running it again is safe. The database
-# (~/.local/share/devlog/devlog.db) and the config (~/.config/devlog) are never touched.
+# It downloads shipwake-<version>.tar.gz and SHA256SUMS, checks the checksum, checks the GitHub artifact attestation
+# when gh is installed and logged in, extracts the archive to <prefix>/share/shipwake/app/<version>, switches
+# app/current to it (the version it replaces stays as app/previous for `shipwake update --rollback`) and links
+# <prefix>/bin/shipwake. The prefix is ~/.local by default. Running it again is safe. The database
+# (~/.local/share/shipwake/shipwake.db) and the config (~/.config/shipwake) are never touched.
 #
-# DEVLOG_DOWNLOAD_URL replaces https://github.com/WillyWilliam00/devlog/releases (tests serve a local folder with
+# SHIPWAKE_DOWNLOAD_URL replaces https://github.com/WillyWilliam00/Shipwake/releases (tests serve a local folder with
 # the same layout: latest/download/<file> and download/v<version>/<file>).
 set -eu
 
-REPO="WillyWilliam00/devlog"
+REPO="WillyWilliam00/Shipwake"
 NODE_MIN="22.16.0"
-base="${DEVLOG_DOWNLOAD_URL:-https://github.com/$REPO/releases}"
+base="${SHIPWAKE_DOWNLOAD_URL:-https://github.com/$REPO/releases}"
 version=""
 prefix="${HOME:?HOME is not set}/.local"
 yes=0
 
 say() { printf '%s\n' "$*"; }
-err() { printf 'devlog install: %s\n' "$*" >&2; }
+err() { printf 'shipwake install: %s\n' "$*" >&2; }
 die() {
   err "$*"
   exit 1
@@ -33,7 +33,7 @@ usage() {
 Usage: install.sh [--version X.Y.Z] [--prefix DIR] [--yes]
 
   --version X.Y.Z  install this release instead of the latest
-  --prefix DIR     install under DIR (DIR/share/devlog/app and DIR/bin/devlog); default ~/.local
+  --prefix DIR     install under DIR (DIR/share/shipwake/app and DIR/bin/shipwake); default ~/.local
   --yes            do not ask for confirmation
 EOF
 }
@@ -83,7 +83,7 @@ case $prefix in
   /*) ;;
   *) prefix="$(pwd)/$prefix" ;;
 esac
-app="$prefix/share/devlog/app"
+app="$prefix/share/shipwake/app"
 bindir="$prefix/bin"
 
 # ------------------------------------------------------------------ requirements
@@ -107,7 +107,7 @@ if command -v curl >/dev/null 2>&1; then
 elif command -v wget >/dev/null 2>&1; then
   download() { wget -q -O "$2" "$1"; }
 else
-  die "curl or wget is required to download devlog"
+  die "curl or wget is required to download Shipwake"
 fi
 
 # GNU coreutils (Linux) has sha256sum; macOS has shasum (Perl) instead.
@@ -119,13 +119,13 @@ else
   die "sha256sum or shasum is required to verify the download"
 fi
 
-command -v tar >/dev/null 2>&1 || die "tar is required to extract devlog"
+command -v tar >/dev/null 2>&1 || die "tar is required to extract Shipwake"
 
 # rename(2) replaces a symlink in one step. `mv` cannot do it portably (GNU needs -T, BSD mv follows a link to a
 # directory and moves into it), and `ln -sfn` (GNU) / `ln -sfh` (BSD) remove and recreate it; Node is there anyway.
 replace() { node -e 'require("node:fs").renameSync(process.argv[1], process.argv[2])' "$1" "$2"; }
 
-tmp=$(mktemp -d "${TMPDIR:-/tmp}/devlog-install.XXXXXX")
+tmp=$(mktemp -d "${TMPDIR:-/tmp}/shipwake-install.XXXXXX")
 trap 'rm -rf "$tmp"' EXIT
 trap 'exit 130' INT
 trap 'exit 143' TERM
@@ -137,10 +137,10 @@ if [ -n "$version" ]; then
 else
   url="$base/latest/download"
 fi
-download "$url/SHA256SUMS" "$tmp/SHA256SUMS" || die "cannot download $url/SHA256SUMS${version:+ (is $version a devlog release?)}"
-archive=$(sed -n 's/^[0-9a-f]\{64\}  \(devlog-[0-9][0-9.]*\.tar\.gz\)$/\1/p' "$tmp/SHA256SUMS" | head -n 1)
-[ -n "$archive" ] || die "$url/SHA256SUMS lists no devlog archive"
-found=${archive#devlog-}
+download "$url/SHA256SUMS" "$tmp/SHA256SUMS" || die "cannot download $url/SHA256SUMS${version:+ (is $version a Shipwake release?)}"
+archive=$(sed -n 's/^[0-9a-f]\{64\}  \(shipwake-[0-9][0-9.]*\.tar\.gz\)$/\1/p' "$tmp/SHA256SUMS" | head -n 1)
+[ -n "$archive" ] || die "$url/SHA256SUMS lists no Shipwake archive"
+found=${archive#shipwake-}
 found=${found%.tar.gz}
 if [ -n "$version" ] && [ "$found" != "$version" ]; then
   die "$url/SHA256SUMS is for $found, not $version"
@@ -152,9 +152,9 @@ if [ -L "$app/current" ]; then
   current=$(readlink "$app/current")
 fi
 if [ "$current" = "$version" ]; then
-  say "devlog $version is already installed in $app; installing it again."
+  say "Shipwake $version is already installed in $app; installing it again."
 else
-  say "Installing devlog $version into $app${current:+ (replacing $current, kept for devlog update --rollback)}."
+  say "Installing Shipwake $version into $app${current:+ (replacing $current, kept for shipwake update --rollback)}."
 fi
 if [ "$yes" -eq 0 ] && [ -r /dev/tty ] && [ -w /dev/tty ] && (: </dev/tty) 2>/dev/null; then
   printf 'Continue? [Y/n] ' >/dev/tty
@@ -191,8 +191,8 @@ fi
 mkdir -p "$tmp/x"
 # both GNU and BSD tar detect gzip with -z
 tar -xzf "$tmp/$archive" -C "$tmp/x"
-src="$tmp/x/devlog-$version"
-{ [ -x "$src/bin/devlog" ] && [ -f "$src/VERSION" ]; } || die "$archive does not contain devlog-$version/bin/devlog"
+src="$tmp/x/shipwake-$version"
+{ [ -x "$src/bin/shipwake" ] && [ -f "$src/VERSION" ]; } || die "$archive does not contain shipwake-$version/bin/shipwake"
 [ "$(cat "$src/VERSION")" = "$version" ] || die "$archive contains version $(cat "$src/VERSION"), not $version"
 
 mkdir -p "$app"
@@ -227,24 +227,24 @@ for dir in "$app"/*/; do
 done
 
 mkdir -p "$bindir"
-link="$bindir/devlog"
+link="$bindir/shipwake"
 if [ -e "$link" ] && [ ! -L "$link" ]; then
-  err "$link exists and is not a link: left alone. Run devlog as $app/current/bin/devlog, or move it away and run this script again."
+  err "$link exists and is not a link: left alone. Run Shipwake as $app/current/bin/shipwake, or move it away and run this script again."
   link=""
 else
-  ln -s "$app/current/bin/devlog" "$bindir/.devlog.$$"
-  replace "$bindir/.devlog.$$" "$link"
-  # where the link is, for devlog uninstall
+  ln -s "$app/current/bin/shipwake" "$bindir/.shipwake.$$"
+  replace "$bindir/.shipwake.$$" "$link"
+  # where the link is, for shipwake uninstall
   printf '%s\n' "$link" >"$app/bin-link"
 fi
 
 # ------------------------------------------------------------------ next steps
 
 say ""
-say "devlog $version is installed."
-cmd="devlog"
+say "Shipwake $version is installed."
+cmd="shipwake"
 if [ -z "$link" ]; then
-  cmd="$app/current/bin/devlog"
+  cmd="$app/current/bin/shipwake"
 else
   case ":${PATH:-}:" in
     *":$bindir:"*) ;;

@@ -4,7 +4,7 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 
 /**
- * A TanStack Form text field with its label, hint and errors (from the Zod schemas of @devlog/shared), wired for
+ * A TanStack Form text field with its label, hint and errors (from the Zod schemas of @shipwake/shared), wired for
  * screen readers: `aria-invalid` and the hint and error described by the control.
  */
 export function TextField({

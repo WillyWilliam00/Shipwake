@@ -1,5 +1,5 @@
-import type { AppType } from "@devlog/backend";
-import { apiErrorSchema } from "@devlog/shared";
+import type { AppType } from "@shipwake/backend";
+import { apiErrorSchema } from "@shipwake/shared";
 import { hc } from "hono/client";
 
 let transport: typeof fetch = (input, init) => fetch(input, init);
@@ -12,12 +12,12 @@ export function setApiTransport(next: typeof fetch) {
   transport = next;
 }
 
-/** Typed client for the devlog API. Only query hooks in `src/features/*` use it. */
+/** Typed client for the Shipwake API. Only query hooks in `src/features/*` use it. */
 export const api = hc<AppType>(globalThis.location.origin, {
   fetch: (...args: Parameters<typeof fetch>) => transport(...args),
 }).api;
 
-/** An API error: the message of devlog's error shape (`{ error: { code, message } }`) and the HTTP status. */
+/** An API error: the message of Shipwake's error shape (`{ error: { code, message } }`) and the HTTP status. */
 export class ApiError extends Error {
   readonly status: number;
   readonly code: string;
@@ -37,7 +37,7 @@ interface Reply {
   json(): Promise<unknown>;
 }
 
-/** Await an `api` call, throw an ApiError when it failed, and validate the body with a schema from @devlog/shared. */
+/** Await an `api` call, throw an ApiError when it failed, and validate the body with a schema from @shipwake/shared. */
 export async function read<T>(request: Promise<Reply>, schema: { parse(data: unknown): T }): Promise<T> {
   const res = await request;
   const body: unknown = await res.json().catch(() => null);

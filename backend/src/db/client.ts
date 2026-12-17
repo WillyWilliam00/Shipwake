@@ -1,4 +1,4 @@
-// The devlog database: one SQLite file through node:sqlite and Drizzle, migrated forward only.
+// The Shipwake database: one SQLite file through node:sqlite and Drizzle, migrated forward only.
 import { mkdirSync } from "node:fs";
 import { dirname } from "node:path";
 import { DatabaseSync } from "node:sqlite";
@@ -28,7 +28,7 @@ export interface OpenOptions {
   migrate?: boolean;
 }
 
-/** Opens the devlog database (a file path or ":memory:"): WAL, foreign keys, a 5 s busy timeout, migrated. */
+/** Opens the Shipwake database (a file path or ":memory:"): WAL, foreign keys, a 5 s busy timeout, migrated. */
 export function openDb(path: string, { migrate = true }: OpenOptions = {}): Db {
   if (path !== ":memory:") mkdirSync(dirname(path), { recursive: true });
   const client = new DatabaseSync(path);
@@ -69,7 +69,7 @@ export interface MigrateResult {
 
 /**
  * Apply pending migrations in one transaction. A database that already ran migrations is first copied next to
- * itself (`devlog.db.bak-<n>-<time>`, VACUUM INTO), so a failed or unwanted upgrade can be undone by hand.
+ * itself (`shipwake.db.bak-<n>-<time>`, VACUUM INTO), so a failed or unwanted upgrade can be undone by hand.
  */
 export function migrateDb(db: Db, path?: string): MigrateResult {
   const todo = pendingMigrations(db);

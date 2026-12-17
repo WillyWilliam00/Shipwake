@@ -1,4 +1,4 @@
-import type { TechSummary } from "@devlog/shared";
+import type { TechSummary } from "@shipwake/shared";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { CardsSkeleton } from "@/components/cards-skeleton";

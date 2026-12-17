@@ -172,7 +172,7 @@ describe("not a technology", () => {
     expect(listIgnored(db).map((x) => [x.name, x.aliases])).toEqual([["Account Manager", ["AcctMgr"]]]);
   });
 
-  it("devlog add drops ignored names (also as parent or in learnings) and reports them", () => {
+  it("shipwake add drops ignored names (also as parent or in learnings) and reports them", () => {
     const db = withAccountManager();
     ignoreTech(db, "Account Manager");
     const r = add(
@@ -229,7 +229,7 @@ describe("not a technology", () => {
     expect(lookup(db, "Account Manager")).toBeDefined();
   });
 
-  it("a name devlog does not know yet can be ignored in advance", () => {
+  it("a name Shipwake does not know yet can be ignored in advance", () => {
     const db = memoryDb();
     expect(ignoreTech(db, "Quarterly Report")).toEqual({
       ignored: "Quarterly Report",

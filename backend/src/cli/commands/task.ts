@@ -52,7 +52,7 @@ const split = () =>
           const text = candidates
             .map(
               (c) =>
-                `task ${c.id} [${c.repo} ${c.ticket}] ${c.title}\n    devlog task split ${c.id}   -> ${c.keys.join(", ")}`,
+                `task ${c.id} [${c.repo} ${c.ticket}] ${c.title}\n    shipwake task split ${c.id}   -> ${c.keys.join(", ")}`,
             )
             .join("\n");
           out.emit({ candidates }, text || "no task holds several tickets");
@@ -65,7 +65,7 @@ const split = () =>
         out.emit(
           r,
           `split task ${r.from.id} (${r.from.ticket}) into ${into}\n` +
-            "Each new task starts as a copy: refine it with devlog task edit, and drop learnings that belong elsewhere with devlog learning delete.",
+            "Each new task starts as a copy: refine it with shipwake task edit, and drop learnings that belong elsewhere with shipwake learning delete.",
         );
         return OK;
       }),

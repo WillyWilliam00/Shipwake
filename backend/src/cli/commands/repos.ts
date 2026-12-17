@@ -21,7 +21,7 @@ const review = () =>
           )
           .join("\n");
         const keep = repos.some((r) => r.state === "pending-approval")
-          ? "\n\nKeep: devlog repos approve OWNER/NAME   Leave out: devlog repos exclude OWNER/NAME"
+          ? "\n\nKeep: shipwake repos approve OWNER/NAME   Leave out: shipwake repos exclude OWNER/NAME"
           : "";
         out.emit({ repos }, (text || "no repository awaiting approval") + keep);
         return OK;

@@ -1,4 +1,4 @@
-import type { Learning } from "@devlog/shared";
+import type { Learning } from "@shipwake/shared";
 import { Link } from "@tanstack/react-router";
 import { Trash2Icon } from "lucide-react";
 import { ConfirmDialog } from "@/components/confirm-dialog";

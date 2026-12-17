@@ -33,8 +33,8 @@ describe("openDb", () => {
   });
 
   it("uses WAL on a file and backs the database up before migrating one that already ran migrations", () => {
-    dir = mkdtempSync(join(tmpdir(), "devlog-db-"));
-    const path = join(dir, "devlog.db");
+    dir = mkdtempSync(join(tmpdir(), "shipwake-db-"));
+    const path = join(dir, "shipwake.db");
     db = openDb(path);
     expect(db.get<{ journal_mode: string }>(sql`PRAGMA journal_mode`)?.journal_mode).toBe("wal");
     expect(db.get<{ foreign_keys: number }>(sql`PRAGMA foreign_keys`)?.foreign_keys).toBe(1);
@@ -46,6 +46,6 @@ describe("openDb", () => {
     const r = migrateDb(db, path);
     expect(r.applied).toHaveLength(1);
     expect(r.backup && existsSync(r.backup)).toBe(true);
-    expect(readdirSync(dir).some((f) => f.startsWith("devlog.db.bak-2-"))).toBe(true);
+    expect(readdirSync(dir).some((f) => f.startsWith("shipwake.db.bak-2-"))).toBe(true);
   });
 });

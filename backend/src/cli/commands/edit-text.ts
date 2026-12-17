@@ -1,5 +1,5 @@
 // Shared by `task edit` and `learning edit`.
-import type { EditResult } from "@devlog/shared";
+import type { EditResult } from "@shipwake/shared";
 import { UsageError } from "../run.ts";
 
 export function editText(kind: string, r: EditResult): string {
@@ -11,5 +11,5 @@ export function editText(kind: string, r: EditResult): string {
 /** At least one option must change something. */
 export function requireChange(values: unknown[]): void {
   const changes = values.some((v) => (Array.isArray(v) ? v.length > 0 : v !== undefined));
-  if (!changes) throw new UsageError("nothing to change: pass at least one option (see devlog --help)");
+  if (!changes) throw new UsageError("nothing to change: pass at least one option (see shipwake --help)");
 }

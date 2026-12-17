@@ -1,4 +1,4 @@
-import type { Me } from "@devlog/shared";
+import type { Me } from "@shipwake/shared";
 import { Hono } from "hono";
 import { stats } from "../../services/tasks.ts";
 import { VERSION } from "../../system/paths.ts";

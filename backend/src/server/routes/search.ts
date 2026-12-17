@@ -1,4 +1,4 @@
-import { searchQuerySchema } from "@devlog/shared";
+import { searchQuerySchema } from "@shipwake/shared";
 import { Hono } from "hono";
 import { search } from "../../services/search.ts";
 import { validate, type AppEnv } from "../http.ts";

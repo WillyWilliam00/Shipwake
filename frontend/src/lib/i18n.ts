@@ -1,7 +1,7 @@
 // Every UI string, in one place. Keys and `{{var}}` interpolation follow i18next's conventions (plurals: `key_one` /
 // `key_other` chosen by `count`), so i18next can replace `t` later without touching the components.
 const en = {
-  "app.name": "devlog",
+  "app.name": "Shipwake",
   "app.skip": "Skip to content",
   "nav.label": "Primary",
   "nav.home": "Recent",
@@ -13,7 +13,7 @@ const en = {
   "footer.owner": "owner",
   "footer.reader": "read-only",
   "footer.demo": "demo data",
-  "footer.update": "devlog {{latest}} is available (you have {{current}}). Run devlog update on the server.",
+  "footer.update": "Shipwake {{latest}} is available (you have {{current}}). Run shipwake update on the server.",
   "error.load": "Could not load this: {{message}}",
   "error.retry": "Try again",
   "error.notfound": "Not found.",
@@ -161,11 +161,11 @@ const en = {
   "learning.delete": "Delete",
   "learning.delete.label": "Delete learning “{{title}}”",
   "learning.delete.title": "Delete this learning?",
-  "learning.delete.lead": "“{{title}}” will be removed from devlog and from search. This cannot be undone.",
+  "learning.delete.lead": "“{{title}}” will be removed from Shipwake and from search. This cannot be undone.",
   "learning.deleted": "Deleted “{{title}}”.",
 
   "repos.awaiting": "New repositories awaiting approval",
-  "repos.lead": "devlog collected their work but your agent records it only once you keep them.",
+  "repos.lead": "Shipwake collected their work but your agent records it only once you keep them.",
   "repos.counts": "{{prs}} PRs, {{commits}} commits",
   "repos.keep": "Keep",
   "repos.keep.label": "Keep {{name}}",
@@ -174,7 +174,7 @@ const en = {
   "repos.kept": "{{name}} kept: its work goes to your agent.",
   "repos.excluded": "{{name}} excluded: its queued work was skipped.",
 
-  "setup.title": "Set up devlog",
+  "setup.title": "Set up Shipwake",
   "settings.title": "Settings",
   "setup.steps": "Steps",
   "setup.step.requirements": "Requirements",
@@ -192,23 +192,23 @@ const en = {
   "setup.missing": "missing",
   "setup.optional": "optional, missing",
   "setup.req.lead":
-    "devlog reads GitHub through the gh CLI and needs Claude Code or Codex to write the entries. Tailscale is optional: without it devlog works on this machine only (http://localhost); with it you can also open devlog from your other devices.",
+    "Shipwake reads GitHub through the gh CLI and needs Claude Code or Codex to write the entries. Tailscale is optional: without it Shipwake works on this machine only (http://localhost); with it you can also open Shipwake from your other devices.",
   "setup.req.node": "Node.js",
   "setup.req.gh": "GitHub CLI",
   "setup.req.gh_login": "GitHub login",
   "setup.req.tailscale": "Tailscale (optional: access from your other devices)",
   "setup.req.agent": "Claude Code or Codex",
   "setup.req.local":
-    "devlog runs in local-only mode: only this machine can open it. Start Tailscale and restart devlog to open it from your phone and other devices too.",
+    "Shipwake runs in local-only mode: only this machine can open it. Start Tailscale and restart Shipwake to open it from your phone and other devices too.",
   "setup.account.lead":
-    "Which GitHub account's work should devlog read? It is used without switching your active gh account.",
+    "Which GitHub account's work should Shipwake read? It is used without switching your active gh account.",
   "setup.account.none": "No gh account found. Log in with gh auth login, then check again.",
   "setup.account.active": "active",
   "setup.account.others": "Other people on your tailnet",
   "setup.account.others.read": "can read",
   "setup.account.others.none": "have no access",
   "setup.account.others.local":
-    "devlog runs in local-only mode, so nobody else can reach it. This choice applies once Tailscale is running.",
+    "Shipwake runs in local-only mode, so nobody else can reach it. This choice applies once Tailscale is running.",
   "setup.repos.lead":
     "Repositories where you merged PRs or committed in the last 12 months. Exclude what you don't want in your log.",
   "setup.repos.find": "Find my repos",
@@ -229,7 +229,7 @@ const en = {
   "setup.branches.lead": "Direct commits and merges to these branches are collected too, not only pull requests.",
   "setup.branches.label": "Branches",
   "setup.skills.lead":
-    "The devlog-record and devlog-recall skills teach your agent how to write entries and search before starting work. devlog copies them to ~/.agents/skills, which most agents read, and links them into Claude Code's folder.",
+    "The devlog-record and devlog-recall skills teach your agent how to write entries and search before starting work. Shipwake copies them to ~/.agents/skills, which most agents read, and links them into Claude Code's folder.",
   "setup.skills.install": "Install skills",
   "setup.skills.installed.toast": "Skills installed.",
   "setup.skills.agents": "Agents on this machine",
@@ -239,30 +239,30 @@ const en = {
   "setup.skills.installed": "installed",
   "setup.skills.state.missing": "not installed",
   "setup.skills.state.outdated": "outdated",
-  "setup.skills.state.foreign": "a folder not made by devlog (left alone)",
+  "setup.skills.state.foreign": "a folder not made by Shipwake (left alone)",
   "setup.skills.state.current": "installed",
-  "setup.skills.link": "devlog on your PATH",
+  "setup.skills.link": "shipwake on your PATH",
   "setup.skills.conflicts":
-    "devlog never overwrites folders it did not create. Move these away, then install again: {{paths}}",
+    "Shipwake never overwrites folders it did not create. Move these away, then install again: {{paths}}",
   "setup.skills.custom": "More skill folders",
   "setup.skills.custom.hint":
-    "For an agent devlog does not know: its skills folder (an absolute path or ~/…). devlog links the skills there too.",
+    "For an agent Shipwake does not know: its skills folder (an absolute path or ~/…). Shipwake links the skills there too.",
   "setup.history.lead": "Queue past work for your agent. You can always collect more later.",
   "setup.history.period": "How far back",
   "setup.history.months": "{{n}} months",
   "setup.history.queue": "Queue history",
   "setup.history.started": "Collecting from GitHub…",
   "setup.history.paste": "Then paste this into Claude Code or Codex:",
-  "setup.history.prompt": "Use the devlog-record skill to process the devlog queue until it is empty.",
+  "setup.history.prompt": "Use the devlog-record skill to process the Shipwake queue until it is empty.",
   "setup.history.progress": "{{done}} recorded · {{pending}} waiting · {{skipped}} skipped",
   "setup.history.collected": "Queued {{prs}} PRs and {{commits}} commits from {{repos}} repositories.",
-  "setup.urls.title": "Open devlog from your devices",
+  "setup.urls.title": "Open Shipwake from your devices",
   "setup.urls.lead":
-    "These addresses work from any device on your tailnet while devlog start is running on this machine.",
+    "These addresses work from any device on your tailnet while shipwake start is running on this machine.",
   "setup.urls.lead.local":
-    "devlog runs in local-only mode: this address works on this machine while devlog start is running. Start Tailscale and restart devlog to open it from your other devices too.",
+    "Shipwake runs in local-only mode: this address works on this machine while shipwake start is running. Start Tailscale and restart Shipwake to open it from your other devices too.",
   "settings.updates": "Check for new releases",
-  "settings.updates.hint": "Shows a notice in the footer when a newer devlog is released.",
+  "settings.updates.hint": "Shows a notice in the footer when a newer Shipwake is released.",
 
   "copy.button": "Copy",
   "copy.label": "Copy {{text}}",

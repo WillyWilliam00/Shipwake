@@ -2,7 +2,7 @@
 import { spawnSync } from "node:child_process";
 import { existsSync } from "node:fs";
 import { isIP } from "node:net";
-import type { Role, Who } from "@devlog/shared";
+import type { Role, Who } from "@shipwake/shared";
 import { z } from "zod";
 import { which } from "./which.ts";
 

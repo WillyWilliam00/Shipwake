@@ -1,4 +1,4 @@
-import type { SearchResult } from "@devlog/shared";
+import type { SearchResult } from "@shipwake/shared";
 import { Link } from "@tanstack/react-router";
 import { Highlighted } from "@/components/highlighted";
 import { Meta, Ticket } from "@/components/meta";

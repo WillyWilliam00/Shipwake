@@ -1,10 +1,10 @@
 import { defineConfig, devices } from "@playwright/test";
 
 // The built frontend (npm run build) served by the real server, in demo mode, on a fresh demo database in .dev/e2e.
-// Never 8790 (an installed devlog), 8792/8793 (npm run dev) or 3773.
-const port = process.env.DEVLOG_E2E_PORT ?? "8794";
-const devlog = "node --experimental-strip-types --disable-warning=ExperimentalWarning backend/src/dev.ts";
-const db = ".dev/e2e/devlog.db";
+// Never 8790 (an installed Shipwake), 8792/8793 (npm run dev) or 3773.
+const port = process.env.SHIPWAKE_E2E_PORT ?? "8794";
+const shipwake = "node --experimental-strip-types --disable-warning=ExperimentalWarning backend/src/dev.ts";
+const db = ".dev/e2e/shipwake.db";
 
 export default defineConfig({
   testDir: "./e2e",
@@ -22,7 +22,7 @@ export default defineConfig({
     },
   ],
   webServer: {
-    command: `${devlog} --db ${db} demo && ${devlog} --db ${db} --demo serve --local --port ${port}`,
+    command: `${shipwake} --db ${db} demo && ${shipwake} --db ${db} --demo serve --local --port ${port}`,
     cwd: "..",
     url: `http://127.0.0.1:${port}/api/health`,
     reuseExistingServer: false,

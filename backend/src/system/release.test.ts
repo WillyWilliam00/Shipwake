@@ -15,7 +15,7 @@ import {
   type ReleaseDeps,
 } from "./release.ts";
 
-const API = "https://example.test/repos/acme/devlog/releases";
+const API = "https://example.test/repos/acme/shipwake/releases";
 const archive = new TextEncoder().encode("an invented archive");
 const sum = createHash("sha256").update(archive).digest("hex");
 
@@ -24,7 +24,7 @@ const release = (version: string, extra: object = {}) => ({
   draft: false,
   prerelease: false,
   body: `Notes of ${version}.`,
-  assets: ["SHA256SUMS", `devlog-${version}.tar.gz`, "install.sh"].map((name) => ({
+  assets: ["SHA256SUMS", `shipwake-${version}.tar.gz`, "install.sh"].map((name) => ({
     name,
     browser_download_url: `https://example.test/download/v${version}/${name}`,
   })),
@@ -52,10 +52,10 @@ describe("versions", () => {
   });
 
   it("reads SHA256SUMS lines", () => {
-    const sums = `${sum}  devlog-1.0.0.tar.gz\n${"b".repeat(64)} *install.sh\n`;
-    expect(expectedSum(sums, "devlog-1.0.0.tar.gz")).toBe(sum);
+    const sums = `${sum}  shipwake-1.0.0.tar.gz\n${"b".repeat(64)} *install.sh\n`;
+    expect(expectedSum(sums, "shipwake-1.0.0.tar.gz")).toBe(sum);
     expect(expectedSum(sums, "install.sh")).toBe("b".repeat(64));
-    expect(expectedSum(sums, "devlog-2.0.0.tar.gz")).toBeNull();
+    expect(expectedSum(sums, "shipwake-2.0.0.tar.gz")).toBeNull();
   });
 });
 
@@ -70,7 +70,7 @@ describe("releases", () => {
     ];
     const r = await listReleases(deps(fakeFetch({}, list)));
     expect(r.map((x) => x.version)).toEqual(["0.10.0", "0.9.0"]);
-    expect(r[0]?.assets["devlog-0.10.0.tar.gz"]).toBe("https://example.test/download/v0.10.0/devlog-0.10.0.tar.gz");
+    expect(r[0]?.assets["shipwake-0.10.0.tar.gz"]).toBe("https://example.test/download/v0.10.0/shipwake-0.10.0.tar.gz");
   });
 
   it("reports a newer release with the notes of every version in between", async () => {
@@ -105,17 +105,17 @@ describe("downloadRelease", () => {
     tag: "v1.0.0",
     notes: "",
     assets: {
-      "devlog-1.0.0.tar.gz": "https://example.test/download/v1.0.0/devlog-1.0.0.tar.gz",
+      "shipwake-1.0.0.tar.gz": "https://example.test/download/v1.0.0/shipwake-1.0.0.tar.gz",
       SHA256SUMS: "https://example.test/download/v1.0.0/SHA256SUMS",
     },
   };
 
   it("writes the archive when the checksum matches; the attestation is skipped without gh", async () => {
     const dir = tempDir();
-    const fetch = fakeFetch({ "devlog-1.0.0.tar.gz": archive, SHA256SUMS: `${sum}  devlog-1.0.0.tar.gz\n` });
+    const fetch = fakeFetch({ "shipwake-1.0.0.tar.gz": archive, SHA256SUMS: `${sum}  shipwake-1.0.0.tar.gz\n` });
     const d = await downloadRelease(rel, dir, deps(fetch));
     expect(d).toEqual({
-      archive: join(dir, "devlog-1.0.0.tar.gz"),
+      archive: join(dir, "shipwake-1.0.0.tar.gz"),
       version: "1.0.0",
       sha256: sum,
       attestation: "skipped",
@@ -125,24 +125,27 @@ describe("downloadRelease", () => {
 
   it("refuses a checksum mismatch and writes nothing", async () => {
     const dir = tempDir();
-    const fetch = fakeFetch({ "devlog-1.0.0.tar.gz": archive, SHA256SUMS: `${"0".repeat(64)}  devlog-1.0.0.tar.gz\n` });
+    const fetch = fakeFetch({
+      "shipwake-1.0.0.tar.gz": archive,
+      SHA256SUMS: `${"0".repeat(64)}  shipwake-1.0.0.tar.gz\n`,
+    });
     await expect(downloadRelease(rel, dir, deps(fetch))).rejects.toThrow(/checksum mismatch/);
-    expect(existsSync(join(dir, "devlog-1.0.0.tar.gz"))).toBe(false);
+    expect(existsSync(join(dir, "shipwake-1.0.0.tar.gz"))).toBe(false);
   });
 
   it("refuses an archive SHA256SUMS does not list, or a missing asset", async () => {
-    const fetch = fakeFetch({ "devlog-1.0.0.tar.gz": archive, SHA256SUMS: `${sum}  other.tar.gz\n` });
+    const fetch = fakeFetch({ "shipwake-1.0.0.tar.gz": archive, SHA256SUMS: `${sum}  other.tar.gz\n` });
     await expect(downloadRelease(rel, tempDir(), deps(fetch))).rejects.toThrow(/does not list/);
-    const noSums = { ...rel, assets: { "devlog-1.0.0.tar.gz": rel.assets["devlog-1.0.0.tar.gz"] } };
+    const noSums = { ...rel, assets: { "shipwake-1.0.0.tar.gz": rel.assets["shipwake-1.0.0.tar.gz"] } };
     await expect(downloadRelease(noSums, tempDir(), deps(fetch))).rejects.toThrow(/has no SHA256SUMS/);
   });
 
   it("verifies the attestation with gh, and refuses when it does not verify", async () => {
-    const fetch = fakeFetch({ "devlog-1.0.0.tar.gz": archive, SHA256SUMS: `${sum}  devlog-1.0.0.tar.gz\n` });
+    const fetch = fakeFetch({ "shipwake-1.0.0.tar.gz": archive, SHA256SUMS: `${sum}  shipwake-1.0.0.tar.gz\n` });
     const ok = vi.fn((_args: string[]) => Promise.resolve(""));
     const d = await downloadRelease(rel, tempDir(), deps(fetch, ok));
     expect(d.attestation).toBe("verified");
-    expect(ok).toHaveBeenCalledWith(["attestation", "verify", d.archive, "--repo", "WillyWilliam00/devlog"]);
+    expect(ok).toHaveBeenCalledWith(["attestation", "verify", d.archive, "--repo", "WillyWilliam00/Shipwake"]);
     const bad = () => Promise.reject(Object.assign(new Error("exit 1"), { stderr: "no matching attestations" }));
     await expect(downloadRelease(rel, tempDir(), deps(fetch, bad))).rejects.toThrow(/does not verify/);
   });

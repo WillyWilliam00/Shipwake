@@ -29,19 +29,19 @@ describe("SiteFooter", () => {
   it("shows the version, the channel and the role", async () => {
     server.use(reply("get", "/update", noUpdate));
     await renderPage(<SiteFooter />, { me: reader });
-    expect(await screen.findByText("devlog 0.4.0 (release) · read-only")).toBeInTheDocument();
+    expect(await screen.findByText("Shipwake 0.4.0 (release) · read-only")).toBeInTheDocument();
   });
 
   it("tells the owner when a newer release exists", async () => {
     server.use(reply("get", "/update", { ...noUpdate, latest: "0.5.0", available: true, reason: "newer-release" }));
     await renderPage(<SiteFooter />, { me: owner });
     expect(await screen.findByRole("status")).toHaveTextContent(
-      "devlog 0.5.0 is available (you have 0.4.0). Run devlog update on the server.",
+      "Shipwake 0.5.0 is available (you have 0.4.0). Run shipwake update on the server.",
     );
   });
 
   it("says demo data in demo mode and does not check for updates", async () => {
     await renderPage(<SiteFooter />, { me: { ...owner, demo: true } });
-    expect(await screen.findByText("devlog 0.4.0 (release) · demo data")).toBeInTheDocument();
+    expect(await screen.findByText("Shipwake 0.4.0 (release) · demo data")).toBeInTheDocument();
   });
 });

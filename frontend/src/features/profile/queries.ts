@@ -1,4 +1,4 @@
-import { dayWorkSchema, heatmapSchema, profileSchema, techProfileSchema, type ActivityFilter } from "@devlog/shared";
+import { dayWorkSchema, heatmapSchema, profileSchema, techProfileSchema, type ActivityFilter } from "@shipwake/shared";
 import { queryOptions } from "@tanstack/react-query";
 import { api, read } from "@/lib/api";
 import type { Range } from "./period";

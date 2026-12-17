@@ -25,7 +25,7 @@ export const searchCommand = () =>
                 )
                 .join(", ")}`
             : "";
-          return `[${r.type} ${r.id}] ${r.title}  (${where})\n    ${r.snippet}${sources}\n    devlog show ${r.type === "learning" ? r.task_id : r.id}`;
+          return `[${r.type} ${r.id}] ${r.title}  (${where})\n    ${r.snippet}${sources}\n    shipwake show ${r.type === "learning" ? r.task_id : r.id}`;
         });
         out.emit({ results }, text.join("\n") || "no results");
         return results.length ? OK : ATTENTION;

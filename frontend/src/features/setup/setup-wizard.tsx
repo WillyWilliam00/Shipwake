@@ -1,4 +1,4 @@
-import type { setupSchema } from "@devlog/shared";
+import type { setupSchema } from "@shipwake/shared";
 import { useQuery } from "@tanstack/react-query";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { CheckIcon } from "lucide-react";

@@ -1,4 +1,4 @@
-import { meSchema, updateInfoSchema } from "@devlog/shared";
+import { meSchema, updateInfoSchema } from "@shipwake/shared";
 import { queryOptions, useQuery, useSuspenseQuery } from "@tanstack/react-query";
 import { api, read } from "@/lib/api";
 

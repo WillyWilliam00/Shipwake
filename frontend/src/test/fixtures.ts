@@ -14,9 +14,9 @@ import type {
   TechDetail,
   TechOrigins,
   TechSummary,
-} from "@devlog/shared";
+} from "@shipwake/shared";
 import type { z } from "zod";
-import type { setupSchema } from "@devlog/shared";
+import type { setupSchema } from "@shipwake/shared";
 
 export const owner: Me = {
   role: "owner",
@@ -230,7 +230,7 @@ export const setup: z.infer<typeof setupSchema> = {
     {
       id: "tailscale",
       ok: false,
-      detail: "not running: devlog works on this machine only",
+      detail: "not running: Shipwake works on this machine only",
       fix: "sudo tailscale up",
       needs: "human",
       required: false,
@@ -264,7 +264,7 @@ export const setup: z.infer<typeof setupSchema> = {
     ],
     conflicts: [],
   },
-  link: { path: "~/.local/bin/devlog", linked: true, on_path: true, target: "~/devlog/devlog" },
+  link: { path: "~/.local/bin/shipwake", linked: true, on_path: true, target: "~/shipwake/shipwake" },
   urls: ["http://localhost:8790/"],
   network: "local",
   config: {

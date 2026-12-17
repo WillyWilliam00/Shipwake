@@ -1,4 +1,4 @@
-// `devlog report`: deterministic Markdown summary of what was recorded in a period.
+// `shipwake report`: deterministic Markdown summary of what was recorded in a period.
 import { and, asc, eq, gte, lt, or, sql } from "drizzle-orm";
 import type { Conn } from "../db/client.ts";
 import { learnings, tasks, technologies } from "../db/schema.ts";
@@ -71,7 +71,7 @@ export type Report = ReturnType<typeof report>;
 export function toMarkdown(data: Report): string {
   const { tasks: list, learnings: learned, new_technologies: newTechs } = data;
   const lines = [
-    `# devlog report since ${data.since.slice(0, 10)}`,
+    `# Shipwake report since ${data.since.slice(0, 10)}`,
     "",
     `${list.length} task(s), ${learned.length} learning(s), ${newTechs.length} new technolog${newTechs.length === 1 ? "y" : "ies"}, ${data.pending} source(s) still in the queue.`,
   ];
@@ -100,7 +100,7 @@ export function toMarkdown(data: Report): string {
       "",
       ...data.repos_awaiting_approval.map((r) => `- ${r.name}: ${r.prs} PR(s), ${r.commits} commit(s) queued`),
       "",
-      "Their work is not recorded until you keep them (`devlog repos approve OWNER/NAME`) or exclude them (`devlog repos exclude OWNER/NAME`), or in Settings › Repositories.",
+      "Their work is not recorded until you keep them (`shipwake repos approve OWNER/NAME`) or exclude them (`shipwake repos exclude OWNER/NAME`), or in Settings › Repositories.",
     );
   }
   if (newTechs.length) {
@@ -110,7 +110,7 @@ export function toMarkdown(data: Report): string {
       "",
       `- ${newTechs.join(", ")}`,
       "",
-      "Review with `devlog tech review` or on the Technologies page.",
+      "Review with `shipwake tech review` or on the Technologies page.",
     );
   }
   return lines.join("\n") + "\n";

@@ -16,11 +16,11 @@ let cfgFile: string;
 let lines: string[];
 
 beforeEach(() => {
-  dir = tempDir("devlog-cli-");
+  dir = tempDir("shipwake-cli-");
   dbFile = join(dir, "cli.db");
   cfgFile = join(dir, "config.toml");
   saveConfig({ ...defaultConfig(), github_user: "jdoe", setup_done: true }, cfgFile);
-  vi.stubEnv("DEVLOG_CONFIG", cfgFile);
+  vi.stubEnv("SHIPWAKE_CONFIG", cfgFile);
   lines = [];
   vi.spyOn(console, "log").mockImplementation((s: unknown) => void lines.push(String(s)));
   vi.spyOn(console, "error").mockImplementation(() => {});
@@ -50,7 +50,7 @@ function seed() {
   return r;
 }
 
-describe("devlog CLI", () => {
+describe("shipwake CLI", () => {
   it("records entries from a file and reports validation errors with exit 2", async () => {
     const file = join(dir, "entry.json");
     writeFileSync(
@@ -81,7 +81,7 @@ describe("devlog CLI", () => {
     const shown = await cli("show", String(r.task_id));
     expect(shown.out).toMatchObject({ ticket: "SHOP-1" });
     expect((await cli("show", "999")).code).toBe(1);
-    expect((await cli("schema")).out).toMatchObject({ title: "devlog entry" });
+    expect((await cli("schema")).out).toMatchObject({ title: "Shipwake entry" });
   });
 
   it("edits tasks and learnings, lists unused technologies, decides on repositories", async () => {
@@ -188,9 +188,9 @@ const node = (args: string[], env: Record<string, string>) =>
     maxBuffer: 64 * 1024 * 1024,
   });
 
-describe("devlog CLI as a process", () => {
+describe("shipwake CLI as a process", () => {
   it("installs, reports and uninstalls the skills in a temporary home, saving the options", () => {
-    const home = tempDir("devlog-home-");
+    const home = tempDir("shipwake-home-");
     for (const d of [".claude", "bin"]) mkdirSync(join(home, d));
     const env = {
       PATH: `${join(home, "bin")}:/usr/bin:/bin`,
@@ -202,7 +202,7 @@ describe("devlog CLI as a process", () => {
     const custom = join(home, "extra");
     const inst = node(["skills", "install", "--skills-dir", custom, "--json"], env);
     expect(inst.status, inst.stderr + inst.stdout).toBe(0);
-    expect(readFileSync(join(home, ".config", "devlog", "config.toml"), "utf8")).toContain(
+    expect(readFileSync(join(home, ".config", "shipwake", "config.toml"), "utf8")).toContain(
       `skills_dirs = [ "${custom}" ]`,
     );
     const status = node(["skills", "status", "--json"], env);
@@ -232,7 +232,7 @@ describe("devlog CLI as a process", () => {
     closeDb(db);
     const p = node(["--db", path, "report", "--since", "1y", "--json"], {
       PATH: process.env.PATH ?? "",
-      DEVLOG_CONFIG: join(dir, "config.toml"),
+      SHIPWAKE_CONFIG: join(dir, "config.toml"),
     });
     expect(p.status, p.stderr).toBe(0);
     expect(p.stdout.length).toBeGreaterThan(65536);

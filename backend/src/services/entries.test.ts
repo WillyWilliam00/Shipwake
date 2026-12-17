@@ -1,4 +1,4 @@
-import { entryJsonSchema } from "@devlog/shared";
+import { entryJsonSchema } from "@shipwake/shared";
 import { readFileSync } from "node:fs";
 import { eq, sql } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
@@ -6,7 +6,7 @@ import { learnings, sources, taskSources, tasks, taskTech, technologies } from "
 import { ENTRY_SCHEMA } from "../system/paths.ts";
 import { entry, memoryDb, rows } from "../test-helpers.ts";
 import { add, taskKey, validate } from "./entries.ts";
-import { type DevlogError } from "./errors.ts";
+import { type ShipwakeError } from "./errors.ts";
 import { search } from "./search.ts";
 
 const techsOf = (db: ReturnType<typeof memoryDb>, taskId: number) =>
@@ -19,7 +19,7 @@ const techsOf = (db: ReturnType<typeof memoryDb>, taskId: number) =>
     .all()
     .map((r) => r.name);
 
-describe("devlog add", () => {
+describe("shipwake add", () => {
   it("is idempotent: adding the same entry twice changes nothing", () => {
     const db = memoryDb();
     const first = add(db, entry());
@@ -104,7 +104,7 @@ describe("devlog add", () => {
       try {
         add(db, bad);
       } catch (e) {
-        return e as DevlogError;
+        return e as ShipwakeError;
       }
     })();
     expect(error?.details).toEqual([
@@ -180,7 +180,7 @@ describe("search", () => {
 });
 
 describe("schema/entry.schema.json", () => {
-  it("is generated from the Zod entry schema (regenerate: npm run devlog -- schema > schema/entry.schema.json)", () => {
+  it("is generated from the Zod entry schema (regenerate: npm run shipwake -- schema > schema/entry.schema.json)", () => {
     expect(JSON.parse(readFileSync(ENTRY_SCHEMA, "utf8"))).toEqual(entryJsonSchema());
   });
 });

@@ -4,5 +4,5 @@ export default defineConfig({
   dialect: "sqlite",
   schema: "./src/db/schema.ts",
   out: "./src/db/migrations",
-  dbCredentials: { url: process.env.DEVLOG_DB ?? ":memory:" },
+  dbCredentials: { url: process.env.SHIPWAKE_DB ?? ":memory:" },
 });

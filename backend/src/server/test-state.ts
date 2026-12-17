@@ -6,7 +6,7 @@ import { AppState, type StateOptions } from "./state.ts";
 
 /** An API state on a migrated in-memory database, with a config file in a temporary folder and no real tailscale or CLI. */
 export function testState(opts: Partial<StateOptions> = {}): AppState {
-  const dir = tempDir("devlog-api-");
+  const dir = tempDir("shipwake-api-");
   const cfgFile = join(dir, "config.toml");
   if (!opts.cfgFile)
     saveConfig(

@@ -1,7 +1,7 @@
 // What every command shares: exit codes, --json output, the database, and how errors are reported.
 import { closeDb, openDb, type Db } from "../db/client.ts";
 import { GhError } from "../github/gh.ts";
-import { DevlogError } from "../services/errors.ts";
+import { ShipwakeError } from "../services/errors.ts";
 import { dbPath, demoDbPath } from "../system/config.ts";
 import { TailscaleError } from "../system/tailscale.ts";
 
@@ -28,7 +28,7 @@ class Out {
   /** Report an error and return its exit code. */
   error(message: string, code = ERROR, extra: Record<string, unknown> = {}): number {
     if (this.json) console.log(JSON.stringify({ error: message, ...extra }, null, 2));
-    else console.error(`devlog: ${message}`);
+    else console.error(`shipwake: ${message}`);
     return code;
   }
 }
@@ -43,7 +43,7 @@ interface Globals {
 export interface Cli {
   out: Out;
   globals: Globals;
-  /** The database file: --db, the demo database with --demo, else DEVLOG_DB or the usual path. */
+  /** The database file: --db, the demo database with --demo, else SHIPWAKE_DB or the usual path. */
   dbFile: string;
   /** The database, opened (and migrated) on first use and closed when the command ends. */
   db: () => Db;
@@ -73,12 +73,12 @@ export async function run(
 
 function report(out: Out, e: unknown): number {
   if (e instanceof UsageError) return out.error(e.message, USAGE);
-  if (e instanceof DevlogError) {
+  if (e instanceof ShipwakeError) {
     const code = e.code === "invalid" ? USAGE : ERROR;
     return e.details ? out.error(e.message, code, { errors: e.details }) : out.error(e.message, code);
   }
   if (e instanceof GhError || e instanceof TailscaleError) return out.error(e.message);
-  if (process.env.DEVLOG_DEBUG) console.error(e);
+  if (process.env.SHIPWAKE_DEBUG) console.error(e);
   return out.error((e as Error).message);
 }
 

@@ -1,8 +1,8 @@
-// Environment checks for `devlog doctor` and the setup page. Every failed check says how to fix it and whether the
+// Environment checks for `shipwake doctor` and the setup page. Every failed check says how to fix it and whether the
 // fix needs the human (logins, installs) or an agent can run it.
 import { existsSync } from "node:fs";
 import { join } from "node:path";
-import type { Check, NetworkSetting } from "@devlog/shared";
+import type { Check, NetworkSetting } from "@shipwake/shared";
 import { closeDb, openDb, pendingMigrations } from "../db/client.ts";
 import { ghAccounts } from "../github/gh.ts";
 import { configPath, dbPath, DEFAULT_PORT, loadConfig, skillsOptions } from "../system/config.ts";
@@ -97,7 +97,7 @@ export function tailscaleCheck(setting: NetworkSetting, ip: () => string = ipv4)
     return check(
       "tailscale",
       true,
-      `not used: network = "local", devlog is reachable from this machine only${ignored}`,
+      `not used: network = "local", Shipwake is reachable from this machine only${ignored}`,
       "",
       "human",
       false,
@@ -107,8 +107,8 @@ export function tailscaleCheck(setting: NetworkSetting, ip: () => string = ipv4)
     "tailscale",
     !!addr,
     addr
-      ? `Tailscale IP ${addr}: devlog is reachable from your other devices`
-      : `${detail}. Optional: without it devlog works from this machine only (http://localhost); with it, also from your other devices`,
+      ? `Tailscale IP ${addr}: Shipwake is reachable from your other devices`
+      : `${detail}. Optional: without it Shipwake works from this machine only (http://localhost); with it, also from your other devices`,
     tailscaleCli()
       ? "sudo tailscale up   # then log in from the URL it prints"
       : "install Tailscale: https://tailscale.com/download",
@@ -118,7 +118,7 @@ export function tailscaleCheck(setting: NetworkSetting, ip: () => string = ipv4)
 }
 
 /**
- * Things in the data that need a decision (warnings: devlog works without them). Read-only: the database is opened
+ * Things in the data that need a decision (warnings: Shipwake works without them). Read-only: the database is opened
  * without migrating; an older schema is reported as such.
  */
 export function dataChecks(path: string): Check[] {
@@ -126,7 +126,7 @@ export function dataChecks(path: string): Check[] {
   try {
     if (pendingMigrations(db).length) {
       return [
-        check("schema", false, "the database schema is older than this devlog", "devlog migrate", "agent", false),
+        check("schema", false, "the database schema is older than this Shipwake", "shipwake migrate", "agent", false),
       ];
     }
     const repos = awaitingApproval(db);
@@ -138,7 +138,7 @@ export function dataChecks(path: string): Check[] {
         repos.length
           ? `new repositories awaiting approval: ${repos.map((r) => `${r.name} (${r.prs} PRs, ${r.commits} commits)`).join(", ")}`
           : "no repository awaiting approval",
-        "ask the owner, then devlog repos approve OWNER/NAME or devlog repos exclude OWNER/NAME (or Settings › Repositories)",
+        "ask the owner, then shipwake repos approve OWNER/NAME or shipwake repos exclude OWNER/NAME (or Settings › Repositories)",
         "human",
         false,
       ),
@@ -149,7 +149,7 @@ export function dataChecks(path: string): Check[] {
           ? `${split.length} task(s) hold several tickets in one: ${split.map((t) => `${t.id} (${t.ticket})`).join(", ")}`
           : "one ticket per task",
         split[0]
-          ? `devlog task split ${split[0].id}   (devlog task split lists them all), then refine each task with devlog task edit`
+          ? `shipwake task split ${split[0].id}   (shipwake task split lists them all), then refine each task with shipwake task edit`
           : "",
         "agent",
         false,
@@ -178,7 +178,7 @@ export function doctor(): DoctorResult {
       cfg
         ? `${cfgFile}${cfg.github_user ? ` (GitHub user ${cfg.github_user})` : " (no GitHub user yet)"}${cfg.setup_done ? "" : ", setup not finished"}`
         : `${cfgFile} missing`,
-      "devlog start and finish the setup page, or ask the human for the choices and run devlog init",
+      "shipwake start and finish the setup page, or ask the human for the choices and run shipwake init",
       "agent",
     ),
   );
@@ -205,8 +205,8 @@ export function doctor(): DoctorResult {
       "version",
       true,
       BUNDLED
-        ? `devlog ${version.label}; devlog update --check looks for a newer release`
-        : `devlog ${version.label}; update it with git pull`,
+        ? `Shipwake ${version.label}; shipwake update --check looks for a newer release`
+        : `Shipwake ${version.label}; update it with git pull`,
       "",
       "agent",
       false,
@@ -218,7 +218,7 @@ export function doctor(): DoctorResult {
       "db",
       existsSync(db),
       existsSync(db) ? db : `${db} does not exist yet`,
-      "devlog start (or devlog migrate)",
+      "shipwake start (or shipwake migrate)",
       "agent",
     ),
   );
@@ -230,7 +230,7 @@ export function doctor(): DoctorResult {
       "link",
       !installed || (link.linked && link.on_path),
       !BUNDLED
-        ? "development build: run it with npm run devlog"
+        ? "development build: run it with npm run shipwake"
         : !installed
           ? `not installed by install.sh (${ROOT}): put its bin/ on PATH yourself, or let mise do it`
           : link.linked
@@ -240,7 +240,7 @@ export function doctor(): DoctorResult {
             : `${link.path} ${link.target ? `points elsewhere (${link.target})` : "missing"}`,
       link.linked
         ? "add ~/.local/bin to PATH in your shell profile"
-        : "install devlog again: curl -fsSL https://github.com/WillyWilliam00/devlog/releases/latest/download/install.sh | sh",
+        : "install Shipwake again: curl -fsSL https://github.com/WillyWilliam00/Shipwake/releases/latest/download/install.sh | sh",
       "human",
     ),
   );
@@ -248,7 +248,7 @@ export function doctor(): DoctorResult {
   const bad = skills.targets.flatMap((t) =>
     Object.entries(t.skills)
       .filter(([, s]) => s !== "current")
-      .map(([n, s]) => `${join(t.dir, n)} ${s === "foreign" ? "is not devlog's (left alone)" : s}`),
+      .map(([n, s]) => `${join(t.dir, n)} ${s === "foreign" ? "is not Shipwake's (left alone)" : s}`),
   );
   checks.push(
     check(
@@ -258,8 +258,8 @@ export function doctor(): DoctorResult {
         ? `current in ${skills.targets.map((t) => t.dir).join(", ")}; agents: ${skills.agents.map((a) => a.name).join(", ") || "none detected"}`
         : bad.join("; "),
       skills.conflicts.length
-        ? `move away ${skills.conflicts.map((c) => c.path).join(", ")} (not made by devlog), then devlog skills install`
-        : "devlog skills install",
+        ? `move away ${skills.conflicts.map((c) => c.path).join(", ")} (not made by Shipwake), then shipwake skills install`
+        : "shipwake skills install",
       skills.conflicts.length ? "human" : "agent",
     ),
   );

@@ -1,4 +1,4 @@
-import { activitySchema, type Activity, type Area } from "@devlog/shared";
+import { activitySchema, type Activity, type Area } from "@shipwake/shared";
 import { queryOptions, useQuery, type QueryClient } from "@tanstack/react-query";
 import { api, read } from "@/lib/api";
 

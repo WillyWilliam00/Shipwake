@@ -30,7 +30,7 @@ import {
 
 /** A temporary HOME with an empty PATH (plus the given commands). */
 function sandbox({ claude = false, bins = [] as string[] } = {}): Env {
-  const home = tempDir("devlog-home-");
+  const home = tempDir("shipwake-home-");
   const bin = join(home, "bin");
   mkdirSync(bin);
   for (const b of bins) writeFileSync(join(bin, b), "#!/bin/sh\n", { mode: 0o755 });
@@ -131,7 +131,7 @@ describe("skills installer", () => {
     expect(skillsStatus({ dirs: [custom] }, e).ok).toBe(true);
   });
 
-  it("never overwrites or deletes folders without devlog's marker, only reports them", () => {
+  it("never overwrites or deletes folders without Shipwake's marker, only reports them", () => {
     const e = sandbox({ claude: true });
     const mine = join(e.home, ".claude", "skills", "devlog-record");
     mkdirSync(mine, { recursive: true });
@@ -159,12 +159,12 @@ describe("skills installer", () => {
     expect(owner(mine, "devlog-record", e)).toBe("foreign");
   });
 
-  it("recognizes and upgrades copies made by devlog 0.2.0 (no marker)", () => {
+  it("recognizes and upgrades copies made by Shipwake 0.2.0 (no marker)", () => {
     const e = sandbox({ claude: true });
     for (const dir of [join(e.home, ".claude", "skills"), join(e.home, ".agents", "skills")]) {
       for (const name of SKILLS) {
         mkdirSync(join(dir, name, "references"), { recursive: true });
-        writeFileSync(join(dir, name, "SKILL.md"), `---\nname: ${name}\ndescription: an older devlog skill\n---\n`);
+        writeFileSync(join(dir, name, "SKILL.md"), `---\nname: ${name}\ndescription: an older shipwake skill\n---\n`);
         if (name === "devlog-record") writeFileSync(join(dir, name, "references", "examples.md"), "old\n");
       }
     }
@@ -177,7 +177,7 @@ describe("skills installer", () => {
     expect(skillsStatus({}, e).ok).toBe(true);
   });
 
-  it("uninstalls links and marked copies until nothing of devlog is left; refreshes outdated copies", () => {
+  it("uninstalls links and marked copies until nothing of Shipwake is left; refreshes outdated copies", () => {
     const e = sandbox({ claude: true });
     const custom = join(e.home, "custom");
     installSkills({ dirs: [custom] }, e);

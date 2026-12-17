@@ -24,7 +24,7 @@ export const queueCommand = () =>
         const lines = [
           `${counts.pending} pending, ${counts.done} done, ${counts.skipped} skipped` +
             (counts.awaiting_approval
-              ? `, ${counts.awaiting_approval} awaiting repo approval (devlog repos review)`
+              ? `, ${counts.awaiting_approval} awaiting repo approval (shipwake repos review)`
               : ""),
         ];
         for (const s of items) {

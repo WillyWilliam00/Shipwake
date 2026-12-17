@@ -1,4 +1,4 @@
-import { repoParamsSchema } from "@devlog/shared";
+import { repoParamsSchema } from "@shipwake/shared";
 import { Hono } from "hono";
 import { approveRepo, excludeRepo, listRepos } from "../../services/repos.ts";
 import { ownerOnly, validate, type AppEnv } from "../http.ts";

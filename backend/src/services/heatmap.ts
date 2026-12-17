@@ -1,6 +1,6 @@
 // The activity heatmap (one cell per day, like a contribution graph) and the work of one day, filterable by
 // repository and technology. Same dating as the profile: the day (UTC) a PR was merged or a commit was made.
-import type { ActivityFilter, DayWork, Heatmap, heatmapQuerySchema } from "@devlog/shared";
+import type { ActivityFilter, DayWork, Heatmap, heatmapQuerySchema } from "@shipwake/shared";
 import { countDistinct, sql } from "drizzle-orm";
 import type { z } from "zod";
 import type { Conn } from "../db/client.ts";

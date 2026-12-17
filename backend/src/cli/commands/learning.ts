@@ -11,7 +11,7 @@ const id = (value: string) => {
 
 const edit = () =>
   new Command("edit")
-    .description("change a learning; this is how a wrong title is fixed (`devlog add` matches learnings by title)")
+    .description("change a learning; this is how a wrong title is fixed (`shipwake add` matches learnings by title)")
     .argument("<id>")
     .option("--title <text>")
     .option("--body <text>")

@@ -87,7 +87,7 @@ export function TaskDetail({ id }: { id: number }) {
           <span>{when}</span>
         </Meta>
       </PageHeading>
-      <TechChips techs={task.techs} />
+      <TechChips techs={task.technologies} />
       {task.summary && (
         <Section title={t("task.summary")}>
           <Markdown>{task.summary}</Markdown>

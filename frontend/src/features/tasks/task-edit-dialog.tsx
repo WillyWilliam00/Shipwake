@@ -42,7 +42,7 @@ export function TaskEditDialog({ task }: { task: TaskDetail }) {
         problem: task.problem,
         solution: task.solution,
         keywords: task.keywords.join(", "),
-        technologies: task.techs.map((x) => x.name).join(", "),
+        technologies: task.technologies.map((x) => x.name).join(", "),
       }}
       schema={formSchema}
       fields={fields}

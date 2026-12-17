@@ -13,7 +13,7 @@ interface TaskSummary {
   summary: string;
   last_at: string | null;
   learnings?: number;
-  techs?: TechRef[];
+  technologies?: TechRef[];
 }
 
 /** A task in a list: its title links to its page; `level` keeps the page's heading outline. */
@@ -37,7 +37,7 @@ export function TaskCard({ task, level = 3 }: { task: TaskSummary; level?: 2 | 3
       </CardHeader>
       <CardContent className="flex flex-col gap-3">
         {task.summary && <p className="line-clamp-3 text-sm text-muted-foreground">{task.summary}</p>}
-        {task.techs && <TechChips techs={task.techs} />}
+        {task.technologies && <TechChips techs={task.technologies} />}
       </CardContent>
     </Card>
   );

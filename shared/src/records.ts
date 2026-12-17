@@ -38,7 +38,7 @@ export const learningSchema = z.object({
   task_title: nullableText,
   repo: nullableText,
   ticket: nullableText,
-  techs: z.array(techRefSchema),
+  technologies: z.array(techRefSchema),
 });
 export type Learning = z.infer<typeof learningSchema>;
 
@@ -56,7 +56,7 @@ export const taskDetailSchema = z.object({
   last_at: nullableText,
   created_at: z.string(),
   updated_at: z.string(),
-  techs: z.array(techRefSchema),
+  technologies: z.array(techRefSchema),
   sources: z.array(taskSourceSchema),
   related: z.array(taskRefSchema),
   learnings: z.array(learningSchema),
@@ -87,7 +87,7 @@ export const recentSchema = z.object({
               first_at: nullableText,
               last_at: nullableText,
               learnings: z.number(),
-              techs: z.array(techRefSchema),
+              technologies: z.array(techRefSchema),
             }),
           ),
         }),
@@ -111,7 +111,8 @@ export const searchResultSchema = z.object({
   repo: nullableText,
   ticket: nullableText,
   date: nullableText,
-  techs: z.string(),
+  /** Names of its technologies. */
+  technologies: z.array(z.string()),
   /** Matches are wrapped in \u0002 … \u0003 (escape the text, then turn them into <mark>). */
   snippet: z.string(),
   score: z.number(),

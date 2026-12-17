@@ -57,7 +57,7 @@ function bestSnippet(table: "tasks_fts" | "learnings_fts", columns: number[]) {
   );
 }
 
-type Row = Omit<SearchResult, "sources">;
+type Row = Omit<SearchResult, "sources" | "technologies"> & { techs: string };
 
 /** Tasks and learnings matching `query`, best first; `techId` keeps those tagged with one technology. */
 export function search(
@@ -95,6 +95,7 @@ export function search(
           tasks: s.tasks.map((x) => ({ id: x.id, ticket: x.ticket, title: x.title })),
         }))
       : [];
-    return { ...r, sources };
+    const { techs, ...rest } = r;
+    return { ...rest, technologies: techs ? techs.split(", ") : [], sources };
   });
 }

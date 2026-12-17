@@ -5,3 +5,12 @@
 /skills-lock.json export-ignore
 /.codex export-ignore
 /.cursor export-ignore
+
+# Generated files that are committed but not read in reviews. linguist-generated only changes how GitHub shows them:
+# collapsed in pull request diffs and left out of the language statistics. Unlike export-ignore, it does not drop
+# them from archives; they stay committed and are regenerated and updated as today.
+/package-lock.json linguist-generated=true
+/skills-lock.json linguist-generated=true
+/frontend/src/routeTree.gen.ts linguist-generated=true
+/schema/entry.schema.json linguist-generated=true
+/backend/src/db/migrations/*/snapshot.json linguist-generated=true

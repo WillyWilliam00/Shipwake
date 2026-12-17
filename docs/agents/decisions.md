@@ -112,6 +112,63 @@ the skills shipped inside installed packages (TanStack, drizzle-kit, tsdown) thr
 home. The two never mix: the installer installs only the product skill names it lists, `.gitattributes` keeps the dev
 skills out of source archives, and the phase 3 asset contains only product skills.
 
+### Rules enforced by code: guards and hooks
+
+The safety rules of AGENTS.md (no customer data in a public repository, accounts and merges are the human's, the
+database is written only through the CLI, generated files and the old code are not edited) are enforced by code, not
+only by prose. What each hook does is described in CONTRIBUTING.md ("Guards and hooks"); the choices behind them:
+
+- **TypeScript run by Node's type stripping**, like the rest of the repository, with no new runtime: the Claude Code
+  hooks in `.claude/hooks/` (entry points, rules in `lib/`), the git and CI checks in `scripts/`. The decisions are
+  pure functions with Vitest tests (allowed and blocked examples for every rule); the entry points only read input and
+  call them. They import nothing but Node built-ins, so they start in well under a second. `vitest` is a root
+  devDependency (the same version as the workspaces) with a root `vitest.config.ts` for these tests
+  (`npm run test:tooling`, part of `npm test`, CI's vitest job and pre-push). `.claude/hooks/` is linted, type-checked
+  (root tsconfig), and covered by knip and jscpd.
+- **A safety net, not a sandbox.** guard-bash reads commands with a small shell tokenizer (quotes, pipelines, `$(…)`,
+  heredocs, `bash -c`, `sudo`, `env`, `npx`, npm scripts): a command assembled at run time (variables, a script
+  written to a file and run, `eval` of fetched text, aliases) can get past it, and guard-paths sees only the file
+  tools, not `sed -i` or `>` in Bash. An unknown path in `rm -r` (a variable) is refused rather than guessed. When a
+  hook itself crashes it lets the tool call through and shows the error to the human (exit 1): a broken guard must not
+  stop all work, and the tests keep the guards working. Git hooks and CI are the layers every agent and human goes
+  through; the Claude Code hooks only cover Claude Code.
+- **guard-bash** also refuses, beyond the list it was asked for: `gh secret|variable set|delete` and
+  `tailscale switch` (settings and accounts, like the rest), skipping or disabling the git hooks (`--no-verify`,
+  `git commit -n`, `LEFTHOOK=0`, `core.hooksPath`, `lefthook uninstall`), and any command naming the denylist file
+  (printing it would put the client names in the agent's transcript). `--force-with-lease` stays allowed on any branch
+  but main, because agents amend their own PR branches. `drizzle-kit push` is refused, directly or through an npm
+  script, because it diffs the live database and would drop the FTS5 virtual tables and their shadow tables, which the
+  Drizzle schema does not describe.
+- **guard-paths** protects the old code until phase 4 (the rule goes away with the code), shadcn components,
+  generated files (route tree, entry JSON schema, migrations, package-lock.json), databases, `.env*`, `config.toml`,
+  `.git/`, the user's devlog config and data (XDG folders), the installed devlog skills, the denylist and
+  `.claude/settings.local.json`, which is the human's override and the way they turn off a rule that is wrong. The
+  messages name the right way (generator, CLI, `npx shadcn add`).
+- **The customer denylist stays local** (owner's decision). It lives only in the clone's common git folder,
+  `$(git rev-parse --git-common-dir)/devlog-denylist.txt`: every worktree of a clone sees the same file, and git never
+  commits it. There is no repository secret and no environment variable for it: a CI secret would be one more copy of
+  the client list, and the scan that matters runs before the commit exists. CI's `leaks` job scans only for secrets,
+  in the pull request's diff, its commit messages, its title and its body; it lives in its own workflow so that editing
+  the title or body scans them again without re-running CI. Developers are told when the file is missing, without
+  being blocked: by the pre-commit scan (at most once a day per clone), by a SessionStart hook that tells the agent to
+  tell the human (agents never create or fill the list: they do not know the clients), and by a line after
+  `npm install`.
+- **Format and lint on edit, check before stop.** The PostToolUse hook formats and lints only the edited file (about a
+  second) and returns remaining ESLint errors, so they are fixed while the context is fresh; it also catches a stale
+  `schema/entry.schema.json` and reminds of migrations. The typecheck and `vitest related` run once, in the Stop hook,
+  only for the workspaces the branch touched (a shared change checks all three, a backend change the frontend too,
+  for `AppType`), and a passing run is remembered by a hash of the changed files so an unchanged worktree is not
+  checked twice. It honours `stop_hook_active`, so it never loops.
+- **Git hooks that run.** lefthook installs into the clone's common `.git/hooks`, so every worktree runs them with its
+  own `lefthook.yml` and `node_modules`; `assert_lefthook_installed` makes a hook fail rather than silently pass in a
+  worktree without `npm ci`. pre-push refuses pushes to main and runs the dependency check, the typecheck and Vitest.
+- **New libraries are recorded.** `scripts/check-deps-recorded.ts` (pre-push and CI) fails when a change adds or
+  removes a package name in any package.json without touching this file. Version bumps keep the same names, so
+  Dependabot's pull requests pass.
+- **commitlint ignores Dependabot's commits**, recognised by the `Signed-off-by: dependabot[bot]` trailer it adds.
+  Its bodies have long links and a YAML footer over the line-length limits; ignoring those commits is narrower than
+  relaxing the body and footer rules for everyone. A human could add that trailer to skip commitlint; review sees it.
+
 ### Development servers and checks
 
 `npm run dev` runs the backend with `node --watch` (type stripping, API on 8792) and Vite on 8793 with a proxy for

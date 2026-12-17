@@ -93,7 +93,7 @@ Node >= 22.16 (node:sqlite with FTS5). `npm ci` installs every workspace.
 | ------------------- | ----------------------------------------------------------------------------------- |
 | `npm run dev`       | backend in watch mode (API on 8792) and Vite (8793, all interfaces, proxies `/api`) |
 | `npm run devlog`    | the new CLI from the sources (`npm run devlog -- search webhook`), data in `.dev/`  |
-| `npm test`          | old tests (node:test) and Vitest in every workspace                                 |
+| `npm test`          | old tests (node:test), Vitest in every workspace and for the hooks and scripts      |
 | `npm run lint`      | ESLint on the new workspaces (`npm run format` / `format:check` for Prettier)       |
 | `npm run typecheck` | tsc for the old code and every workspace                                            |
 | `npm run knip`      | unused files, exports and dependencies in the new workspaces                        |
@@ -102,7 +102,7 @@ Node >= 22.16 (node:sqlite with FTS5). `npm ci` installs every workspace.
 | `npm run check`     | all of the above except dev and build, as CI runs them                              |
 
 Ports: never 3773 or 8790 (an installed devlog); override with `DEVLOG_API_PORT` / `DEVLOG_WEB_PORT`. Stop every dev
-server you start. Lint, knip and jscpd cover only `frontend/`, `backend/`, `shared/` and `scripts/`.
+server you start. Lint, knip and jscpd cover only `frontend/`, `backend/`, `shared/`, `scripts/` and `.claude/hooks/`.
 
 - TypeScript everywhere, `strict`. The backend runs through Node type stripping: erasable syntax only (no enums,
   namespaces, parameter properties), import local files with the `.ts` extension.
@@ -117,8 +117,31 @@ server you start. Lint, knip and jscpd cover only `frontend/`, `backend/`, `shar
   release-please builds the version and the changelog from them: each commit must build, pass the tests and say what
   it changes for a reader of the changelog. No "wip" or "fix review" commits: fold fixes into the commit they belong to.
 - Rewrite phases use `chore:`, `build:`, `ci:`, `docs:`, `refactor:` or `test:` until the phase that should release.
-- Git hooks (lefthook): pre-commit formats and lints staged files and type-checks, commit-msg runs commitlint.
-  `npm install` installs them; `npm run hooks:install` does it by hand.
+- Git hooks (lefthook): pre-commit scans the staged lines for secrets and customer terms, formats, lints and
+  type-checks; commit-msg runs commitlint and scans the message; pre-push refuses `main` and runs the dependency check,
+  the typecheck and Vitest. `npm install` installs them; `npm run hooks:install` does it by hand.
+
+### Guards and hooks
+
+Most rules above are also enforced by code ([CONTRIBUTING.md](CONTRIBUTING.md#guards-and-hooks) has the full list):
+
+| Hook                                      | What it does                                                                                                                                                                                                          |
+| ----------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `guard-bash` (Claude Code, before Bash)   | Blocks gh/tailscale account changes, pushes to main and force-pushes, merges and repository settings, skipping git hooks, `drizzle-kit push`, `sqlite3` writes outside `.dev/` and temp, risky `rm -r`, the denylist. |
+| `guard-paths` (before file edits)         | Blocks the old `src/`, `web/`, `tests/` (until phase 4), shadcn `components/ui/`, generated files, databases, `.env*`, `config.toml`, `.git/`, the user's devlog data and installed skills, the denylist.             |
+| `fmt-lint-on-edit` (after file edits)     | Prettier and `eslint --fix` on the edited file; remaining ESLint errors come back to you: fix them now. Flags a stale `schema/entry.schema.json` and reminds of migrations.                                           |
+| `stop-check` (when you finish)            | Typecheck of the touched workspaces and `vitest related`; failures come back to you.                                                                                                                                  |
+| `denylist-notice` (session start)         | When the clone has no customer denylist: tell the human once. Never create, read or fill it yourself.                                                                                                                 |
+| lefthook pre-commit, commit-msg, pre-push | Leak scan, format, lint, typecheck, commitlint, no push to main, new dependencies recorded in decisions.md, Vitest.                                                                                                   |
+| CI                                        | All of the above, plus the `leaks` workflow (secrets in the PR diff, commit messages, title and body).                                                                                                                |
+
+- A blocked command or edit comes with the reason and the right way: follow it. If a rule is wrong, say so to the
+  human; never disable, skip or work around a hook (`--no-verify`, `LEFTHOOK=0`, editing `.claude/settings.local.json`,
+  rewriting the command to dodge the pattern). Humans change a rule in `.claude/hooks/lib/` or `scripts/` with its
+  tests, or override it locally in `.claude/settings.local.json`.
+- The Claude Code hooks cover Claude Code only; git hooks and CI cover every agent and human. They are a safety net,
+  not a sandbox: the rules apply even where no hook catches you.
+- The `src/`, `web/`, `tests/` rule of guard-paths is removed in phase 4, together with the old code.
 
 ### Skills: dev skills vs product skills
 

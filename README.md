@@ -173,6 +173,20 @@ Every command takes `--json`. Exit codes: 0 ok, 1 error, 2 usage or invalid inpu
 Config: `~/.config/devlog/config.toml` ([example](examples/config.example.toml)). Data:
 `~/.local/share/devlog/devlog.db` (plus automatic backups before migrations).
 
+## Built for agentic development
+
+devlog is built for AI agents on both sides.
+
+- **Using it**: an agent does the reading and judging. With the bundled `devlog-record` skill it turns the queue of
+  merged PRs and commits into tasks, technologies and learnings; with `devlog-recall` it searches your past work
+  before starting something new. The `devlog` CLI is the only thing that writes to the database, through one
+  validated entry format.
+- **Developing it**: agents work under [AGENTS.md](AGENTS.md) rules for the repository and for each workspace, with
+  development skills for the libraries it uses, and deterministic guards that do not rely on the agent remembering:
+  Claude Code hooks that block dangerous commands and protected files and lint every edit, git hooks that scan for
+  secrets and customer data and refuse pushes to `main`, ESLint rules for the architecture, and CI. See
+  [CONTRIBUTING.md](CONTRIBUTING.md#guards-and-hooks).
+
 ## More
 
 - [AGENTS.md](AGENTS.md): rules and entry points for AI agents

@@ -8,9 +8,12 @@ on:
 permissions:
   contents: read
 
+# A pull request often gets a synchronize and an edited event seconds apart (agents and Dependabot edit the description
+# right after pushing). Cancelling the first run left a cancelled required leaks check that can block the merge, and
+# both runs take about 15 seconds, so both run to completion and the later one scans the final title and body.
 concurrency:
   group: leaks-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 jobs:
   # Secrets only: customer terms are checked by each developer's pre-commit hook against their own denylist, which

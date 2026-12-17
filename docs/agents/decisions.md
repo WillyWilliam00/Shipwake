@@ -405,13 +405,19 @@ technology's first and last use, tasks per month, the technologies used with it)
 - **The page** (`/profile`, `features/profile`) keeps everything in the URL: the period (`period=30d|3m|12m|all`, or
   `from`/`to` for a custom range, which wins), the heatmap's metric and filters (`by`, `repo`, `tech`) and the selected
   `day`, so any view can be bookmarked or shared. Presets count back from today in UTC days, like the API. It is linked
-  from the header and from Ctrl+K, for readers too.
+  from the header and from Ctrl+K, for readers too. A technology's page gains an "Over time" section that follows its
+  year filter (a year, or all time).
 - **Charts**: shadcn's chart components, which add Recharts (3.8) as a dependency, the one new library of this
   feature; they load with the profile and technology pages, not the entry chunk. A chart only ever shows one series, in
   one blue (`--viz-1`), with values written at the end of the bars; the same numbers are always on the page as text or
   a table (the technology tables under the ranking, a visually hidden table under the tasks per month), so the charts
   are hidden from screen readers rather than described twice. Shares by repository are labelled progress bars, not a
   pie.
+- **Heatmap colours**: a sequential blue ramp of four steps over the muted colour of empty days (`--heat-1..4` in
+  `styles.css`), stepped separately for dark mode (low counts recede toward the dark background, high ones are the
+  brightest), following the system preference in CSS like the rest of the UI. Levels are quarters of the busiest day.
+  Colour is never the only signal: every cell is a button named with its date and count, the pointed or focused day is
+  written under the grid, and the legend runs from "Less" to "More".
 - **Demo data covers a year** (still invented): about sixty tasks across five repositories with technologies that come
   and go (jQuery, Webpack and Jenkins fading, Vitest and GitHub Actions growing), so the profile and screenshots look
   like real use.

@@ -6,6 +6,7 @@ import { PageHeading } from "@/components/page-heading";
 import { QueryError } from "@/components/query-error";
 import { Button } from "@/components/ui/button";
 import { LearningCard } from "@/features/learnings/learning-card";
+import { TechProfile } from "@/features/profile/tech-profile";
 import { useIsOwner } from "@/features/session/use-me";
 import { TaskCard } from "@/features/tasks/task-card";
 import { ApiError } from "@/lib/api";
@@ -72,6 +73,7 @@ export function TechDetail({ id, year }: { id: number; year?: number | undefined
           ))}
         </nav>
       )}
+      <TechProfile id={x.id} year={x.year ?? undefined} />
       <section aria-labelledby="tech-learnings" className="flex flex-col gap-3">
         <h2 id="tech-learnings" className="font-heading text-lg font-semibold">
           {t("tech.detail.learnings")}

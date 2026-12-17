@@ -1,7 +1,10 @@
 // Invented data for the component tests (the demo's fictional shop), typed with the API's shared schemas.
 import type {
   Activity,
+  DayWork,
+  Heatmap,
   Profile,
+  TechProfile,
   Learning,
   Me,
   Recent,
@@ -338,5 +341,58 @@ export const profile: Profile = {
   repos: [
     { repo: "northwind-shop/storefront", tasks: 9 },
     { repo: "northwind-shop/payments-api", tasks: 3 },
+  ],
+};
+
+export const heatmap: Heatmap = {
+  from: period.from,
+  to: period.to,
+  by: "tasks",
+  days: [
+    { date: "2026-10-05", count: 1 },
+    { date: "2026-12-15", count: 3 },
+  ],
+  total: 4,
+  max: 3,
+};
+
+export const dayWork: DayWork = {
+  date: "2026-12-15",
+  tasks: [
+    {
+      id: 1,
+      repo: "northwind-shop/storefront",
+      ticket: "NW-482",
+      title: "Fix duplicated promotions in the cart after login",
+      sources: [
+        {
+          id: 1,
+          kind: "pr",
+          ref: "512",
+          label: "northwind-shop/storefront#512",
+          url: "https://github.com/northwind-shop/storefront/pull/512",
+          title: "fix(cart): recalculate once after the basket merge",
+          merged_at: "2026-12-15T10:00:00Z",
+        },
+      ],
+    },
+  ],
+};
+
+export const techUsage: TechProfile = {
+  ...sfra,
+  period: { from: null, to: "2026-12-29", previous: null },
+  first_used: "2026-10-04",
+  last_used: "2026-12-20",
+  tasks: 7,
+  learnings: 2,
+  months: [
+    { month: "2026-10", tasks: 2 },
+    { month: "2026-11", tasks: 0 },
+    { month: "2026-12", tasks: 5 },
+  ],
+  related: [
+    { id: 3, name: "TypeScript", kind: "language", tasks: 4 },
+    { id: 6, name: "Salesforce Commerce Cloud", kind: "platform", tasks: 2 },
   ],
 };

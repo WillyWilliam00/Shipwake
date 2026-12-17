@@ -23,6 +23,10 @@
   --color-chart-2: var(--chart-2);
   --color-chart-1: var(--chart-1);
   --color-viz-1: var(--viz-1);
+  --color-heat-1: var(--heat-1);
+  --color-heat-2: var(--heat-2);
+  --color-heat-3: var(--heat-3);
+  --color-heat-4: var(--heat-4);
   --color-ring: var(--ring);
   --color-input: var(--input);
   --color-border: var(--border);
@@ -75,8 +79,13 @@
   --chart-4: oklch(0.371 0 0);
   --chart-5: oklch(0.269 0 0);
   --radius: 0.625rem;
-  /* Data visualization (docs/agents/decisions.md, "Your profile"): charts draw one series, in one blue. */
+  /* Data visualization (docs/agents/decisions.md, "Your profile"): one blue for a single series, and a sequential
+     blue ramp for the heatmap, light to dark on light backgrounds. Days without work use --muted. */
   --viz-1: #257de0;
+  --heat-1: #b6d5f8;
+  --heat-2: #6aabf1;
+  --heat-3: #257de0;
+  --heat-4: #0f4a96;
   --sidebar: oklch(0.985 0 0);
   --sidebar-foreground: oklch(0.145 0 0);
   --sidebar-primary: oklch(0.205 0 0);
@@ -120,8 +129,12 @@
     --sidebar-accent-foreground: oklch(0.985 0 0);
     --sidebar-border: oklch(1 0 0 / 10%);
     --sidebar-ring: oklch(0.556 0 0);
-    /* stepped for the dark background */
+    /* stepped for the dark background: low counts recede toward it, high ones stand out */
     --viz-1: #338ced;
+    --heat-1: #0e3d7e;
+    --heat-2: #1b64be;
+    --heat-3: #338ced;
+    --heat-4: #9dc8f7;
   }
 }
 

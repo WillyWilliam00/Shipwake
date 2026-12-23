@@ -27,7 +27,7 @@
   "devDependencies": {
     "@types/node": "^22.20.8",
     "drizzle-kit": "1.0.0-rc.6",
-    "tsdown": "^0.23.10",
+    "tsdown": "^0.23.11",
     "vitest": "^5.1.2"
   }
 }
